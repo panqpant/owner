@@ -698,6 +698,9 @@ local function onPlayerAdded(player: Player)
 			end)
 		end
 		freshChallenges(player, profile)
+		if profile.deliveries == 0 then
+			remote:FireClient(player, "Tutorial", true) -- Tutorial.client walks them through the first job
+		end
 	end)
 	for _, a in actors do
 		remote:FireClient(player, "Actor", actorData(a))
