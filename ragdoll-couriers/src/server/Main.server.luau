@@ -66,6 +66,7 @@ type Job = {
 	ownZone: boolean, -- a city zone made for this job (destroyed with it)
 	nearMisses: number,
 	pay: number,
+	tainted: boolean?, -- the vehicle moved faster than it can: the job pays nothing
 }
 type Offer = {
 	itemId: number,
@@ -532,8 +533,8 @@ local function deliver(player: Player, state: State)
 	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
 		* Config.Products.RocketBoost.speed -- allow for a boost
 	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
-	if seconds < fastest then
-		warn(player.Name, "delivered impossibly fast; no pay")
+	if seconds < fastest or job.tainted then
+		warn(player.Name, "impossible delivery (too fast, or the vehicle teleported); no pay")
 		result.total = 0
 	end
 	Data.addCoins(player, result.total)
@@ -856,6 +857,7 @@ local function switchVehicle(player: Player, state: State, name: string): boolea
 	(state.vehicle :: Model):Destroy()
 	state.vehicle = Vehicles.build(player, name, at, profile.upgrades)
 	state.lastV = Vector3.zero
+	state.lastPos = nil -- the new vehicle starts a fresh speed check
 	sitDown(player, state)
 	return true
 end
@@ -899,9 +901,27 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 	sendProfile(player)
 end
 
+-- Every client message counts against a budget of 30 a second; anything beyond is dropped.
+local budget: { [Player]: { tokens: number, at: number } } = {}
+Players.PlayerRemoving:Connect(function(player)
+	budget[player] = nil
+end)
+local function allowed(player: Player): boolean
+	local now = os.clock()
+	local b = budget[player] or { tokens = 30, at = now }
+	b.tokens = math.min(30, b.tokens + (now - b.at) * 30)
+	b.at = now
+	budget[player] = b
+	if b.tokens < 1 then
+		return false
+	end
+	b.tokens -= 1
+	return true
+end
+
 remote.OnServerEvent:Connect(function(player, kind, arg)
 	local state = states[player]
-	if not state then
+	if not state or type(kind) ~= "string" or not allowed(player) then
 		return
 	end
 	if kind == "GetProfile" then
@@ -995,6 +1015,25 @@ RunService.Heartbeat:Connect(function()
 			end
 		end
 		state.lastV = v
+
+		-- Teleport / speed-hack check: sample the vehicle's position four times a second. Moving faster
+		-- than it possibly can (its real top speed with a boost, plus a margin) taints the job.
+		if now - state.lastPosAt >= 0.25 then
+			if state.lastPos and job and not state.ragdolled then
+				local profile = Data.get(player)
+				local top = Handling.tune(1, body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades).maxSpeed
+					* Config.Products.RocketBoost.speed
+				local speed = flatDistance(body.Position, state.lastPos) / (now - state.lastPosAt)
+				if speed > top * 1.6 + 15 and not job.tainted then
+					job.tainted = true
+					warn(
+						player.Name,
+						`moved at {math.floor(speed)} studs/s (limit {math.floor(top * 1.6 + 15)}); this job pays nothing`
+					)
+				end
+			end
+			state.lastPos, state.lastPosAt = body.Position, now
+		end
 		if not parcel or not job then
 			continue -- riding between jobs: nothing to damage or deliver
 		end
