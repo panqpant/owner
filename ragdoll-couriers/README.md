@@ -63,3 +63,11 @@ All five (Scooter, E-Bike, Cargo Bike, Van, Rocket Scooter) are built from `src/
 - **Handling:** `src/shared/Handling.luau` combines the Feel preset, the vehicle's traits (`Config.Vehicles`) and its upgrade levels (`Config.Upgrades`). The client drives with that.
 - **What the server uses:** the van and padding soak up parcel damage, sturdier vehicles are harder to fall off, and the cargo upgrade holds the parcel firmer.
 - Players ride the vehicle equipped in their save. The garage to buy and switch comes with the shop. Test: `lune run tests/handling.spec.luau`.
+
+## Parcels and the job board
+All 18 parcels are in `Config.Parcels`: pay, fragility, level needed, rarity and season. Sizes are generated into `src/shared/ParcelSpecs.luau` by `art/parcel_specs.py`. Import `Parcel_*.fbx` into `ServerStorage.CityAssets` and the real models ride on the physics box.
+- **Job board:** after every delivery (and on joining) you get 3 offers and pick one. A new player's first job is always the Pillow.
+- **What's offered:** only parcels unlocked at your level that fit your vehicle's cargo box (turned whichever way fits). The cargo bike and van open up bigger jobs: furniture needs the van.
+- **Legendaries** (Chicken, Gold Statue, Alien Egg) come up rarely. The Present is December-only and the Pumpkin October-only.
+- **Pay** scales with distance, from ×0.6 to ×2 of the parcel's pay at 500 studs. In the city, about 1 board in 3 includes a customer on foot.
+- Test: `lune run tests/offers.spec.luau`.

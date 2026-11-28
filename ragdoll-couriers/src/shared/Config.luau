@@ -63,46 +63,33 @@ Config.ParcelRetrieveSeconds = 20 -- dropped parcel comes back by itself after t
 Config.ParcelRetrievePenalty = 15 -- ...losing this many condition points
 Config.ReloadDistance = 10 -- ride near a dropped parcel to scoop it back up
 
--- The kill test cycles through these, easiest first.
+-- Parcels, keyed like the models (art/export/Parcel_*). Sizes come from src/shared/ParcelSpecs.
+-- pay: coins at 100% over a typical run (scaled by distance); fragility/tolerance: see Formula.impactDamage;
+-- level: needed before it's offered; rare: offered this often (0-1) once unlocked; month: only offered then.
+-- colour: for the stand-in block until the model is imported.
 Config.Parcels = {
-	pillow = {
-		name = "Pillow",
-		pay = 60,
-		fragility = 0.3,
-		tolerance = 30,
-		size = Vector3.new(2.2, 1.2, 1.6),
-		color = Color3.fromRGB(240, 240, 255),
-		material = Enum.Material.Fabric,
-	},
-	tv = {
-		name = "TV",
-		pay = 300,
-		fragility = 1.2,
-		tolerance = 22,
-		size = Vector3.new(2.4, 1.8, 0.8),
-		color = Color3.fromRGB(30, 30, 35),
-		material = Enum.Material.SmoothPlastic,
-	},
-	vase = {
-		name = "Vase",
-		pay = 240,
-		fragility = 1.6,
-		tolerance = 20,
-		size = Vector3.new(1.2, 2.2, 1.2),
-		color = Color3.fromRGB(80, 140, 220),
-		material = Enum.Material.Glass,
-	},
-	fishtank = {
-		name = "Fish Tank",
-		pay = 700,
-		fragility = 1.7,
-		tolerance = 18,
-		size = Vector3.new(2.4, 1.6, 1.4),
-		color = Color3.fromRGB(120, 200, 255),
-		material = Enum.Material.Glass,
-	},
+	Pillow = { name = "Pillow", pay = 60, fragility = 0.3, tolerance = 30, level = 1, colour = "f0f0ff" },
+	Post = { name = "Post", pay = 50, fragility = 0.4, tolerance = 28, level = 1, colour = "c69c6d" },
+	Teddy = { name = "Teddy", pay = 70, fragility = 0.35, tolerance = 28, level = 1, colour = "8b5a3c" },
+	Pizza = { name = "Pizza", pay = 90, fragility = 0.8, tolerance = 22, level = 2, colour = "f4f4f8" },
+	Laptop = { name = "Laptop", pay = 220, fragility = 1.1, tolerance = 22, level = 3, colour = "c9ccd4" },
+	TV = { name = "TV", pay = 300, fragility = 1.2, tolerance = 22, level = 4, colour = "1e1e23" },
+	Vase = { name = "Vase", pay = 240, fragility = 1.6, tolerance = 20, level = 5, colour = "508cdc" },
+	Cake = { name = "Cake", pay = 280, fragility = 1.5, tolerance = 18, level = 5, colour = "f6a5c0" },
+	FishTank = { name = "Fish Tank", pay = 700, fragility = 1.7, tolerance = 18, level = 7, colour = "78c8ff" },
+	Sofa = { name = "Sofa", pay = 650, fragility = 0.6, tolerance = 26, level = 8, colour = "e98b7d" },
+	Fridge = { name = "Fridge", pay = 900, fragility = 0.9, tolerance = 24, level = 9, colour = "f4f4f8" },
+	Piano = { name = "Piano", pay = 1400, fragility = 1.3, tolerance = 20, level = 10, colour = "1e1e23" },
+	HotTub = { name = "Hot Tub", pay = 1600, fragility = 0.7, tolerance = 24, level = 12, colour = "8b5a3c" },
+	Chicken = { name = "Chicken", pay = 500, fragility = 0.6, tolerance = 24, level = 8, rare = 0.15, colour = "f4f4f8" },
+	GoldStatue = { name = "Gold Statue", pay = 2000, fragility = 1.2, tolerance = 20, level = 12, rare = 0.1, colour = "ffd23f" },
+	AlienEgg = { name = "Alien Egg", pay = 3000, fragility = 1.8, tolerance = 16, level = 15, rare = 0.08, colour = "8be08b" },
+	Present = { name = "Present", pay = 150, fragility = 0.9, tolerance = 22, level = 2, month = 12, colour = "e8443a" },
+	Pumpkin = { name = "Pumpkin", pay = 140, fragility = 0.9, tolerance = 24, level = 2, month = 10, colour = "ff9a2e" },
 }
-Config.JobOrder = { "pillow", "tv", "vase", "fishtank" } -- first job is always the pillow
+Config.FirstParcel = "Pillow" -- a brand-new player's first job is always this, and it survives anything
+Config.OffersPerBoard = 3
+Config.TypicalJobDistance = 500 -- pay is for this distance; longer runs pay more (x0.6 to x2)
 
 -- Payout bonuses
 Config.SpeedBonus = 0.2 -- +20% if delivered within par time
@@ -199,7 +186,7 @@ Config.NearMissSpeed = 25 -- studs/s: brush past someone at least this fast...
 Config.NearMissRange = 8 -- ...within this many studs, without touching...
 Config.NearMissCoins = 4 -- ...for this many coins
 Config.NearMissMaxPerJob = 6
-Config.HandoffEvery = 4 -- every 4th city job is a customer on foot
+Config.CustomerOfferChance = 0.35 -- chance a job board includes a customer on foot
 Config.HandoffBonus = 0.3 -- +30% for handing it over in person
 Config.HandoffRange = 9 -- studs from the customer to hand it over
 Config.HandoffMaxSpeed = 40 -- studs/s: you can hand it over on the move, not at full tilt

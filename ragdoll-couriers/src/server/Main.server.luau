@@ -6,11 +6,16 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Formula = require(Shared.Formula)
 local Handling = require(Shared.Handling)
+local Offers = require(Shared.Offers)
+local WalkMath = require(Shared.WalkMath)
+local VehicleSpecs = require(Shared.VehicleSpecs)
+local ParcelSpecs = require(Shared.ParcelSpecs)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -52,13 +57,25 @@ type Job = {
 	customer: Actor?,
 	ownZone: boolean, -- a city zone made for this job (destroyed with it)
 	nearMisses: number,
+	pay: number,
+}
+type Offer = {
+	parcelId: string,
+	kind: string, -- "address" or "customer"
+	address: BasePart?,
+	walk: any?, -- WalkMath.Walk for a customer
+	to: string, -- test road: "depot" or "house"
+	label: string,
+	distance: number,
+	pay: number,
 }
 type State = {
 	vehicle: Model?,
 	parcel: BasePart?,
 	condition: number,
 	job: Job?,
-	jobIndex: number,
+	offers: { Offer }?,
+	lastStop: string, -- test road: where the last job ended ("depot" or "house")
 	lastV: Vector3,
 	lastParcelV: Vector3,
 	tiltSince: number?,
@@ -113,13 +130,31 @@ local function makeParcel(player: Player, state: State, parcelId: string)
 	local def = Config.Parcels[parcelId]
 	local p = part({
 		Name = player.Name,
-		Size = def.size,
-		Color = def.color,
-		Material = def.material,
+		Size = ParcelSpecs[parcelId],
+		Color = Color3.fromHex(def.colour),
 		Parent = parcelsFolder,
 	})
 	p.Anchored = false
 	p.CustomPhysicalProperties = PhysicalProperties.new(0.4, 0.5, 0.1)
+	-- the imported model rides on the physics box (same size: both come from the Blender parcel)
+	local assets = ServerStorage:FindFirstChild("CityAssets")
+	local template = assets and assets:FindFirstChild("Parcel_" .. parcelId)
+	if template and template:IsA("Model") then
+		local look = template:Clone()
+		local box = look:GetBoundingBox()
+		for _, d in look:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = p.CFrame * box:ToObjectSpace(d.CFrame)
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
+				d.Parent = p
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = p, d
+				w.Parent = d
+			end
+		end
+		look:Destroy()
+		p.Transparency = 1
+	end
 	p:SetAttribute("ParcelId", parcelId)
 	p:SetAttribute("Condition", 100)
 	local a0 = Instance.new("Attachment")
@@ -158,30 +193,94 @@ local function endJobExtras(state: State)
 	end
 end
 
-local function startJob(player: Player, state: State, from: string)
+-- Three jobs to choose from: parcels this player can carry, to addresses (or a customer on foot).
+local function makeOffers(player: Player, state: State)
 	endJobExtras(state)
-	local parcelId = Config.JobOrder[(state.jobIndex - 1) % #Config.JobOrder + 1]
-	local job: Job
-	if cityMode then
-		-- City: from wherever the rider is to an address, or every few jobs to a customer on foot.
-		local body = state.vehicle and state.vehicle.PrimaryPart
-		local fromPos = if body then body.Position else (citySpawn :: BasePart).Position
-		local zone = dropZoneAt("Zone_" .. player.Name, fromPos)
-		job = {
-			parcelId = parcelId,
-			from = "here",
-			to = "",
-			startedAt = os.clock(),
-			crashed = false,
-			distance = 0,
-			zone = zone,
-			label = "",
-			kind = "address",
-			ownZone = true,
-			nearMisses = 0,
+	state.job = nil
+	if state.parcel then
+		state.parcel:Destroy()
+		state.parcel = nil
+	end
+	local profile = Data.get(player)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if not profile or not body then
+		return
+	end
+	local spec = VehicleSpecs[body:GetAttribute("Vehicle") or "Scooter"] or VehicleSpecs.Scooter
+	local month = (os.date("!*t") :: any).month
+	local eligible = Offers.eligible(profile.level, spec.boxInner, month)
+	local fromPos = body.Position
+	local offers: { Offer } = {}
+	for k = 1, Config.OffersPerBoard do
+		local parcelId = if profile.deliveries == 0 and k == 1
+			then Config.FirstParcel
+			else Offers.roll(eligible, math.random)
+		if not parcelId then
+			break
+		end
+		local offer: Offer = { parcelId = parcelId, kind = "address", to = "", label = "", distance = 0, pay = 0 }
+		if cityMode then
+			if k == Config.OffersPerBoard and #walks > 0 and math.random() < Config.CustomerOfferChance then
+				local walk = pickWalk(fromPos)
+				offer.kind, offer.walk = "customer", walk
+				offer.label = "Customer on foot, " .. walk.district
+				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
+			else
+				local address = pickAddress(fromPos)
+				offer.address = address
+				offer.label = friendly(address:GetAttribute("Building") :: string?)
+					.. ", "
+					.. tostring(address:GetAttribute("District") or "City")
+				offer.distance = flatDistance(address.Position, fromPos)
+			end
+		else
+			offer.to = if state.lastStop == "depot" then "house" else "depot"
+			offer.label = if offer.to == "house" then "House" else "Depot"
+			offer.distance = (zones[offer.to].Position - zones[state.lastStop].Position).Magnitude
+		end
+		offer.pay = Offers.pay(parcelId, offer.distance)
+		table.insert(offers, offer)
+	end
+	state.offers = offers
+	local board = {}
+	for k, o in offers do
+		local def = Config.Parcels[o.parcelId]
+		board[k] = {
+			parcelId = o.parcelId,
+			name = def.name,
+			label = o.label,
+			pay = o.pay,
+			kind = o.kind,
+			fragile = def.fragility >= 1,
+			distance = math.floor(o.distance / 3.6),
 		}
-		if #walks > 0 and state.jobIndex % Config.HandoffEvery == 0 then
-			local walk = pickWalk(fromPos)
+	end
+	remote:FireClient(player, "Offers", board)
+end
+
+local function startJob(player: Player, state: State, offer: Offer)
+	endJobExtras(state)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	local fromPos = if body then body.Position else Vector3.zero
+	local job: Job = {
+		parcelId = offer.parcelId,
+		from = state.lastStop,
+		to = offer.to,
+		startedAt = os.clock(),
+		crashed = false,
+		distance = offer.distance,
+		zone = zones.depot,
+		label = offer.label,
+		kind = offer.kind,
+		ownZone = false,
+		nearMisses = 0,
+		pay = offer.pay,
+	}
+	if cityMode then
+		local zone = dropZoneAt("Zone_" .. player.Name, fromPos)
+		job.zone, job.ownZone = zone, true
+		if offer.kind == "customer" then
+			local walk = offer.walk
 			job.customer = addActor(
 				"customer",
 				walk,
@@ -190,41 +289,22 @@ local function startJob(player: Player, state: State, from: string)
 				if math.random() < 0.5 then 1 else -1,
 				false
 			)
-			job.kind = "customer"
-			job.label = "Customer on foot, " .. walk.district
 			zone.Size = Vector3.new(0.4, 16, 16)
 			zone.CFrame = zoneCFrame(actorPos(job.customer :: Actor))
 		else
-			local address = pickAddress(fromPos)
-			job.label = friendly(address:GetAttribute("Building") :: string?)
-				.. ", "
-				.. tostring(address:GetAttribute("District") or "City")
-			zone.CFrame = zoneCFrame(address.Position)
+			zone.CFrame = zoneCFrame((offer.address :: BasePart).Position)
 		end
-		job.to = job.kind
-		job.distance = flatDistance(zone.Position, fromPos)
+		job.to = offer.kind
 	else
-		local to = if from == "depot" then "house" else "depot"
-		job = {
-			parcelId = parcelId,
-			from = from,
-			to = to,
-			startedAt = os.clock(),
-			crashed = false,
-			distance = (zones[to].Position - zones[from].Position).Magnitude,
-			zone = zones[to],
-			label = if to == "house" then "House" else "Depot",
-			kind = "address",
-			ownZone = false,
-			nearMisses = 0,
-		}
+		job.zone = zones[offer.to]
 	end
 	state.job = job
-	makeParcel(player, state, parcelId)
+	state.offers = nil
+	makeParcel(player, state, offer.parcelId)
 	remote:FireClient(
 		player,
 		"Job",
-		{ parcelId = parcelId, to = job.to, label = job.label, kind = job.kind, zone = job.zone }
+		{ parcelId = offer.parcelId, to = job.to, label = job.label, kind = job.kind, zone = job.zone }
 	)
 end
 
@@ -329,11 +409,15 @@ local function deliver(player: Player, state: State)
 	local seconds = os.clock() - job.startedAt
 	local par = job.distance / Config.ParSpeed
 	local result =
-		Formula.payout(def.pay, state.condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
+		Formula.payout(job.pay, state.condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
 	local handoffBonus = if job.kind == "customer" then math.floor(result.base * Config.HandoffBonus + 0.5) else 0
 	result.total += handoffBonus
 	-- shortcut: crude speed sanity check; real anti-cheat (position sampling, flags) comes with the full game.
-	local fastest = job.distance / (Config.Presets[1].maxSpeed * 1.5)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	local profileNow = Data.get(player)
+	local top =
+		Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
+	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
 	if seconds < fastest then
 		warn(player.Name, "delivered impossibly fast; no pay")
 		result.total = 0
@@ -358,15 +442,14 @@ local function deliver(player: Player, state: State)
 		handoffBonus = handoffBonus,
 		total = result.total,
 	})
-	state.jobIndex += 1
-	startJob(player, state, job.to)
+	state.lastStop = if job.to == "house" then "house" else "depot"
+	makeOffers(player, state)
 end
 
 local function failJob(player: Player, state: State, reason: string)
 	local job = state.job :: Job
 	remote:FireClient(player, "Lost", reason)
-	state.jobIndex += 1
-	startJob(player, state, job.from) -- try the same leg again with the next parcel
+	makeOffers(player, state) -- pick again
 end
 
 ---------------------------------------------------------------------------- players
@@ -394,7 +477,7 @@ local function onCharacter(player: Player, character: Model)
 	rigRagdoll(character)
 	local state: State = {
 		condition = 100,
-		jobIndex = if old then old.jobIndex else 1,
+		lastStop = "depot",
 		lastV = Vector3.zero,
 		lastParcelV = Vector3.zero,
 		ragdolled = false,
@@ -415,7 +498,7 @@ local function onCharacter(player: Player, character: Model)
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
 	sitDown(player, state)
-	startJob(player, state, "depot")
+	makeOffers(player, state)
 end
 
 local function onPlayerAdded(player: Player)
@@ -493,12 +576,18 @@ local function onNearMiss(player: Player, state: State)
 	remote:FireClient(player, "Bonus", "Near miss! +" .. Config.NearMissCoins)
 end
 
-remote.OnServerEvent:Connect(function(player, kind)
+remote.OnServerEvent:Connect(function(player, kind, arg)
 	local state = states[player]
 	if not state then
 		return
 	end
-	if kind == "PedHit" then
+	if kind == "Pick" then
+		local offer = state.offers and state.offers[tonumber(arg) or 0]
+		if offer and not state.job and not state.ragdolled then
+			startJob(player, state, offer)
+		end
+		return
+	elseif kind == "PedHit" then
 		onPedHit(player, state)
 		return
 	elseif kind == "NearMiss" then
@@ -531,7 +620,7 @@ RunService.Heartbeat:Connect(function()
 		local vehicle, parcel, job = state.vehicle, state.parcel, state.job
 		local body = vehicle and vehicle.PrimaryPart
 		local seat = seatOf(state)
-		if not body or not parcel or not job or not seat then
+		if not body or not seat then
 			continue
 		end
 
@@ -550,6 +639,9 @@ RunService.Heartbeat:Connect(function()
 			end
 		end
 		state.lastV = v
+		if not parcel or not job then
+			continue -- riding between jobs: nothing to damage or deliver
+		end
 
 		-- A thief has the parcel: it rides over their head until you catch them or they get away.
 		local thief = state.thief

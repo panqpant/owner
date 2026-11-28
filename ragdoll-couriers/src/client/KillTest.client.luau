@@ -460,8 +460,46 @@ player.CharacterAdded:Connect(function()
 	table.clear(savedCollide)
 end)
 
+-- The job board: three offers, tap one. shortcut: plain buttons until the UI pass restyles them.
+local board: { TextButton } = {}
+local function hideBoard()
+	for _, b in board do
+		b:Destroy()
+	end
+	table.clear(board)
+end
+local function showBoard(offers: { any })
+	hideBoard()
+	for k, o in offers do
+		local tags = if o.kind == "customer" then "  ON FOOT" elseif o.fragile then "  FRAGILE" else ""
+		local b = button(
+			`{o.name} → {o.label}\n{o.pay} coins · {o.distance} m{tags}`,
+			if o.kind == "customer"
+				then Color3.fromRGB(40, 150, 90)
+				elseif o.fragile then Color3.fromRGB(200, 110, 40)
+				else Color3.fromRGB(60, 110, 210),
+			UDim2.fromOffset(330, 74),
+			UDim2.new(0.5, -165, 0.32, (k - 1) * 84)
+		)
+		b.Activated:Connect(function()
+			hideBoard()
+			remote:FireServer("Pick", k)
+		end)
+		table.insert(board, b)
+	end
+end
+
 remote.OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "Job" then
+	if kind == "Offers" then
+		job = nil
+		if guideBeam then
+			guideBeam.Attachment1 = nil
+		end
+		distLabel.Text = ""
+		jobLabel.Text = "Pick a job"
+		showBoard(data)
+	elseif kind == "Job" then
+		hideBoard()
 		job = data
 		local def = Config.Parcels[data.parcelId]
 		jobLabel.Text = "Deliver: " .. def.name .. " → " .. (data.label or data.to)
