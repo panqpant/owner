@@ -35,6 +35,7 @@ function Profile.default(): { [string]: any }
 		history = {}, -- the last Config.HistoryLength runs, newest first
 		streak = 0, -- clean deliveries in a row
 		districtCounts = {}, -- district -> deliveries
+		challenges = { day = 0, list = {} }, -- today's three (src/shared/Daily.luau)
 		receipts = {}, -- developer product receipt ids already granted, newest last (capped)
 	}
 end

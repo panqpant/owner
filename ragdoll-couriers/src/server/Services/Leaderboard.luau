@@ -1,0 +1,151 @@
+-- Global leaderboards: lifetime coins earned and items collected, top 10 of each, shown on the Hub's
+-- leaderboard board. Scores go up every two minutes and when a player leaves; the board refreshes
+-- every minute. In Studio without API access it just says the boards appear in the published game.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+
+local Data = require(script.Parent.Data)
+
+local BOARDS = {
+	{
+		key = "CoinsEarned_v1",
+		title = "TOP EARNERS",
+		value = function(p: any): number
+			return p.stats.coinsEarned
+		end,
+	},
+	{
+		key = "Collected_v1",
+		title = "TOP COLLECTORS",
+		value = function(p: any): number
+			local n = 0
+			for _ in p.collection do
+				n += 1
+			end
+			return n
+		end,
+	},
+}
+
+local Leaderboard = {}
+local stores = {}
+for _, b in BOARDS do
+	local ok, store = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, b.key)
+	stores[b.key] = if ok then store else nil
+end
+
+local names: { [number]: string } = {}
+local function nameOf(userId: number): string
+	if not names[userId] then
+		local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+		names[userId] = if ok then name else "Courier"
+	end
+	return names[userId]
+end
+
+function Leaderboard.submit(player: Player)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	for _, b in BOARDS do
+		local store = stores[b.key]
+		if store then
+			pcall(store.SetAsync, store, tostring(player.UserId), math.floor(b.value(profile)))
+		end
+	end
+end
+
+-- The surface the scores are drawn on: an invisible panel on the front of the Hub's leaderboard.
+local function boardSurface(): SurfaceGui?
+	local city = workspace:FindFirstChild("City")
+	local model = city and city:FindFirstChild("Hub_Leaderboard", true)
+	if not model or not model:IsA("Model") then
+		return nil
+	end
+	local existing = model:FindFirstChild("ScoresPanel")
+	if existing then
+		return existing:FindFirstChildOfClass("SurfaceGui")
+	end
+	local box, size = model:GetBoundingBox()
+	local panel = Instance.new("Part")
+	panel.Name = "ScoresPanel"
+	panel.Anchored, panel.CanCollide, panel.CanQuery, panel.CanTouch = true, false, false, false
+	panel.Transparency = 1
+	panel.Size = Vector3.new(size.X * 0.85, size.Y * 0.6, 0.1)
+	panel.CFrame = box * CFrame.new(0, -size.Y * 0.08, -size.Z / 2 - 0.1) -- in front of the board (front is -Z)
+	panel.Parent = model
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.PixelsPerStud = 40
+	gui.Parent = panel
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Parent = gui
+	return gui
+end
+
+local function column(gui: SurfaceGui, title: string, rows: { string })
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1 / #BOARDS, 1)
+	frame.BackgroundTransparency = 1
+	frame.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.Parent = frame
+	for k, line in { title, table.unpack(rows) } do
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1 / 11)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = if k == 1 then Color3.fromRGB(255, 210, 63) else Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0
+		label.Text = line
+		label.Parent = frame
+	end
+end
+
+function Leaderboard.refresh()
+	local gui = boardSurface()
+	if not gui then
+		return
+	end
+	for _, child in gui:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	for _, b in BOARDS do
+		local rows = {}
+		local store = stores[b.key]
+		local ok, pages = false, nil
+		if store then
+			ok, pages = pcall(store.GetSortedAsync, store, false, 10)
+		end
+		if ok and pages then
+			for rank, entry in pages:GetCurrentPage() do
+				table.insert(rows, `{rank}. {nameOf(tonumber(entry.key) or 0)}  {entry.value}`)
+			end
+		else
+			table.insert(rows, "Appears in the published game")
+		end
+		column(gui, b.title, rows)
+	end
+end
+
+Players.PlayerRemoving:Connect(Leaderboard.submit)
+task.spawn(function()
+	local tick = 0
+	while true do
+		Leaderboard.refresh()
+		task.wait(60)
+		tick += 1
+		if tick % 2 == 0 then
+			for _, player in Players:GetPlayers() do
+				task.spawn(Leaderboard.submit, player)
+			end
+		end
+	end
+end)
+
+return Leaderboard

@@ -804,6 +804,39 @@ dexButton.Activated:Connect(function()
 	end
 end)
 
+-- Daily: the login streak and today's three challenges. shortcut: plain rows until the UI pass.
+local dailyButton = button("Daily", Color3.fromRGB(240, 170, 40), UDim2.fromOffset(170, 44), UDim2.new(1, -182, 0, 320))
+local function showDaily(data: any)
+	closeGarage()
+	garageOpen = true -- shares the garage's slot on screen
+	for _, b in board do
+		b.Visible = false
+	end
+	local y = 0
+	local function row(label: string, colour: Color3)
+		local b = button(label, colour, UDim2.fromOffset(380, 44), UDim2.new(0.5, -190, 0, 70 + y))
+		b.AutoButtonColor = false
+		y += 50
+		table.insert(garageRows, b)
+		return b
+	end
+	row(`Login streak: day {data.streak}`, Color3.fromRGB(240, 170, 40))
+	for _, c in data.challenges do
+		row(
+			`{if c.done then "DONE  " else ""}{c.text}  {c.progress}/{c.target}  (+{c.reward})`,
+			if c.done then Color3.fromRGB(60, 170, 90) else Color3.fromRGB(60, 110, 210)
+		)
+	end
+	row("Close", Color3.fromRGB(150, 60, 60)).Activated:Connect(closeGarage)
+end
+dailyButton.Activated:Connect(function()
+	if garageOpen then
+		closeGarage()
+	else
+		remote:FireServer("GetDaily")
+	end
+end)
+
 garageButton.Activated:Connect(function()
 	if garageOpen then
 		closeGarage()
@@ -815,6 +848,8 @@ end)
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Profile" then
 		showGarage(data)
+	elseif kind == "Daily" then
+		showDaily(data)
 	elseif kind == "Dex" then
 		showDex(data, nil, "objects")
 	elseif kind == "Store" then

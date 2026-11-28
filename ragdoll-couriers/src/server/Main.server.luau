@@ -20,10 +20,12 @@ local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
 local Items = require(Shared.Items)
 local Bonuses = require(Shared.Bonuses)
+local Daily = require(Shared.Daily)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
 local Store = require(Services.Store)
+require(Services.Leaderboard) -- keeps the Hub's leaderboard board up to date
 local World = require(Services.World)
 local Actors = require(Services.Actors)
 local Vehicles = require(Services.Vehicles)
@@ -462,6 +464,31 @@ local function crash(player: Player, state: State, velocity: Vector3)
 	end)
 end
 
+-- Daily challenges: today's list (rolled fresh each day), progress, and the reward when one completes.
+local function today(): number
+	return math.floor(os.time() / 86400)
+end
+
+local function freshChallenges(player: Player, profile: { [string]: any })
+	if profile.challenges.day ~= today() then
+		profile.challenges = { day = today(), list = Daily.challenges(today(), player.UserId) }
+	end
+end
+
+local function challenge(player: Player, kind: string, amount: number, absolute: boolean?)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	freshChallenges(player, profile)
+	for _, c in Daily.bump(profile.challenges.list, kind, amount, absolute) do
+		Data.addCoins(player, c.reward)
+		profile.xp += Daily.XP
+		profile.level = Progress.level(profile.xp)
+		remote:FireClient(player, "Bonus", `Challenge done: {c.text}! +{c.reward}`)
+	end
+end
+
 local function deliver(player: Player, state: State)
 	local job = state.job :: Job
 	local item = Items.get(job.itemId) :: Items.Item
@@ -547,6 +574,21 @@ local function deliver(player: Player, state: State)
 		)
 		while #profile.history > Config.HistoryLength do
 			table.remove(profile.history)
+		end
+		challenge(player, "deliver", 1)
+		challenge(player, "coins", result.total)
+		challenge(player, "streak", profile.streak, true)
+		if
+			(table.find(Items.spec.rarities, item.rarity) :: number)
+			>= table.find(Items.spec.rarities, "Rare") :: number
+		then
+			challenge(player, "rare", 1)
+		end
+		if state.condition >= 95 then
+			challenge(player, "perfect", 1)
+		end
+		if job.kind == "customer" then
+			challenge(player, "customer", 1)
 		end
 		profile.stats.bestCondition = math.max(profile.stats.bestCondition, math.floor(state.condition + 0.5))
 		if job.kind == "customer" then
@@ -647,6 +689,15 @@ local function onPlayerAdded(player: Player)
 		coins.Value = profile.coins
 		levelStat.Value = profile.level
 		Store.refreshPasses(player)
+		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
+		if streak and reward then
+			profile.daily = { day = today(), streak = streak }
+			Data.addCoins(player, reward)
+			task.delay(4, function() -- once they're on the scooter
+				remote:FireClient(player, "Bonus", `Day {streak} login streak! +{reward} coins`)
+			end)
+		end
+		freshChallenges(player, profile)
 	end)
 	for _, a in actors do
 		remote:FireClient(player, "Actor", actorData(a))
@@ -710,6 +761,7 @@ local function onNearMiss(player: Player, state: State)
 	job.nearMisses += 1
 	Data.addCoins(player, Config.NearMissCoins)
 	Data.bump(player, "nearMisses")
+	challenge(player, "nearmiss", 1)
 	remote:FireClient(player, "Bonus", "Near miss! +" .. Config.NearMissCoins)
 end
 
@@ -863,6 +915,13 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			})
 		end
 		return
+	elseif kind == "GetDaily" then
+		local profile = Data.get(player)
+		if profile then
+			freshChallenges(player, profile)
+			remote:FireClient(player, "Daily", { streak = profile.daily.streak, challenges = profile.challenges.list })
+		end
+		return
 	elseif kind == "GetStore" then
 		remote:FireClient(player, "Store", Store.catalogue(player))
 		return
@@ -954,6 +1013,7 @@ RunService.Heartbeat:Connect(function()
 				parcel:SetNetworkOwner(player)
 				Data.addCoins(player, Config.ThiefCatchCoins)
 				Data.bump(player, "thievesCaught")
+				challenge(player, "thief", 1)
 				remote:FireClient(player, "Bonus", "Caught the thief! +" .. Config.ThiefCatchCoins)
 			elseif workspace:GetServerTimeNow() - thief.t0 > thief.path.length / thief.speed + 0.5 then
 				failJob(player, state, "The thief got away!")

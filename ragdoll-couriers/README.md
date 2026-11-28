@@ -137,3 +137,11 @@ Deliverables are items: 200 objects × 10 finishes × 7 colourways, from `src/sh
   - A History tab with your last 50 runs.
   - Icons come from the uploaded icon sheets (`src/shared/ItemIcons.luau`). Until then, coloured tiles stand in.
 - Tests: `lune run tests/offers.spec.luau`, `tests/bonuses.spec.luau`, `tests/items.spec.luau`.
+
+## Daily rewards, challenges and leaderboards
+- **Login streak:** 100 coins on day 1, +100 a day up to 700 from day 7. Missing a day resets it. It's claimed automatically when you join.
+- **Three daily challenges per player**, the same on every server all day and new tomorrow (`src/shared/Daily.luau`).
+  - Picked from: deliver N, deliver Rare-or-better, perfect deliveries, near misses, a customer hand-over, catching a thief, coins earned, and a clean streak.
+  - Each pays coins and 50 XP. The **Daily** button shows progress.
+  - Test: `lune run tests/daily.spec.luau`.
+- **Leaderboards** (`Services/Leaderboard`): lifetime coins earned and items collected. The top 10 of each show on the Hub's leaderboard board, refreshed every minute. They work in the published game, since they need DataStore access.

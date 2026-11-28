@@ -1,0 +1,79 @@
+-- The daily login reward and the three daily challenges. Pure logic: the same player gets the same
+-- challenges all day on every server (seeded by day and user id), and new ones tomorrow.
+
+local Daily = {}
+
+Daily.KINDS = {
+	{ kind = "deliver", target = 5, reward = 300, text = "Deliver %d parcels" },
+	{ kind = "rare", target = 2, reward = 500, text = "Deliver %d Rare or better" },
+	{ kind = "perfect", target = 2, reward = 400, text = "Deliver %d at 95%%+ condition" },
+	{ kind = "nearmiss", target = 5, reward = 250, text = "Get %d near misses" },
+	{ kind = "customer", target = 1, reward = 350, text = "Hand %d parcel to a customer" },
+	{ kind = "thief", target = 1, reward = 400, text = "Catch %d parcel thief" },
+	{ kind = "coins", target = 1500, reward = 300, text = "Earn %d coins from deliveries" },
+	{ kind = "streak", target = 3, reward = 450, text = "Make %d clean deliveries in a row" },
+}
+Daily.PER_DAY = 3
+Daily.XP = 50 -- per challenge completed
+
+-- The login reward: 100 coins a day, +100 per day of streak, up to 700 from day 7.
+-- Returns the new streak and the coins, or nil if today's is already claimed.
+function Daily.login(lastDay: number, streak: number, today: number): (number?, number?)
+	if today <= lastDay then
+		return nil, nil
+	end
+	local newStreak = if today == lastDay + 1 then streak + 1 else 1
+	return newStreak, 100 * math.min(newStreak, 7)
+end
+
+-- A small deterministic generator (Roblox's Random isn't available to the Lune tests).
+local function rng(seed: number): () -> number
+	local state = seed % 2147483647
+	if state <= 0 then
+		state += 2147483646
+	end
+	return function()
+		state = (state * 48271) % 2147483647
+		return state / 2147483647
+	end
+end
+
+-- Today's challenges for this player: Daily.PER_DAY different kinds.
+function Daily.challenges(day: number, userId: number): { any }
+	local random = rng(day * 1000003 + userId)
+	local pool = table.clone(Daily.KINDS)
+	local out = {}
+	for _ = 1, Daily.PER_DAY do
+		local k = math.floor(random() * #pool) + 1
+		local c = table.remove(pool, k)
+		table.insert(
+			out,
+			{
+				kind = c.kind,
+				target = c.target,
+				reward = c.reward,
+				text = string.format(c.text, c.target),
+				progress = 0,
+				done = false,
+			}
+		)
+	end
+	return out
+end
+
+-- Adds progress to today's challenges of this kind; returns the ones this just completed.
+function Daily.bump(list: { any }, kind: string, amount: number, absolute: boolean?): { any }
+	local finished = {}
+	for _, c in list do
+		if c.kind == kind and not c.done then
+			c.progress = if absolute then math.max(c.progress, amount) else c.progress + amount
+			if c.progress >= c.target then
+				c.progress, c.done = c.target, true
+				table.insert(finished, c)
+			end
+		end
+	end
+	return finished
+end
+
+return Daily
