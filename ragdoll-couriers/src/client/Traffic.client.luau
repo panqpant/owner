@@ -48,20 +48,17 @@ for _, loop in Traffic.loops do
 	for _, c in loop.cars do
 		local n = #cars + 1
 		local paint = Color3.fromHex(if c.a == "Traffic_Taxi" then "ffd23f" else PAINT[(n * 3) % #PAINT + 1])
-		table.insert(
-			cars,
-			{
-				path = path,
-				offset = c.o,
-				speed = c.v,
-				asset = c.a,
-				paint = paint,
-				index = n,
-				lag = 0,
-				parts = {},
-				rest = {},
-			}
-		)
+		table.insert(cars, {
+			path = path,
+			offset = c.o,
+			speed = c.v,
+			asset = c.a,
+			paint = paint,
+			index = n,
+			lag = 0,
+			parts = {},
+			rest = {},
+		})
 	end
 end
 
@@ -213,7 +210,8 @@ RunService.Heartbeat:Connect(function(dt)
 	local riders = {}
 	for _, p in Players:GetPlayers() do
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root then
+		-- cars wait for slow or stopped riders; a rider tearing about can still get clipped (it's a ragdoll game)
+		if root and root.AssemblyLinearVelocity.Magnitude < 12 then
 			table.insert(riders, root.Position)
 		end
 	end
