@@ -109,6 +109,89 @@ Config.SpeedBonus = 0.2 -- +20% if delivered within par time
 Config.CleanBonus = 0.25 -- +25% if you never crashed on the run
 Config.ParSpeed = 35 -- par time = distance / this (studs/s)
 
+-- Vehicles: each multiplies the chosen Feel preset. price in coins, level needed to buy.
+-- protect: share of parcel damage the vehicle soaks up; crashResist: multiplies CrashDeltaV (harder to fall off).
+Config.Vehicles = {
+	Scooter = {
+		name = "Scooter",
+		price = 0,
+		level = 1,
+		speed = 1.0,
+		accel = 1.0,
+		turn = 1.0,
+		grip = 1.0,
+		upright = 1.0,
+		brake = 1.0,
+		protect = 0,
+		crashResist = 1.0,
+	},
+	EBike = {
+		name = "E-Bike",
+		price = 1500,
+		level = 3,
+		speed = 1.1,
+		accel = 1.25,
+		turn = 1.1,
+		grip = 0.9,
+		upright = 0.85,
+		brake = 1.0,
+		protect = 0,
+		crashResist = 0.95,
+	},
+	CargoBike = {
+		name = "Cargo Bike",
+		price = 4000,
+		level = 6,
+		speed = 0.85,
+		accel = 0.8,
+		turn = 0.85,
+		grip = 1.15,
+		upright = 1.35,
+		brake = 1.1,
+		protect = 0.1,
+		crashResist = 1.15,
+	},
+	Van = {
+		name = "Van",
+		price = 12000,
+		level = 10,
+		speed = 1.05,
+		accel = 0.75,
+		turn = 0.7,
+		grip = 1.4,
+		upright = 2.2,
+		brake = 0.9,
+		protect = 0.25,
+		crashResist = 1.5,
+	},
+	RocketScooter = {
+		name = "Rocket Scooter",
+		price = 30000,
+		level = 15,
+		speed = 1.35,
+		accel = 1.55,
+		turn = 1.0,
+		grip = 0.85,
+		upright = 0.8,
+		brake = 1.1,
+		protect = 0,
+		crashResist = 0.9,
+	},
+}
+Config.VehicleOrder = { "Scooter", "EBike", "CargoBike", "Van", "RocketScooter" }
+
+-- Upgrades: levels 0..MaxLevel, each level costs Upgrade.cost * (level + 1)^2.
+-- engine: +speed/+accel, suspension: +upright/+damping, brakes: +brake, padding: -parcel damage,
+-- cargo: holds the parcel more firmly (less rattling).
+Config.UpgradeMaxLevel = 5
+Config.Upgrades = {
+	engine = { name = "Engine", cost = 300, speed = 0.05, accel = 0.08 },
+	suspension = { name = "Suspension", cost = 250, upright = 0.1, damping = 0.08 },
+	brakes = { name = "Brakes", cost = 200, brake = 0.12 },
+	padding = { name = "Padding", cost = 350, protect = 0.08 },
+	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
+}
+
 -- Pedestrians (city only)
 Config.PedHitSpeed = 10 -- studs/s: slower than this and you just nudge past
 Config.PedHitDamage = 10 -- condition lost when you clip someone (and the no-crash bonus goes)

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Formula = require(Shared.Formula)
+local Handling = require(Shared.Handling)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -33,7 +34,6 @@ local parcelsFolder, part, DEPOT_Z, zoneCFrame, dropZoneAt, zones, citySpawn, wa
 	World.pickWalk
 local actors, actorData, addActor, removeActor, actorPos, getawayRoute =
 	Actors.actors, Actors.actorData, Actors.addActor, Actors.removeActor, Actors.actorPos, Actors.getawayRoute
-local buildScooter = Vehicles.buildScooter
 local rigRagdoll, setRagdoll = Ragdoll.rigRagdoll, Ragdoll.setRagdoll
 type Actor = Actors.Actor
 
@@ -127,7 +127,8 @@ local function makeParcel(player: Player, state: State, parcelId: string)
 	-- Soft hold: the parcel lags and shifts in the box instead of being glued in.
 	local ap = Instance.new("AlignPosition")
 	ap.Attachment0 = a0
-	ap.MaxForce = p:GetMass() * workspace.Gravity * 8
+	local profile = Data.get(player)
+	ap.MaxForce = p:GetMass() * workspace.Gravity * 8 * Handling.hold(profile and profile.upgrades)
 	ap.Responsiveness = 25
 	ap.Enabled = false
 	ap.Parent = p
@@ -409,7 +410,8 @@ local function onCharacter(player: Player, character: Model)
 			player:RequestStreamAroundAsync(at.Position) -- load the depot before dropping them into it
 		end)
 	end
-	state.vehicle = buildScooter(player, at)
+	local profile = Data.get(player) :: { [string]: any }
+	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades)
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
 	sitDown(player, state)
@@ -536,7 +538,7 @@ RunService.Heartbeat:Connect(function()
 		-- Crash: a sudden change of velocity (hit a wall, landed badly) or lying on its side.
 		local v = body.AssemblyLinearVelocity
 		if seat.Occupant and not state.ragdolled then
-			if (v - state.lastV).Magnitude > Config.CrashDeltaV then
+			if (v - state.lastV).Magnitude > Handling.crashThreshold(body:GetAttribute("Vehicle") or "Scooter") then
 				crash(player, state, state.lastV)
 			elseif body.CFrame.UpVector.Y < cosTilt then
 				state.tiltSince = state.tiltSince or now
@@ -576,8 +578,13 @@ RunService.Heartbeat:Connect(function()
 		-- Parcel damage from every jolt it takes, in or out of the box.
 		local pv = parcel.AssemblyLinearVelocity
 		local def = Config.Parcels[job.parcelId]
-		local hit =
-			Formula.impactDamage((pv - state.lastParcelV).Magnitude, def.fragility, def.tolerance, Config.DamageScale)
+		local profile = Data.get(player)
+		local hit = Formula.impactDamage(
+			(pv - state.lastParcelV).Magnitude,
+			def.fragility,
+			def.tolerance,
+			Config.DamageScale
+		) * Handling.damageTaken(body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades)
 		state.lastParcelV = pv
 		if hit > 0 then
 			state.condition = math.max(0, state.condition - hit)

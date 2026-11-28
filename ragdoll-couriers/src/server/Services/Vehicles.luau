@@ -1,8 +1,15 @@
--- Builds a player's scooter. The client drives it (raycast suspension); the server owns everything else.
+-- Builds a player's vehicle from its spec (src/shared/VehicleSpecs, measured from the Blender model).
+-- Physics is one low slab (Body) the client drives with raycast suspension; the imported model is welded
+-- on for looks, wheels on Motor6Ds so the client can spin them. Without the imported model, blocks stand in.
+-- The client reads the vehicle's name, ride height and upgrade levels from Body's attributes.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Specs = require(Shared.VehicleSpecs)
 local World = require(script.Parent.World)
 local part, vehiclesFolder = World.part, World.vehiclesFolder
-
----------------------------------------------------------------------------- vehicle
 
 local function weld(a: BasePart, b: BasePart)
 	local w = Instance.new("WeldConstraint")
@@ -10,106 +17,144 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = a
 end
 
-local function buildScooter(owner: Player, at: CFrame): Model
+-- Paint colour per vehicle for the stand-in blocks and the imported Paint parts.
+local PAINT = { Scooter = "e8443a", EBike = "3a7bf0", CargoBike = "43b85c", Van = "ff9a2e", RocketScooter = "8b5cf6" }
+
+local function build(owner: Player, name: string, at: CFrame, upgrades: { [string]: number }?): Model
+	local spec = Specs[name] or Specs.Scooter
+	name = if Specs[name] then name else "Scooter"
+	local paint = Color3.fromHex(PAINT[name])
 	local model = Instance.new("Model")
 	model.Name = owner.Name
-	local body = part({
-		Name = "Body",
-		Size = Vector3.new(2.4, 0.8, 5.6),
-		CFrame = at,
-		Color = Color3.fromRGB(255, 90, 60),
-		Parent = model,
-	})
+	local root = at * CFrame.new(spec.bodyCentre)
+	local body = part({ Name = "Body", Size = spec.body, CFrame = root, Transparency = 1, Parent = model })
 	body.Anchored = false
-	body.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0.3, 0.2)
+	body.CustomPhysicalProperties = PhysicalProperties.new(if name == "Van" then 3 else 1.5, 0.3, 0.2)
 	model.PrimaryPart = body
+	at = root * CFrame.new(-spec.bodyCentre) -- `at` is the vehicle root from here on
 
-	local function piece(
-		name: string,
-		size: Vector3,
-		offset: CFrame,
-		color: Color3,
-		props: { [string]: any }?
-	): BasePart
-		local p = part({
-			Name = name,
-			Size = size,
-			CFrame = at * offset,
-			Color = color,
-			Parent = model,
-			CanCollide = false,
-			Massless = true,
-		})
+	local function attach(p: BasePart)
 		p.Anchored = false
-		for k, v in props or {} do
-			(p :: any)[k] = v
-		end
-		weld(body, p)
-		return p
+		p.CanCollide = false
+		p.CanQuery = false -- suspension rays see the road, not the vehicle's own parts
+		p.Massless = true
+		p.Parent = model
 	end
 
-	local wheelColor = Color3.fromRGB(30, 30, 30)
-	piece(
-		"FrontWheel",
-		Vector3.new(0.6, 1.8, 1.8),
-		CFrame.new(0, -0.9, -2.4),
-		wheelColor,
-		{ Shape = Enum.PartType.Cylinder }
-	)
-	piece(
-		"RearWheel",
-		Vector3.new(0.6, 1.8, 1.8),
-		CFrame.new(0, -0.9, 2.4),
-		wheelColor,
-		{ Shape = Enum.PartType.Cylinder }
-	)
-	piece("Stem", Vector3.new(0.4, 3.6, 0.4), CFrame.new(0, 1.8, -2.5), Color3.fromRGB(200, 200, 210))
-	piece("Bars", Vector3.new(2.6, 0.3, 0.3), CFrame.new(0, 3.6, -2.5), Color3.fromRGB(40, 40, 40))
+	-- looks: the imported model if there is one, else blocks
+	local assets = ServerStorage:FindFirstChild("CityAssets")
+	local template = assets and assets:FindFirstChild(spec.model)
+	local wheels: { [string]: BasePart } = {}
+	if template and template:IsA("Model") then
+		local look = template:Clone()
+		local box = look:GetBoundingBox()
+		local move = (at * CFrame.new(spec.centre)) * box:Inverse() -- its bounding box centre onto the spec's
+		for _, p in look:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CFrame = move * p.CFrame
+				if string.sub(p.Name, 1, 5) == "Paint" then
+					p.Color = paint
+					local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+					if sa then
+						sa:Destroy()
+					end
+				end
+				attach(p)
+				if spec.wheels[p.Name] then
+					wheels[p.Name] = p
+				else
+					weld(body, p)
+				end
+			end
+		end
+		look:Destroy()
+	else
+		local shell = part({
+			Name = "Shell",
+			Size = spec.size * Vector3.new(0.8, 0.5, 0.85),
+			CFrame = at * CFrame.new(spec.centre),
+			Color = paint,
+			Parent = model,
+		})
+		attach(shell)
+		weld(body, shell)
+		for wheelName, w in spec.wheels do
+			local p = part({
+				Name = wheelName,
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.6, w.radius * 2, w.radius * 2),
+				CFrame = at * CFrame.new(w.centre),
+				Color = Color3.fromRGB(30, 30, 30),
+				Parent = model,
+			})
+			attach(p)
+			wheels[wheelName] = p
+		end
+	end
+	for wheelName, p in wheels do
+		local motor = Instance.new("Motor6D") -- the client sets Transform to spin it
+		motor.Name = "Spin_" .. wheelName
+		motor.Part0, motor.Part1 = body, p
+		motor.C0 = body.CFrame:ToObjectSpace(p.CFrame)
+		motor.Parent = body
+	end
 
-	-- Cargo box behind the rider. Walls collide so the parcel rattles around inside.
-	local boxColor = Color3.fromRGB(250, 230, 120)
-	local boxCenter = CFrame.new(0, 1.9, 1.6)
-	piece("BoxFloor", Vector3.new(3, 0.3, 2.8), boxCenter * CFrame.new(0, -1.1, 0), boxColor, { CanCollide = true })
-	piece("BoxBack", Vector3.new(3, 2, 0.3), boxCenter * CFrame.new(0, -0.1, 1.4), boxColor, { CanCollide = true })
-	piece("BoxFront", Vector3.new(3, 2, 0.3), boxCenter * CFrame.new(0, -0.1, -1.4), boxColor, { CanCollide = true })
-	piece("BoxLeft", Vector3.new(0.3, 2, 2.8), boxCenter * CFrame.new(-1.5, -0.1, 0), boxColor, { CanCollide = true })
-	piece("BoxRight", Vector3.new(0.3, 2, 2.8), boxCenter * CFrame.new(1.5, -0.1, 0), boxColor, { CanCollide = true })
+	-- Cargo box around the parcel anchors. Walls collide so the parcel rattles around inside.
+	local inner, centre = spec.boxInner, at * CFrame.new(spec.boxCentre)
+	local t = 0.3
+	for _, wall in
+		{
+			{ "BoxFloor", Vector3.new(inner.X + 2 * t, t, inner.Z + 2 * t), Vector3.new(0, -inner.Y / 2 - t / 2, 0) },
+			{ "BoxBack", Vector3.new(inner.X + 2 * t, inner.Y, t), Vector3.new(0, 0, inner.Z / 2 + t / 2) },
+			{ "BoxFront", Vector3.new(inner.X + 2 * t, inner.Y, t), Vector3.new(0, 0, -inner.Z / 2 - t / 2) },
+			{ "BoxLeft", Vector3.new(t, inner.Y, inner.Z), Vector3.new(-inner.X / 2 - t / 2, 0, 0) },
+			{ "BoxRight", Vector3.new(t, inner.Y, inner.Z), Vector3.new(inner.X / 2 + t / 2, 0, 0) },
+		}
+	do
+		local p = part({
+			Name = wall[1],
+			Size = wall[2],
+			CFrame = centre * CFrame.new(wall[3]),
+			Transparency = 1,
+			Parent = model,
+		})
+		attach(p)
+		p.CanCollide = true
+		weld(body, p)
+	end
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "ParcelAnchor"
-	anchor.CFrame = boxCenter
+	anchor.CFrame = body.CFrame:ToObjectSpace(at * CFrame.new(spec.anchors[1]))
 	anchor.Parent = body
 
 	local seat = Instance.new("Seat")
 	seat.Name = "Seat"
 	seat.Size = Vector3.new(2, 0.4, 1.6)
-	seat.CFrame = at * CFrame.new(0, 0.6, -0.6)
-	seat.Color = Color3.fromRGB(30, 30, 30)
+	seat.CFrame = at * CFrame.new(spec.seat)
+	seat.Transparency = 1
 	seat.Massless = true
-	seat.TopSurface = Enum.SurfaceType.Smooth
+	seat.CanQuery = false
 	seat.Parent = model
 	weld(body, seat)
 
 	-- Suspension ray origins; the client raycasts down from these.
-	for i, offset in
-		{
-			Vector3.new(-1, -0.4, -2.4),
-			Vector3.new(1, -0.4, -2.4),
-			Vector3.new(-1, -0.4, 2.4),
-			Vector3.new(1, -0.4, 2.4),
-		}
-	do
+	for i, offset in spec.rays do
 		local a = Instance.new("Attachment")
 		a.Name = "Ray" .. i
-		a.Position = offset
+		a.CFrame = body.CFrame:ToObjectSpace(at * CFrame.new(offset))
 		a.Parent = body
 	end
 
+	body:SetAttribute("Vehicle", name)
+	body:SetAttribute("RideHeight", spec.rideHeight)
+	for key in Config.Upgrades do
+		body:SetAttribute("Upgrade_" .. key, upgrades and upgrades[key] or 0)
+	end
 	model.Parent = vehiclesFolder
 	body:SetNetworkOwner(owner)
 	return model
 end
 
 return {
-	weld = weld,
-	buildScooter = buildScooter,
+	build = build,
 }

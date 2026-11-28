@@ -1,0 +1,66 @@
+-- One place that turns (Feel preset, vehicle, upgrade levels) into the numbers the game uses. The client
+-- drives with `tune`; the server uses `protect`, `crashResist` and `hold` for damage and crashes.
+
+local Handling = {}
+
+-- Lune tests set this themselves (there's no `script` outside Roblox).
+Handling.config = if script then require(script.Parent.Config) else nil :: any
+
+export type Upgrades = { engine: number?, suspension: number?, brakes: number?, padding: number?, cargo: number? }
+
+local function level(upgrades: Upgrades?, key: string): number
+	local Config = Handling.config
+	local l = upgrades and (upgrades :: any)[key] or 0
+	return math.clamp(l, 0, Config.UpgradeMaxLevel)
+end
+
+-- The driving numbers for the client's raycast scooter code.
+function Handling.tune(presetIndex: number, vehicle: string, upgrades: Upgrades?)
+	local Config = Handling.config
+	local base = Config.Presets[presetIndex] or Config.Presets[Config.DefaultPreset]
+	local v = Config.Vehicles[vehicle] or Config.Vehicles.Scooter
+	local U = Config.Upgrades
+	local engine, susp, brakes = level(upgrades, "engine"), level(upgrades, "suspension"), level(upgrades, "brakes")
+	return {
+		name = base.name,
+		maxSpeed = base.maxSpeed * v.speed * (1 + U.engine.speed * engine),
+		accel = base.accel * v.accel * (1 + U.engine.accel * engine),
+		brake = base.brake * v.brake * (1 + U.brakes.brake * brakes),
+		reverseSpeed = base.reverseSpeed,
+		turnRate = base.turnRate * v.turn,
+		grip = base.grip * v.grip,
+		upright = base.upright * v.upright * (1 + U.suspension.upright * susp),
+		uprightLimit = base.uprightLimit,
+		stiffness = base.stiffness,
+		damping = base.damping * (1 + U.suspension.damping * susp),
+	}
+end
+
+-- Share of parcel damage that gets through (vehicle protection and padding stack, never below 20%).
+function Handling.damageTaken(vehicle: string, upgrades: Upgrades?): number
+	local Config = Handling.config
+	local v = Config.Vehicles[vehicle] or Config.Vehicles.Scooter
+	return math.max(0.2, (1 - v.protect) * (1 - Config.Upgrades.padding.protect * level(upgrades, "padding")))
+end
+
+function Handling.crashThreshold(vehicle: string): number
+	local Config = Handling.config
+	local v = Config.Vehicles[vehicle] or Config.Vehicles.Scooter
+	return Config.CrashDeltaV * v.crashResist
+end
+
+-- Multiplier on how firmly the cargo box holds the parcel.
+function Handling.hold(upgrades: Upgrades?): number
+	local Config = Handling.config
+	return 1 + Config.Upgrades.cargo.hold * level(upgrades, "cargo")
+end
+
+function Handling.upgradeCost(key: string, currentLevel: number): number?
+	local Config = Handling.config
+	if currentLevel >= Config.UpgradeMaxLevel then
+		return nil
+	end
+	return Config.Upgrades[key].cost * (currentLevel + 1) ^ 2
+end
+
+return Handling

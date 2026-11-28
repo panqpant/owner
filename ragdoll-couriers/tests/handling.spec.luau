@@ -1,0 +1,39 @@
+-- Run with: lune run tests/handling.spec.luau
+-- Config uses Roblox types: load the real file with Lune's versions of them.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local env = setmetatable({ Vector3 = roblox.Vector3, Color3 = roblox.Color3, Enum = roblox.Enum }, { __index = _G })
+local Config = luau.load(fs.readFile("src/shared/Config.luau"), { environment = env })()
+local Handling = require("../src/shared/Handling")
+Handling.config = Config
+
+local function near(a, b, what)
+	assert(math.abs(a - b) < 1e-6, `{what}: expected {b}, got {a}`)
+end
+
+local base = Config.Presets[Config.DefaultPreset]
+local t = Handling.tune(Config.DefaultPreset, "Scooter", nil)
+near(t.maxSpeed, base.maxSpeed, "stock scooter = preset")
+near(t.upright, base.upright, "stock upright")
+
+local fast = Handling.tune(Config.DefaultPreset, "Scooter", { engine = 2 })
+near(fast.maxSpeed, base.maxSpeed * 1.1, "engine 2 = +10% speed")
+near(fast.accel, base.accel * 1.16, "engine 2 = +16% accel")
+
+local capped = Handling.tune(Config.DefaultPreset, "Scooter", { engine = 99 })
+near(capped.maxSpeed, base.maxSpeed * (1 + 0.05 * Config.UpgradeMaxLevel), "levels are capped")
+
+near(Handling.damageTaken("Scooter", nil), 1, "scooter takes it all")
+near(Handling.damageTaken("Van", { padding = 2 }), 0.75 * 0.84, "van + padding stack")
+near(Handling.damageTaken("Van", { padding = 5 }), 0.75 * 0.6, "max padding")
+near(Handling.crashThreshold("Van"), Config.CrashDeltaV * 1.5, "van is harder to fall off")
+
+near(Handling.upgradeCost("engine", 0) :: number, 300, "first engine level")
+near(Handling.upgradeCost("engine", 2) :: number, 2700, "third level is 9x")
+assert(Handling.upgradeCost("engine", Config.UpgradeMaxLevel) == nil, "maxed out")
+
+for _, name in Config.VehicleOrder do
+	assert(Config.Vehicles[name], name .. " missing from Config.Vehicles")
+end
+print("handling ok")

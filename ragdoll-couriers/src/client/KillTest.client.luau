@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
 local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
@@ -70,17 +71,13 @@ local coinsLabel = text({
 	Parent = gui,
 })
 
-local card = make(
-	"Frame",
-	{
-		Size = UDim2.fromOffset(250, 92),
-		Position = UDim2.fromOffset(12, 60),
-		BackgroundColor3 = Color3.fromRGB(30, 30, 45),
-		BackgroundTransparency = 0.15,
-		Parent = gui,
-	},
-	{ corner(12), stroke(3) }
-)
+local card = make("Frame", {
+	Size = UDim2.fromOffset(250, 92),
+	Position = UDim2.fromOffset(12, 60),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 45),
+	BackgroundTransparency = 0.15,
+	Parent = gui,
+}, { corner(12), stroke(3) })
 local jobLabel = text({
 	Size = UDim2.new(1, -16, 0, 30),
 	Position = UDim2.fromOffset(8, 6),
@@ -88,16 +85,12 @@ local jobLabel = text({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = card,
 })
-local barBack = make(
-	"Frame",
-	{
-		Size = UDim2.new(1, -16, 0, 22),
-		Position = UDim2.fromOffset(8, 40),
-		BackgroundColor3 = Color3.fromRGB(60, 20, 20),
-		Parent = card,
-	},
-	{ corner(8) }
-)
+local barBack = make("Frame", {
+	Size = UDim2.new(1, -16, 0, 22),
+	Position = UDim2.fromOffset(8, 40),
+	BackgroundColor3 = Color3.fromRGB(60, 20, 20),
+	Parent = card,
+}, { corner(8) })
 local barFill = make(
 	"Frame",
 	{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(90, 230, 110), Parent = barBack },
@@ -130,31 +123,24 @@ local breakdown = text({
 })
 
 local function button(label: string, color: Color3, size: UDim2, pos: UDim2): TextButton
-	local b = make(
-		"TextButton",
-		{
-			Size = size,
-			Position = pos,
-			BackgroundColor3 = color,
-			Text = label,
-			Font = Enum.Font.FredokaOne,
-			TextScaled = true,
-			TextColor3 = Color3.new(1, 1, 1),
-			AutoButtonColor = true,
-			Parent = gui,
-		},
-		{ corner(16), stroke(3) }
-	)
-	make(
-		"UIPadding",
-		{
-			PaddingTop = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 8),
-			PaddingLeft = UDim.new(0, 8),
-			PaddingRight = UDim.new(0, 8),
-			Parent = b,
-		}
-	)
+	local b = make("TextButton", {
+		Size = size,
+		Position = pos,
+		BackgroundColor3 = color,
+		Text = label,
+		Font = Enum.Font.FredokaOne,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = true,
+		Parent = gui,
+	}, { corner(16), stroke(3) })
+	make("UIPadding", {
+		PaddingTop = UDim.new(0, 8),
+		PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 8),
+		Parent = b,
+	})
 	return b
 end
 
@@ -301,9 +287,27 @@ RunService.PreSimulation:Connect(function(dt)
 	rayParams.FilterDescendantsInstances =
 		{ model, player.Character :: Instance, workspace:FindFirstChild("Parcels") :: Instance }
 
+	-- this vehicle's handling: the Feel preset x the vehicle x its upgrades (set by the server on Body)
+	local upgrades = {}
+	for key in Config.Upgrades do
+		upgrades[key] = body:GetAttribute("Upgrade_" .. key)
+	end
+	tune = Handling.tune(presetIndex, body:GetAttribute("Vehicle") or "Scooter", upgrades)
+
+	-- spin the wheels with the forward speed
+	local forward = body.AssemblyLinearVelocity:Dot(body.CFrame.LookVector)
+	for _, motor in body:GetChildren() do
+		if motor:IsA("Motor6D") and motor.Part1 then
+			local radius = math.max(0.3, (motor.Part1 :: BasePart).Size.Y / 2)
+			local angle = ((motor:GetAttribute("Angle") or 0) :: number) - forward * dt / radius
+			motor:SetAttribute("Angle", angle % (2 * math.pi))
+			motor.Transform = CFrame.Angles(angle, 0, 0) -- wheels' axles are their X axis
+		end
+	end
+
 	local mass = body.AssemblyMass
 	local g = workspace.Gravity
-	local rh = Config.RideHeight
+	local rh = (body:GetAttribute("RideHeight") or Config.RideHeight) :: number
 	local k = (mass * g / 4) / (0.4 * rh) * tune.stiffness -- per ray; rests at ~40% compression
 	local c = tune.damping * 2 * math.sqrt(k * mass / 4)
 	local cf = body.CFrame
