@@ -26,10 +26,12 @@ type Car = {
 	offset: number,
 	speed: number,
 	asset: string,
+	paint: Color3, -- fixed per car, so every player sees the same colour
 	model: Model?,
 	parts: { BasePart },
 	rest: { CFrame },
 }
+local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
 local cars: { Car } = {}
 for _, loop in Traffic.loops do
 	local pts = {}
@@ -39,7 +41,12 @@ for _, loop in Traffic.loops do
 	table.insert(pts, pts[1]) -- loops are closed
 	local path = WalkMath.path(pts)
 	for _, c in loop.cars do
-		table.insert(cars, { path = path, offset = c.o, speed = c.v, asset = c.a, parts = {}, rest = {} })
+		local n = #cars + 1
+		local paint = Color3.fromHex(if c.a == "Traffic_Taxi" then "ffd23f" else PAINT[(n * 3) % #PAINT + 1])
+		table.insert(
+			cars,
+			{ path = path, offset = c.o, speed = c.v, asset = c.a, paint = paint, parts = {}, rest = {} }
+		)
 	end
 end
 
@@ -47,18 +54,25 @@ local folder = Instance.new("Folder")
 folder.Name = "Traffic"
 folder.Parent = workspace
 local assets = ReplicatedStorage:FindFirstChild("TrafficAssets")
-local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
-
 local function spawnCar(car: Car)
 	local template = assets and assets:FindFirstChild(car.asset)
 	local model: Model
 	if template and template:IsA("Model") then
 		model = template:Clone()
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and string.sub(p.Name, 1, 5) == "Paint" then
+				p.Color = car.paint
+				local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+				if sa then
+					sa:Destroy() -- the paint swatch would override the colour
+				end
+			end
+		end
 	else
 		model = Instance.new("Model")
 		local block = Instance.new("Part")
 		block.Size = Traffic.sizes[car.asset]
-		block.Color = Color3.fromHex(if car.asset == "Traffic_Taxi" then "ffd23f" else PAINT[math.random(#PAINT)])
+		block.Color = car.paint
 		block.Parent = model
 	end
 	local box, size = model:GetBoundingBox()
