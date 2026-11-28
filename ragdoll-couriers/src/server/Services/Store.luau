@@ -119,16 +119,13 @@ function Store.catalogue(player: Player)
 	local passes, products = {}, {}
 	for key, p in Config.Passes do
 		if p.id ~= 0 then
-			table.insert(
-				passes,
-				{
-					key = key,
-					id = p.id,
-					name = p.name,
-					blurb = p.blurb,
-					owned = profile and profile.passes[key] == true,
-				}
-			)
+			table.insert(passes, {
+				key = key,
+				id = p.id,
+				name = p.name,
+				blurb = p.blurb,
+				owned = profile and profile.passes[key] == true,
+			})
 		end
 	end
 	for key, p in Config.Products do

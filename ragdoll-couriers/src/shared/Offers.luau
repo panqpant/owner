@@ -1,10 +1,13 @@
--- Which parcels a player can be offered, and what a job pays. Pure logic (the server rolls the dice).
+-- What goes on a job board: items the player has unlocked, rolled by rarity, with no more than
+-- Config.MaxLockedOffers needing a vehicle other than the one they're riding. Pure logic.
 
 local Offers = {}
 
 -- Lune tests set these themselves (there's no `script` outside Roblox).
 Offers.config = if script then require(script.Parent.Config) else nil :: any
 Offers.sizes = if script then require(script.Parent.ParcelSpecs) else nil :: any
+Offers.items = if script then require(script.Parent.Items) else nil :: any
+Offers.vehicles = if script then require(script.Parent.VehicleSpecs) else nil :: any
 
 local function sorted(v: Vector3): { number }
 	local t = { v.X, v.Y, v.Z }
@@ -18,41 +21,101 @@ function Offers.fits(size: Vector3, box: Vector3): boolean
 	return a[1] <= b[1] and a[2] <= b[2] and a[3] <= b[3]
 end
 
--- Parcels this player could be offered right now: unlocked by level, in season, and fitting the box.
-function Offers.eligible(level: number, box: Vector3, month: number): { string }
-	local out = {}
-	for id, def in Offers.config.Parcels do
-		local inSeason = def.month == nil or def.month == month
-		if level >= def.level and inSeason and Offers.fits(Offers.sizes[id], box) then
-			table.insert(out, id)
+-- Can this vehicle carry this item: does it fit the box, and does the vehicle handle its tags?
+function Offers.canCarry(item: any, vehicle: string): boolean
+	local spec = Offers.vehicles[vehicle]
+	return spec ~= nil
+		and Offers.fits(Offers.sizes[item.base.id], spec.boxInner)
+		and Offers.items.blockedBy(item, vehicle) == nil
+end
+
+-- The first vehicle (cheapest first) that can carry it.
+function Offers.needs(item: any): string?
+	for _, vehicle in Offers.config.VehicleOrder do
+		if Offers.canCarry(item, vehicle) then
+			return vehicle
 		end
 	end
-	table.sort(out) -- stable order so a seeded roll is repeatable
+	return nil
+end
+
+-- Items open to this player now: modelled, unlocked by level (object and rarity), in season.
+local cache: { [string]: { [string]: { any } } } = {}
+function Offers.eligible(level: number, month: number): { [string]: { any } }
+	local key = level .. "/" .. month
+	if cache[key] then
+		return cache[key]
+	end
+	local Config = Offers.config
+	local byRarity = {}
+	for _, item in Offers.items.all() do
+		local base = item.base
+		local inSeason = base.month == nil or base.month == month
+		if
+			base.ready
+			and inSeason
+			and level >= base.level
+			and level >= Config.RarityLevel[item.rarity]
+			and Offers.needs(item)
+		then
+			byRarity[item.rarity] = byRarity[item.rarity] or {}
+			table.insert(byRarity[item.rarity], item)
+		end
+	end
+	cache[key] = byRarity
+	return byRarity
+end
+
+-- One item: a rarity by weight (among those with anything in them), then any item of that rarity.
+function Offers.roll(eligible: { [string]: { any } }, random: () -> number): any?
+	local Config = Offers.config
+	local total = 0
+	for rarity, list in eligible do
+		if #list > 0 then
+			total += Config.RarityWeights[rarity]
+		end
+	end
+	if total == 0 then
+		return nil
+	end
+	local pick = random() * total
+	for _, rarity in Offers.items.spec.rarities do -- fixed order, so a seeded roll repeats
+		local list = eligible[rarity]
+		if list and #list > 0 then
+			pick -= Config.RarityWeights[rarity]
+			if pick <= 0 then
+				return list[math.floor(random() * #list) + 1]
+			end
+		end
+	end
+	return nil
+end
+
+-- A board of `count` items for someone on `vehicle`: at most MaxLockedOffers need another vehicle.
+function Offers.board(level: number, month: number, vehicle: string, count: number, random: () -> number): { any }
+	local eligible = Offers.eligible(level, month)
+	local out, locked, seen = {}, 0, {}
+	for _ = 1, count * 40 do
+		if #out >= count then
+			break
+		end
+		local item = Offers.roll(eligible, random)
+		if item and not seen[item.id] then
+			local needsOther = not Offers.canCarry(item, vehicle)
+			if not needsOther or locked < Offers.config.MaxLockedOffers then
+				seen[item.id] = true
+				locked += if needsOther then 1 else 0
+				table.insert(out, item)
+			end
+		end
+	end
 	return out
 end
 
--- One parcel from the eligible list; rare ones only come up that often.
-function Offers.roll(eligible: { string }, random: () -> number): string?
-	local common, rare = {}, {}
-	for _, id in eligible do
-		table.insert(if Offers.config.Parcels[id].rare then rare else common, id)
-	end
-	for _, id in rare do
-		if random() < Offers.config.Parcels[id].rare then
-			return id
-		end
-	end
-	if #common == 0 then
-		return nil
-	end
-	return common[math.floor(random() * #common) + 1]
-end
-
--- Pay for a job of this length: the parcel's pay at the typical distance, x0.6 to x2.
-function Offers.pay(parcelId: string, distance: number): number
-	local Config = Offers.config
-	local factor = math.clamp(distance / Config.TypicalJobDistance, 0.6, 2)
-	return math.floor(Config.Parcels[parcelId].pay * factor + 0.5)
+-- Pay for a job of this length: the item's pay at the typical distance, x0.6 to x2.
+function Offers.pay(item: any, distance: number): number
+	local factor = math.clamp(distance / Offers.config.TypicalJobDistance, 0.6, 2)
+	return math.floor(item.pay * factor + 0.5)
 end
 
 return Offers

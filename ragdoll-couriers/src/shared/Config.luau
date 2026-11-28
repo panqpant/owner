@@ -63,55 +63,12 @@ Config.ParcelRetrieveSeconds = 20 -- dropped parcel comes back by itself after t
 Config.ParcelRetrievePenalty = 15 -- ...losing this many condition points
 Config.ReloadDistance = 10 -- ride near a dropped parcel to scoop it back up
 
--- Parcels, keyed like the models (art/export/Parcel_*). Sizes come from src/shared/ParcelSpecs.
--- pay: coins at 100% over a typical run (scaled by distance); fragility/tolerance: see Formula.impactDamage;
--- level: needed before it's offered; rare: offered this often (0-1) once unlocked; month: only offered then.
--- colour: for the stand-in block until the model is imported.
-Config.Parcels = {
-	Pillow = { name = "Pillow", pay = 60, fragility = 0.3, tolerance = 30, level = 1, colour = "f0f0ff" },
-	Post = { name = "Post", pay = 50, fragility = 0.4, tolerance = 28, level = 1, colour = "c69c6d" },
-	Teddy = { name = "Teddy", pay = 70, fragility = 0.35, tolerance = 28, level = 1, colour = "8b5a3c" },
-	Pizza = { name = "Pizza", pay = 90, fragility = 0.8, tolerance = 22, level = 2, colour = "f4f4f8" },
-	Laptop = { name = "Laptop", pay = 220, fragility = 1.1, tolerance = 22, level = 3, colour = "c9ccd4" },
-	TV = { name = "TV", pay = 300, fragility = 1.2, tolerance = 22, level = 4, colour = "1e1e23" },
-	Vase = { name = "Vase", pay = 240, fragility = 1.6, tolerance = 20, level = 5, colour = "508cdc" },
-	Cake = { name = "Cake", pay = 280, fragility = 1.5, tolerance = 18, level = 5, colour = "f6a5c0" },
-	FishTank = { name = "Fish Tank", pay = 700, fragility = 1.7, tolerance = 18, level = 7, colour = "78c8ff" },
-	Sofa = { name = "Sofa", pay = 650, fragility = 0.6, tolerance = 26, level = 8, colour = "e98b7d" },
-	Fridge = { name = "Fridge", pay = 900, fragility = 0.9, tolerance = 24, level = 9, colour = "f4f4f8" },
-	Piano = { name = "Piano", pay = 1400, fragility = 1.3, tolerance = 20, level = 10, colour = "1e1e23" },
-	HotTub = { name = "Hot Tub", pay = 1600, fragility = 0.7, tolerance = 24, level = 12, colour = "8b5a3c" },
-	Chicken = {
-		name = "Chicken",
-		pay = 500,
-		fragility = 0.6,
-		tolerance = 24,
-		level = 8,
-		rare = 0.15,
-		colour = "f4f4f8",
-	},
-	GoldStatue = {
-		name = "Gold Statue",
-		pay = 2000,
-		fragility = 1.2,
-		tolerance = 20,
-		level = 12,
-		rare = 0.1,
-		colour = "ffd23f",
-	},
-	AlienEgg = {
-		name = "Alien Egg",
-		pay = 3000,
-		fragility = 1.8,
-		tolerance = 16,
-		level = 15,
-		rare = 0.08,
-		colour = "8be08b",
-	},
-	Present = { name = "Present", pay = 150, fragility = 0.9, tolerance = 22, level = 2, month = 12, colour = "e8443a" },
-	Pumpkin = { name = "Pumpkin", pay = 140, fragility = 0.9, tolerance = 24, level = 2, month = 10, colour = "ff9a2e" },
-}
-Config.FirstParcel = "Pillow" -- a brand-new player's first job is always this, and it survives anything
+-- Deliverables are items (src/shared/Items.luau, from art/items/spec.py): 200 objects x 10 finishes x
+-- 7 colourways. How often each rarity comes up on a job board, and the level it starts appearing at:
+Config.RarityWeights = { Common = 50, Uncommon = 28, Rare = 14, Epic = 6, Legendary = 1.7, Mythic = 0.3 }
+Config.RarityLevel = { Common = 1, Uncommon = 1, Rare = 3, Epic = 6, Legendary = 10, Mythic = 15 }
+Config.MaxLockedOffers = 1 -- at most this many offers per board need a vehicle other than the one you're on
+Config.FirstParcel = "Pillow" -- base id: a brand-new player's first job is always a plain one, and it survives anything
 Config.OffersPerBoard = 3
 Config.TypicalJobDistance = 500 -- pay is for this distance; longer runs pay more (x0.6 to x2)
 

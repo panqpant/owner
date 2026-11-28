@@ -21,7 +21,7 @@ local presetIndex = Config.DefaultPreset
 local tune = Config.Presets[presetIndex]
 local ragdolled = false
 local gasHeld, brakeHeld = false, false
-local job: { parcelId: string, to: string, zone: BasePart }? = nil
+local job: { itemId: number, name: string, to: string, zone: BasePart }? = nil
 local cleanCombo = 0
 
 ---------------------------------------------------------------------------- UI helpers
@@ -474,23 +474,39 @@ local function hideBoard()
 	end
 	table.clear(board)
 end
+local RARITY_COLOUR = {
+	Common = Color3.fromRGB(110, 120, 135),
+	Uncommon = Color3.fromRGB(67, 184, 92),
+	Rare = Color3.fromRGB(58, 123, 240),
+	Epic = Color3.fromRGB(139, 92, 246),
+	Legendary = Color3.fromRGB(255, 154, 46),
+	Mythic = Color3.fromRGB(232, 68, 140),
+}
 local function showBoard(offers: { any })
 	hideBoard()
 	for k, o in offers do
-		local tags = if o.kind == "customer" then "  ON FOOT" elseif o.fragile then "  FRAGILE" else ""
+		local tags = if o.kind == "customer" then " · ON FOOT" elseif o.fragile then " · FRAGILE" else ""
+		-- vehicle lock: switchable if they own the right vehicle, otherwise locked with what they need
+		local lockLine = if not o.needs
+			then ""
+			elseif o.owned then `\nNEEDS {string.upper(o.needsName)}: tap to switch`
+			else `\nLOCKED: needs {o.needsName} (buy it in the Garage)`
+		local locked = o.needs ~= nil and not o.owned
 		local b = button(
-			`{o.name} → {o.label}\n{o.pay} coins · {o.distance} m{tags}`,
-			if o.kind == "customer"
-				then Color3.fromRGB(40, 150, 90)
-				elseif o.fragile then Color3.fromRGB(200, 110, 40)
-				else Color3.fromRGB(60, 110, 210),
-			UDim2.fromOffset(330, 74),
-			UDim2.new(0.5, -165, 0.32, (k - 1) * 84)
+			`{string.upper(o.rarity)}  {o.name} → {o.label}\n{o.pay} coins · {o.distance} m{tags}{lockLine}`,
+			if locked then Color3.fromRGB(70, 70, 80) else RARITY_COLOUR[o.rarity] or RARITY_COLOUR.Common,
+			UDim2.fromOffset(360, if o.needs then 96 else 74),
+			UDim2.new(0.5, -180, 0.3, (k - 1) * 104)
 		)
-		b.Activated:Connect(function()
-			hideBoard()
-			remote:FireServer("Pick", k)
-		end)
+		if locked then
+			b.AutoButtonColor = false
+			b.TextTransparency = 0.25
+		else
+			b.Activated:Connect(function()
+				hideBoard()
+				remote:FireServer("Pick", k)
+			end)
+		end
 		table.insert(board, b)
 	end
 end
@@ -660,8 +676,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "Job" then
 		hideBoard()
 		job = data
-		local def = Config.Parcels[data.parcelId]
-		jobLabel.Text = "Deliver: " .. def.name .. " → " .. (data.label or data.to)
+		jobLabel.Text = "Deliver: " .. data.name .. " → " .. (data.label or data.to)
 		if data.kind == "customer" then
 			showPopup(
 				"CUSTOMER ON FOOT!",
@@ -669,7 +684,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 				Color3.fromRGB(120, 255, 160),
 				3
 			)
-		elseif def.fragility >= 1 then
+		elseif data.fragile then
 			showPopup("FRAGILE!", "Slow down on bumps.", Color3.fromRGB(255, 200, 80), 2.5)
 		end
 	elseif kind == "Hit" then

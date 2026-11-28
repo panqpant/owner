@@ -18,6 +18,7 @@ local Shop = require(Shared.Shop)
 local WalkMath = require(Shared.WalkMath)
 local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
+local Items = require(Shared.Items)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -48,7 +49,7 @@ type Actor = Actors.Actor
 ---------------------------------------------------------------------------- state
 
 type Job = {
-	parcelId: string,
+	itemId: number,
 	from: string,
 	to: string,
 	startedAt: number,
@@ -63,7 +64,8 @@ type Job = {
 	pay: number,
 }
 type Offer = {
-	parcelId: string,
+	itemId: number,
+	needs: string?, -- a vehicle other than the one they're on, if this job needs one
 	kind: string, -- "address" or "customer"
 	address: BasePart?,
 	walk: any?, -- WalkMath.Walk for a customer
@@ -126,15 +128,45 @@ local function detachParcel(state: State)
 	end
 end
 
-local function makeParcel(player: Player, state: State, parcelId: string)
+-- In game a finish is a Roblox material, and a colour (the colourway, or the finish's own colour).
+-- Plain Classic keeps the model's painted look. The icons show the full rendered finish.
+local FINISH_COLOUR = {
+	Neon = "39ff88",
+	Frosted = "cfeaff",
+	Candy = "ff7fb6",
+	Camo = "5b6b3a",
+	Chrome = "d8dce4",
+	Golden = "ffb22e",
+	Galaxy = "3b2a6b",
+	Rainbow = "ff5fd2",
+}
+local function styleParcel(parts: { BasePart }, item: Items.Item)
+	if item.finish.id == "Plain" and item.colour.id == "Classic" then
+		return
+	end
+	local hex = item.colour.hex or FINISH_COLOUR[item.finish.id]
+	for _, d in parts do
+		local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			sa:Destroy() -- the painted texture would hide the finish
+		end
+		d.Material = (Enum.Material :: any)[Items.MATERIALS[item.finish.id]]
+		if hex then
+			d.Color = Color3.fromHex(hex)
+		end
+	end
+end
+
+local function makeParcel(player: Player, state: State, itemId: number)
 	if state.parcel then
 		state.parcel:Destroy()
 	end
-	local def = Config.Parcels[parcelId]
+	local item = Items.get(itemId) :: Items.Item
+	local parcelId = item.base.id
 	local p = part({
 		Name = player.Name,
 		Size = ParcelSpecs[parcelId],
-		Color = Color3.fromHex(def.colour),
+		Color = Color3.fromHex("c69c6d"), -- cardboard, until the model is imported
 		Parent = parcelsFolder,
 	})
 	p.Anchored = false
@@ -142,7 +174,9 @@ local function makeParcel(player: Player, state: State, parcelId: string)
 	-- the imported model rides on the physics box (same size: both come from the Blender parcel)
 	local assets = ServerStorage:FindFirstChild("CityAssets")
 	local template = assets and assets:FindFirstChild("Parcel_" .. parcelId)
+	local shown: { BasePart } = { p }
 	if template and template:IsA("Model") then
+		shown = {}
 		local look = template:Clone()
 		local box = look:GetBoundingBox()
 		for _, d in look:GetDescendants() do
@@ -153,12 +187,14 @@ local function makeParcel(player: Player, state: State, parcelId: string)
 				local w = Instance.new("WeldConstraint")
 				w.Part0, w.Part1 = p, d
 				w.Parent = d
+				table.insert(shown, d)
 			end
 		end
 		look:Destroy()
 		p.Transparency = 1
 	end
-	p:SetAttribute("ParcelId", parcelId)
+	styleParcel(shown, item)
+	p:SetAttribute("ItemId", itemId)
 	p:SetAttribute("Condition", 100)
 	local a0 = Instance.new("Attachment")
 	a0.Parent = p
@@ -209,21 +245,21 @@ local function makeOffers(player: Player, state: State)
 	if not profile or not body then
 		return
 	end
-	local spec = VehicleSpecs[body:GetAttribute("Vehicle") or "Scooter"] or VehicleSpecs.Scooter
+	local riding = body:GetAttribute("Vehicle") or "Scooter"
 	local month = (os.date("!*t") :: any).month
-	local eligible = Offers.eligible(profile.level, spec.boxInner, month)
 	local fromPos = body.Position
 	local open = Progress.districts(profile.level)
 	local offers: { Offer } = {}
 	local count = Config.OffersPerBoard + (if Store.hasPass(player, "ExtraOffer") then 1 else 0)
-	for k = 1, count do
-		local parcelId = if profile.deliveries == 0 and k == 1
-			then Config.FirstParcel
-			else Offers.roll(eligible, math.random)
-		if not parcelId then
-			break
+	local items = Offers.board(profile.level, month, riding, count, math.random)
+	if profile.deliveries == 0 then
+		items[1] = Items.find(Config.FirstParcel, "Plain", "Classic") -- everyone's first job is a plain pillow
+	end
+	for k, item in items do
+		local offer: Offer = { itemId = item.id, kind = "address", to = "", label = "", distance = 0, pay = 0 }
+		if not Offers.canCarry(item, riding) then
+			offer.needs = Offers.needs(item)
 		end
-		local offer: Offer = { parcelId = parcelId, kind = "address", to = "", label = "", distance = 0, pay = 0 }
 		if cityMode then
 			if k == count and #walks > 0 and math.random() < Config.CustomerOfferChance then
 				local walk = pickWalk(fromPos, open)
@@ -243,21 +279,26 @@ local function makeOffers(player: Player, state: State)
 			offer.label = if offer.to == "house" then "House" else "Depot"
 			offer.distance = (zones[offer.to].Position - zones[state.lastStop].Position).Magnitude
 		end
-		offer.pay = Offers.pay(parcelId, offer.distance)
+		offer.pay = Offers.pay(item, offer.distance)
 		table.insert(offers, offer)
 	end
 	state.offers = offers
 	local board = {}
 	for k, o in offers do
-		local def = Config.Parcels[o.parcelId]
+		local item = Items.get(o.itemId) :: Items.Item
 		board[k] = {
-			parcelId = o.parcelId,
-			name = def.name,
+			itemId = o.itemId,
+			name = item.name,
+			rarity = item.rarity,
 			label = o.label,
 			pay = o.pay,
 			kind = o.kind,
-			fragile = def.fragility >= 1,
+			fragile = item.base.fragility >= 1,
+			tags = Items.tags(item),
 			distance = math.floor(o.distance / 3.6),
+			needs = o.needs, -- nil: your vehicle can take it
+			needsName = o.needs and Config.Vehicles[o.needs].name,
+			owned = o.needs ~= nil and profile.vehicles[o.needs] == true, -- tap switches you into it
 		}
 	end
 	remote:FireClient(player, "Offers", board)
@@ -268,7 +309,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 	local body = state.vehicle and state.vehicle.PrimaryPart
 	local fromPos = if body then body.Position else Vector3.zero
 	local job: Job = {
-		parcelId = offer.parcelId,
+		itemId = offer.itemId,
 		from = state.lastStop,
 		to = offer.to,
 		startedAt = os.clock(),
@@ -305,12 +346,18 @@ local function startJob(player: Player, state: State, offer: Offer)
 	end
 	state.job = job
 	state.offers = nil
-	makeParcel(player, state, offer.parcelId)
-	remote:FireClient(
-		player,
-		"Job",
-		{ parcelId = offer.parcelId, to = job.to, label = job.label, kind = job.kind, zone = job.zone }
-	)
+	makeParcel(player, state, offer.itemId)
+	local item = Items.get(offer.itemId) :: Items.Item
+	remote:FireClient(player, "Job", {
+		itemId = offer.itemId,
+		name = item.name,
+		rarity = item.rarity,
+		fragile = item.base.fragility >= 1,
+		to = job.to,
+		label = job.label,
+		kind = job.kind,
+		zone = job.zone,
+	})
 end
 
 local function placeVehicle(state: State, at: CFrame)
@@ -410,7 +457,7 @@ end
 
 local function deliver(player: Player, state: State)
 	local job = state.job :: Job
-	local def = Config.Parcels[job.parcelId]
+	local item = Items.get(job.itemId) :: Items.Item
 	local seconds = os.clock() - job.startedAt
 	local par = job.distance / Config.ParSpeed
 	local profileNow = Data.get(player)
@@ -464,7 +511,8 @@ local function deliver(player: Player, state: State)
 		end
 	end
 	remote:FireClient(player, "Delivered", {
-		name = def.name,
+		name = item.name,
+		rarity = item.rarity,
 		condition = math.floor(state.condition + 0.5),
 		seconds = seconds,
 		par = par,
@@ -689,6 +737,26 @@ Store.handlers.Banana = function(player: Player): boolean
 	return true
 end
 
+-- Rebuilds the player's vehicle as `name` where they are, facing the same way, and sits them on it.
+local function switchVehicle(player: Player, state: State, name: string): boolean
+	local profile = Data.get(player)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if not profile or not body or not profile.vehicles[name] then
+		return false
+	end
+	profile.equipped = name
+	local at = body.CFrame + Vector3.new(0, 2, 0)
+	local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude > 0.1 then
+		at = CFrame.lookAt(at.Position, at.Position + look.Unit)
+	end
+	(state.vehicle :: Model):Destroy()
+	state.vehicle = Vehicles.build(player, name, at, profile.upgrades)
+	state.lastV = Vector3.zero
+	sitDown(player, state)
+	return true
+end
+
 local lastShop: { [Player]: number } = {}
 Players.PlayerRemoving:Connect(function(player)
 	lastShop[player] = nil
@@ -707,18 +775,11 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 			remote:FireClient(player, "Bonus", Config.Vehicles[arg].name .. " bought!")
 		end
 	elseif kind == "Equip" and type(arg) == "string" then
-		local body = state.vehicle and state.vehicle.PrimaryPart
-		if body and not state.ragdolled and Shop.canEquip(profile, arg, state.job ~= nil) then
-			profile.equipped = arg
-			local at = body.CFrame + Vector3.new(0, 2, 0)
-			local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
-			if look.Magnitude > 0.1 then
-				at = CFrame.lookAt(at.Position, at.Position + look.Unit)
-			end
-			state.vehicle:Destroy()
-			state.vehicle = Vehicles.build(player, arg, at, profile.upgrades)
-			state.lastV = Vector3.zero
-			sitDown(player, state)
+		if
+			not state.ragdolled
+			and Shop.canEquip(profile, arg, state.job ~= nil)
+			and switchVehicle(player, state, arg)
+		then
 			makeOffers(player, state) -- what fits has changed
 		end
 	elseif kind == "BuyUpgrade" and type(arg) == "string" then
@@ -752,6 +813,12 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	elseif kind == "Pick" then
 		local offer = state.offers and state.offers[tonumber(arg) or 0]
 		if offer and not state.job and not state.ragdolled then
+			if offer.needs and not switchVehicle(player, state, offer.needs) then
+				return -- they don't own a vehicle that can take it (the board shows it locked)
+			end
+			if offer.needs then
+				remote:FireClient(player, "Bonus", "Switched to the " .. Config.Vehicles[offer.needs].name)
+			end
 			startJob(player, state, offer)
 		end
 		return
@@ -837,7 +904,7 @@ RunService.Heartbeat:Connect(function()
 
 		-- Parcel damage from every jolt it takes, in or out of the box.
 		local pv = parcel.AssemblyLinearVelocity
-		local def = Config.Parcels[job.parcelId]
+		local def = (Items.get(job.itemId) :: Items.Item).base
 		local profile = Data.get(player)
 		local hit = Formula.impactDamage(
 			(pv - state.lastParcelV).Magnitude,
