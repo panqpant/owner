@@ -1,0 +1,58 @@
+-- The delivery bonuses: one place computes them, so the popup always shows exactly what was paid.
+
+local Bonuses = {}
+
+-- Lune tests set this themselves (there's no `script` outside Roblox).
+Bonuses.config = if script then require(script.Parent.Config) else nil :: any
+
+export type Context = {
+	firstTime: boolean,
+	condition: number,
+	streak: number, -- clean deliveries in a row before this one
+	setComplete: boolean,
+	featured: boolean,
+	district: string?,
+	minute: number, -- os.time() // 60, for rush hour
+	districtCount: number, -- deliveries already made to this district
+}
+
+-- Returns the total multiplier and the lines for the popup, e.g. { "New item x1.5" }.
+function Bonuses.compute(c: Context): (number, { string })
+	local B = Bonuses.config.Bonus
+	local mult, lines = 1, {}
+	local function add(label: string, m: number)
+		if m ~= 1 then
+			mult *= m
+			table.insert(lines, `{label} x{math.floor(m * 100 + 0.5) / 100}`)
+		end
+	end
+	add("New item", if c.firstTime then B.firstTime else 1)
+	add("Perfect", if c.condition >= 99.5 then B.perfect else 1)
+	add(`Clean streak {c.streak}`, 1 + math.min(c.streak * B.streakStep, B.streakMax))
+	add("Set complete", if c.setComplete then B.setComplete else 1)
+	add("Featured", if c.featured then B.featured else 1)
+	add("Rush hour", if c.district == B.rushDistrict and Bonuses.isRushHour(c.minute) then B.rushHour else 1)
+	add("Regular", if c.districtCount >= B.regularAfter then B.regular else 1)
+	return mult, lines
+end
+
+function Bonuses.isRushHour(minute: number): boolean
+	local B = Bonuses.config.Bonus
+	return minute % B.rushEvery < B.rushMinutes
+end
+
+-- Today's featured object: the same for everyone, a different modelled one each day.
+function Bonuses.featured(day: number, bases: { any }): string?
+	local ready = {}
+	for _, b in bases do
+		if b.ready then
+			table.insert(ready, b.id)
+		end
+	end
+	if #ready == 0 then
+		return nil
+	end
+	return ready[(day * 7919) % #ready + 1] -- a big prime stride, so neighbours in the list aren't back to back
+end
+
+return Bonuses

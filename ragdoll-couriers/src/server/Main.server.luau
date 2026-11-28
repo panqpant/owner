@@ -19,6 +19,7 @@ local WalkMath = require(Shared.WalkMath)
 local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
 local Items = require(Shared.Items)
+local Bonuses = require(Shared.Bonuses)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -50,6 +51,7 @@ type Actor = Actors.Actor
 
 type Job = {
 	itemId: number,
+	district: string?,
 	from: string,
 	to: string,
 	startedAt: number,
@@ -66,6 +68,7 @@ type Job = {
 type Offer = {
 	itemId: number,
 	needs: string?, -- a vehicle other than the one they're on, if this job needs one
+	district: string?,
 	kind: string, -- "address" or "customer"
 	address: BasePart?,
 	walk: any?, -- WalkMath.Walk for a customer
@@ -263,12 +266,13 @@ local function makeOffers(player: Player, state: State)
 		if cityMode then
 			if k == count and #walks > 0 and math.random() < Config.CustomerOfferChance then
 				local walk = pickWalk(fromPos, open)
-				offer.kind, offer.walk = "customer", walk
+				offer.kind, offer.walk, offer.district = "customer", walk, walk.district
 				offer.label = "Customer on foot, " .. walk.district
 				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
 			else
 				local address = pickAddress(fromPos, open)
 				offer.address = address
+				offer.district = address:GetAttribute("District") :: string?
 				offer.label = friendly(address:GetAttribute("Building") :: string?)
 					.. ", "
 					.. tostring(address:GetAttribute("District") or "City")
@@ -299,6 +303,8 @@ local function makeOffers(player: Player, state: State)
 			needs = o.needs, -- nil: your vehicle can take it
 			needsName = o.needs and Config.Vehicles[o.needs].name,
 			owned = o.needs ~= nil and profile.vehicles[o.needs] == true, -- tap switches you into it
+			featured = item.base.id == Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
+			new = profile.collection[tostring(o.itemId)] == nil,
 		}
 	end
 	remote:FireClient(player, "Offers", board)
@@ -310,6 +316,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 	local fromPos = if body then body.Position else Vector3.zero
 	local job: Job = {
 		itemId = offer.itemId,
+		district = offer.district,
 		from = state.lastStop,
 		to = offer.to,
 		startedAt = os.clock(),
@@ -469,6 +476,26 @@ local function deliver(player: Player, state: State)
 	local result = Formula.payout(job.pay, condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
 	local handoffBonus = if job.kind == "customer" then math.floor(result.base * Config.HandoffBonus + 0.5) else 0
 	result.total += handoffBonus
+	-- the delivery bonuses (Bonuses.luau), then the passes
+	local key = tostring(job.itemId)
+	local collection = if profileNow then profileNow.collection else {}
+	local firstOfBase = (Items.find(item.base.id, "Plain", "Classic") :: Items.Item).id
+	local variants = #Items.spec.finishes * #Items.spec.colourways
+	local have = 0
+	for id = firstOfBase, firstOfBase + variants - 1 do
+		have += if collection[tostring(id)] or id == job.itemId then 1 else 0
+	end
+	local bonus, bonusLines = Bonuses.compute({
+		firstTime = collection[key] == nil,
+		condition = condition,
+		streak = if profileNow then profileNow.streak else 0,
+		setComplete = have >= variants,
+		featured = item.base.id == Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
+		district = job.district,
+		minute = math.floor(os.time() / 60), -- (math.floor, not //: StyLua 2.6 crashes on // in a table field)
+		districtCount = if profileNow and job.district then profileNow.districtCounts[job.district] or 0 else 0,
+	})
+	result.total = math.floor(result.total * bonus + 0.5)
 	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
 		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
 		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
@@ -505,6 +532,22 @@ local function deliver(player: Player, state: State)
 			end
 		end
 		profile.deliveries += 1
+		local entry = profile.collection[key] or { n = 0, best = 0 }
+		entry.n += 1
+		entry.best = math.max(entry.best, math.floor(state.condition + 0.5))
+		profile.collection[key] = entry
+		profile.streak = if job.crashed then 0 else profile.streak + 1
+		if job.district then
+			profile.districtCounts[job.district] = (profile.districtCounts[job.district] or 0) + 1
+		end
+		table.insert(
+			profile.history,
+			1,
+			{ i = job.itemId, l = job.label, p = result.total, c = math.floor(state.condition + 0.5), t = os.time() }
+		)
+		while #profile.history > Config.HistoryLength do
+			table.remove(profile.history)
+		end
 		profile.stats.bestCondition = math.max(profile.stats.bestCondition, math.floor(state.condition + 0.5))
 		if job.kind == "customer" then
 			profile.stats.customersServed += 1
@@ -523,6 +566,7 @@ local function deliver(player: Player, state: State)
 		total = result.total,
 		xp = xp,
 		multiplier = multiplier,
+		bonuses = bonusLines,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -531,6 +575,10 @@ end
 local function failJob(player: Player, state: State, reason: string)
 	local job = state.job :: Job
 	remote:FireClient(player, "Lost", reason)
+	local profile = Data.get(player)
+	if profile then
+		profile.streak = 0 -- a lost parcel ends the clean streak
+	end
 	makeOffers(player, state) -- pick again
 end
 
@@ -803,6 +851,17 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	end
 	if kind == "GetProfile" then
 		sendProfile(player)
+		return
+	elseif kind == "GetDex" then
+		local profile = Data.get(player)
+		if profile then
+			remote:FireClient(player, "Dex", {
+				collection = profile.collection,
+				history = profile.history,
+				featured = Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
+				streak = profile.streak,
+			})
+		end
 		return
 	elseif kind == "GetStore" then
 		remote:FireClient(player, "Store", Store.catalogue(player))

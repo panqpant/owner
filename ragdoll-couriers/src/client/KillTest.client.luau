@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
 local Shop = require(ReplicatedStorage.Shared:WaitForChild("Shop"))
+local Items = require(ReplicatedStorage.Shared:WaitForChild("Items"))
+local ItemIcons = require(ReplicatedStorage.Shared:WaitForChild("ItemIcons"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
 local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
@@ -485,7 +487,9 @@ local RARITY_COLOUR = {
 local function showBoard(offers: { any })
 	hideBoard()
 	for k, o in offers do
-		local tags = if o.kind == "customer" then " · ON FOOT" elseif o.fragile then " · FRAGILE" else ""
+		local tags = (if o.kind == "customer" then " · ON FOOT" elseif o.fragile then " · FRAGILE" else "")
+			.. (if o.featured then " · FEATURED x3" else "")
+			.. (if o.new then " · NEW!" else "")
 		-- vehicle lock: switchable if they own the right vehicle, otherwise locked with what they need
 		local lockLine = if not o.needs
 			then ""
@@ -652,6 +656,154 @@ storeButton.Activated:Connect(function()
 	end
 end)
 
+-- The Delivery Dex: every object and how much of it you've collected; tap one for its 70 variants
+-- (icon, or a silhouette until you've delivered it); and the log of your last runs.
+local dexButton = button("Dex", Color3.fromRGB(60, 170, 150), UDim2.fromOffset(170, 44), UDim2.new(1, -182, 0, 268))
+local dexFrame: Frame? = nil
+local function closeDex()
+	if dexFrame then
+		dexFrame:Destroy()
+		dexFrame = nil
+	end
+end
+local TIER_COLOUR = {
+	E = Color3.fromRGB(110, 120, 135),
+	S = Color3.fromRGB(58, 123, 240),
+	X = Color3.fromRGB(139, 92, 246),
+	L = Color3.fromRGB(255, 154, 46),
+}
+local function tile(parent: Instance, itemId: number?, label: string, colour: Color3, dark: boolean): TextButton
+	local t = make("TextButton", {
+		BackgroundColor3 = if dark then Color3.fromRGB(35, 35, 45) else colour,
+		Text = "",
+		AutoButtonColor = true,
+		Parent = parent,
+	}, { corner(10), stroke(2) })
+	local sheet, offset
+	if itemId then
+		sheet, offset = ItemIcons.get(itemId)
+	end
+	if sheet and offset then
+		make("ImageLabel", {
+			Size = UDim2.fromScale(0.8, 0.62),
+			Position = UDim2.fromScale(0.1, 0.04),
+			BackgroundTransparency = 1,
+			Image = sheet,
+			ImageRectOffset = offset,
+			ImageRectSize = Vector2.new(ItemIcons.CELL, ItemIcons.CELL),
+			ImageColor3 = if dark then Color3.new(0, 0, 0) else Color3.new(1, 1, 1), -- a silhouette until collected
+			Parent = t,
+		})
+	end
+	text({ Size = UDim2.new(1, -6, 0.34, 0), Position = UDim2.new(0, 3, 0.64, 0), Text = label, Parent = t })
+	return t
+end
+local function showDex(dex: any, baseId: string?, tab: string?)
+	closeDex()
+	local frame = make("Frame", {
+		Size = UDim2.new(0.86, 0, 0.8, 0),
+		Position = UDim2.fromScale(0.07, 0.1),
+		BackgroundColor3 = Color3.fromRGB(30, 30, 45),
+		Parent = gui,
+	}, { corner(16), stroke(4) })
+	dexFrame = frame
+	local variants = #Items.spec.finishes * #Items.spec.colourways
+	local total, have = 0, 0
+	for _, b in Items.spec.bases do
+		if b.ready then
+			total += variants
+		end
+	end
+	for _ in dex.collection do
+		have += 1
+	end
+	local featured = dex.featured and (Items.find(dex.featured, "Plain", "Classic") :: any).base.name or "-"
+	text({
+		Size = UDim2.new(1, -20, 0, 34),
+		Position = UDim2.fromOffset(10, 6),
+		Text = `DELIVERY DEX  {have}/{total}  ·  streak {dex.streak}  ·  today: {featured} x3`,
+		Parent = frame,
+	})
+	local function tabButton(label: string, x: number, on: boolean, go: () -> ())
+		local b = make("TextButton", {
+			Size = UDim2.fromOffset(120, 32),
+			Position = UDim2.new(0, x, 0, 44),
+			BackgroundColor3 = if on then Color3.fromRGB(60, 170, 150) else Color3.fromRGB(70, 70, 85),
+			Text = label,
+			Font = Enum.Font.FredokaOne,
+			TextScaled = true,
+			TextColor3 = Color3.new(1, 1, 1),
+			Parent = frame,
+		}, { corner(8) })
+		b.Activated:Connect(go)
+	end
+	tabButton("Objects", 10, tab ~= "history", function()
+		showDex(dex, nil, "objects")
+	end)
+	tabButton("History", 140, tab == "history", function()
+		showDex(dex, nil, "history")
+	end)
+	tabButton("Close", 270, false, closeDex)
+	local scroll = make("ScrollingFrame", {
+		Size = UDim2.new(1, -20, 1, -90),
+		Position = UDim2.fromOffset(10, 84),
+		BackgroundTransparency = 1,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = 8,
+		Parent = frame,
+	})
+	if tab == "history" then
+		make("UIListLayout", { Padding = UDim.new(0, 6), Parent = scroll })
+		for _, h in dex.history do
+			local item = Items.get(h.i)
+			text({
+				Size = UDim2.new(1, -10, 0, 30),
+				Text = `{item and item.name or "?"} → {h.l}   {h.c}%   +{h.p} coins   {os.date("%d %b %H:%M", h.t)}`,
+				Parent = scroll,
+			})
+		end
+		return
+	end
+	make(
+		"UIGridLayout",
+		{ CellSize = UDim2.fromOffset(110, 110), CellPadding = UDim2.fromOffset(8, 8), Parent = scroll }
+	)
+	if baseId then
+		local first = (Items.find(baseId, "Plain", "Classic") :: any).id
+		for id = first, first + variants - 1 do
+			local item = Items.get(id) :: any
+			local got = dex.collection[tostring(id)]
+			local label = if got then `{item.name}\nx{got.n} · best {got.best}%` else `???\n{item.rarity}`
+			tile(scroll, id, label, RARITY_COLOUR[item.rarity], got == nil)
+		end
+		tabButton("Back", 400, false, function()
+			showDex(dex, nil, "objects")
+		end)
+		return
+	end
+	for _, b in Items.spec.bases do
+		if b.ready then
+			local first = (Items.find(b.id, "Plain", "Classic") :: any).id
+			local count = 0
+			for id = first, first + variants - 1 do
+				count += if dex.collection[tostring(id)] then 1 else 0
+			end
+			local t = tile(scroll, first, `{b.name}\n{count}/{variants}`, TIER_COLOUR[b.tier], count == 0)
+			t.Activated:Connect(function()
+				showDex(dex, b.id, "objects")
+			end)
+		end
+	end
+end
+dexButton.Activated:Connect(function()
+	if dexFrame then
+		closeDex()
+	else
+		remote:FireServer("GetDex")
+	end
+end)
+
 garageButton.Activated:Connect(function()
 	if garageOpen then
 		closeGarage()
@@ -663,6 +815,8 @@ end)
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Profile" then
 		showGarage(data)
+	elseif kind == "Dex" then
+		showDex(data, nil, "objects")
 	elseif kind == "Store" then
 		showStore(data)
 	elseif kind == "Offers" then
@@ -744,6 +898,9 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		end
 		if (data.handoffBonus or 0) > 0 then
 			table.insert(lines, "In person +" .. data.handoffBonus)
+		end
+		for _, line in data.bonuses or {} do
+			table.insert(lines, line)
 		end
 		if (data.multiplier or 1) > 1 then
 			table.insert(lines, "Bonus x" .. (math.floor(data.multiplier * 10 + 0.5) / 10))

@@ -116,3 +116,24 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 - **Hazards:** the wrecking balls swing and the site hoist cages go up and down on the same shared clock. The cage carries whatever is standing in it.
 - **Models:** import `Traffic_Car/Taxi/Van/Bus` into `ReplicatedStorage.TrafficAssets`. Blocks stand in until then.
 - The static buses in the layout are skipped by MapBuilder, since they drive with the traffic now.
+
+## Items, the job board and the Delivery Dex
+Deliverables are items: 200 objects × 10 finishes × 7 colourways, from `src/shared/Items.luau`.
+- **Job board:** rarities are weighted by `Config.RarityWeights` and unlocked by level (`Config.RarityLevel`).
+  - Only modelled objects appear.
+  - At most one offer per board needs a vehicle other than the one you're on (`Config.MaxLockedOffers`). Its card says which vehicle: tap to switch if you own it (you're swapped into it), or it shows locked with "buy it in the Garage".
+  - Cards are coloured by rarity and tagged FRAGILE, ON FOOT, FEATURED x3 or NEW!.
+- **Bonuses** (`Config.Bonus`, `src/shared/Bonuses.luau`), shown on the delivery pop-up:
+  - New item ×1.5
+  - Perfect (100%) ×1.25
+  - Clean streak +5% per delivery in a row, up to +50%
+  - Set complete ×1.1
+  - Featured object of the day ×3
+  - Rush hour in Downtown ×1.5, 10 minutes in every 30
+  - District regular ×1.1 after 25 deliveries there
+- **The Dex** (Dex button):
+  - Every object with how many of its 70 variants you've delivered.
+  - Tap an object for its variants: the icon, or a silhouette until delivered, with times delivered and best condition.
+  - A History tab with your last 50 runs.
+  - Icons come from the uploaded icon sheets (`src/shared/ItemIcons.luau`). Until then, coloured tiles stand in.
+- Tests: `lune run tests/offers.spec.luau`, `tests/bonuses.spec.luau`, `tests/items.spec.luau`.

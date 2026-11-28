@@ -31,6 +31,10 @@ function Profile.default(): { [string]: any }
 		luckyUntil = 0, -- os.time() when Lucky 15 runs out
 		insured = false, -- next delivery pays at least Config.Products.Insurance.floor condition
 		starterClaimed = false,
+		collection = {}, -- tostring(itemId) -> { n = times delivered, best = best condition }
+		history = {}, -- the last Config.HistoryLength runs, newest first
+		streak = 0, -- clean deliveries in a row
+		districtCounts = {}, -- district -> deliveries
 		receipts = {}, -- developer product receipt ids already granted, newest last (capped)
 	}
 end

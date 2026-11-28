@@ -215,6 +215,23 @@ Config.CrateOdds = {
 	{ chance = 0.01, vehicle = "RocketScooter", coins = 10000 }, -- the coins if they already own it
 }
 
+-- Delivery bonuses (src/shared/Bonuses.luau); they multiply together with the passes.
+Config.Bonus = {
+	firstTime = 1.5, -- the first time you deliver this exact item
+	perfect = 1.25, -- arrives at 100%
+	streakStep = 0.05, -- per clean delivery in a row before this one...
+	streakMax = 0.5, -- ...up to +50%
+	setComplete = 1.1, -- every variant of this object delivered
+	featured = 3, -- today's featured object (any variant)
+	rushHour = 1.5, -- Downtown, for RushMinutes out of every RushEvery minutes
+	rushEvery = 30,
+	rushMinutes = 10,
+	rushDistrict = "Downtown",
+	regularAfter = 25, -- deliveries to one district...
+	regular = 1.1, -- ...make you a regular there
+}
+Config.HistoryLength = 50
+
 -- Pedestrians (city only)
 Config.PedHitSpeed = 10 -- studs/s: slower than this and you just nudge past
 Config.PedHitDamage = 10 -- condition lost when you clip someone (and the no-crash bonus goes)
