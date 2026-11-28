@@ -54,7 +54,10 @@ function Items.build()
 					finish = finish,
 					colour = colour,
 					name = table.concat(words, " "),
-					rarity = finish.rarity,
+					rarity = spec.rarities[math.min(
+						(table.find(spec.rarities, finish.rarity) :: number) + spec.tierBump[base.tier],
+						#spec.rarities
+					)],
 					pay = math.floor(base.pay * finish.pay + 0.5),
 				}
 				table.insert(list, item)

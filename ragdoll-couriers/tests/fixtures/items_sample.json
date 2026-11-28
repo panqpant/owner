@@ -1,61 +1,101 @@
 {
- "count": 1260,
+ "count": 14000,
  "items": [
   {
    "id": 1,
    "base": "Pillow",
    "finish": "Plain",
    "colour": "Classic",
-   "name": "Pillow"
+   "name": "Pillow",
+   "rarity": "Common"
   },
   {
    "id": 2,
    "base": "Pillow",
    "finish": "Plain",
    "colour": "Red",
-   "name": "Red Pillow"
+   "name": "Red Pillow",
+   "rarity": "Common"
   },
   {
    "id": 7,
    "base": "Pillow",
    "finish": "Plain",
    "colour": "Pink",
-   "name": "Pink Pillow"
+   "name": "Pink Pillow",
+   "rarity": "Common"
   },
   {
    "id": 8,
    "base": "Pillow",
    "finish": "Glossy",
    "colour": "Classic",
-   "name": "Glossy Pillow"
+   "name": "Glossy Pillow",
+   "rarity": "Uncommon"
   },
   {
    "id": 70,
    "base": "Pillow",
    "finish": "Rainbow",
    "colour": "Pink",
-   "name": "Rainbow Pink Pillow"
+   "name": "Rainbow Pink Pillow",
+   "rarity": "Mythic"
   },
   {
    "id": 71,
    "base": "Post",
    "finish": "Plain",
    "colour": "Classic",
-   "name": "Post"
+   "name": "Post",
+   "rarity": "Common"
   },
   {
    "id": 501,
    "base": "TV",
    "finish": "Glossy",
    "colour": "Green",
-   "name": "Glossy Green TV"
+   "name": "Glossy Green TV",
+   "rarity": "Uncommon"
   },
   {
    "id": 1260,
    "base": "AlienEgg",
    "finish": "Rainbow",
    "colour": "Pink",
-   "name": "Rainbow Pink Alien Egg"
+   "name": "Rainbow Pink Alien Egg",
+   "rarity": "Mythic"
+  },
+  {
+   "id": 1261,
+   "base": "DragonEgg",
+   "finish": "Plain",
+   "colour": "Classic",
+   "name": "Dragon Egg",
+   "rarity": "Rare"
+  },
+  {
+   "id": 1401,
+   "base": "Sarcophagus",
+   "finish": "Plain",
+   "colour": "Classic",
+   "name": "Sarcophagus",
+   "rarity": "Rare"
+  },
+  {
+   "id": 7001,
+   "base": "ModelShip",
+   "finish": "Plain",
+   "colour": "Classic",
+   "name": "Model Ship",
+   "rarity": "Common"
+  },
+  {
+   "id": 14000,
+   "base": "Milkshake",
+   "finish": "Rainbow",
+   "colour": "Pink",
+   "name": "Rainbow Pink Milkshake",
+   "rarity": "Mythic"
   }
  ]
 }

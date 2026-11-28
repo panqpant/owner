@@ -12,6 +12,7 @@ for _, want in sample.items do
 	local got = all[want.id]
 	assert(got.name == want.name, `item {want.id}: game "{got.name}", renderer "{want.name}"`)
 	assert(got.base.id == want.base and got.finish.id == want.finish and got.colour.id == want.colour, `item {want.id} parts`)
+	assert(got.rarity == want.rarity, `item {want.id} rarity: game {got.rarity}, renderer {want.rarity}`)
 end
 
 -- names are unique, so the Dex never shows two identical entries
@@ -24,6 +25,9 @@ end
 -- lookups and pay
 local gold = Items.find("TV", "Golden", "Classic")
 assert(gold and gold.name == "Golden TV" and gold.rarity == "Legendary" and gold.pay == 300 * 12, "golden TV")
+assert(Items.find("DragonEgg", "Plain", "Classic").rarity == "Rare", "a plain dragon egg is already rare")
+assert(Items.find("DragonEgg", "Golden", "Classic").rarity == "Mythic", "legendary objects push golden to mythic")
+assert(Items.blockedBy(Items.find("Penguin", "Plain", "Classic"), "CargoBike") == "Cold", "penguins need the van")
 assert(Items.find("Teddy", "Plain", "Pink").name == "Pink Teddy", "pink teddy")
 
 -- vehicle gating
