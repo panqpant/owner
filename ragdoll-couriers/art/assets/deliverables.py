@@ -256,6 +256,477 @@ def throne():
     return _one(m, "legendary")
 
 
+# ---------------------------------------------------------------------------- batch 2: exotic
+
+
+def shark_tank():
+    m = Mesh("Parcel")
+    m.box((3.6, 1.8, 0.2), (0, 0, -0.9), "charcoal", bevel=0.05)
+    m.box((3.5, 1.7, 1.6), (0, 0, 0.0), "glass", bevel=0.04)
+    m.box((3.4, 1.6, 0.12), (0, 0, -0.72), "tan", bevel=0.02)  # sand (no water block: it hid the shark)
+    m.box((3.6, 1.8, 0.12), (0, 0, 0.86), "charcoal", bevel=0.03)
+    m.sphere(0.32, (0.1, 0, -0.1), "grey", scale=(3.0, 0.9, 0.9))  # shark
+    m.sphere(0.2, (0.1, 0, -0.25), "white", scale=(2.6, 0.75, 0.5))  # belly
+    m.cyl(0.2, 0.45, (0.0, 0, 0.3), "grey", segments=4, r2=0.01, bevel=0)  # dorsal fin
+    m.cyl(0.16, 0.4, (-0.95, 0, -0.1), "grey", rot=(0, 90, 0), segments=4, r2=0.01, bevel=0)  # tail
+    m.sphere(0.04, (0.85, 0.22, 0.0), "black", segments=6, rings=4)
+    m.box((0.3, 0.02, 0.06), (0.9, 0.24, -0.15), "white", bevel=0)  # teeth
+    return _one(m, "exotic")
+
+
+def penguin():
+    m = Mesh("Parcel")
+    m.sphere(0.6, (0, 0, -0.1), "black", scale=(0.9, 0.85, 1.25))
+    m.sphere(0.5, (0, 0.26, -0.12), "white", scale=(0.85, 0.62, 1.12))
+    m.sphere(0.38, (0, 0.05, 0.75), "black")
+    m.sphere(0.25, (0, 0.2, 0.7), "white", scale=(1, 0.6, 0.9))
+    m.cyl(0.08, 0.25, (0, 0.42, 0.72), "orange", rot=(-90, 0, 0), segments=8, r2=0.01, bevel=0)
+    for sx in (-1, 1):
+        m.sphere(0.05, (sx * 0.12, 0.36, 0.84), "black", segments=6, rings=4)
+        m.sphere(0.2, (sx * 0.55, 0, -0.1), "black", scale=(0.3, 0.6, 1.4), rot=(0, sx * 18, 0))  # flippers
+        m.box((0.25, 0.35, 0.08), (sx * 0.2, 0.2, -0.85), "orange", bevel=0.03)
+    m.box((0.9, 0.25, 0.12), (0, 0.12, 0.45), "red", bevel=0.05)  # scarf
+    return _one(m, "exotic")
+
+
+def ice_sculpture():
+    m = Mesh("Parcel")
+    m.box((1.4, 1.4, 0.35), (0, 0, -1.0), "glass", bevel=0.08)
+    m.sphere(0.45, (0, 0, -0.3), "skyblue", scale=(1.1, 0.8, 1.3))  # swan body
+    m.sweep([(0, 0.3, -0.2), (0, 0.45, 0.25), (0, 0.3, 0.65), (0, 0.5, 0.85)], 0.11, "skyblue", segments=10)
+    m.sphere(0.14, (0, 0.55, 0.88), "skyblue")
+    for sx in (-1, 1):
+        m.sphere(0.35, (sx * 0.38, -0.1, -0.1), "glass", scale=(0.3, 1.1, 0.8), rot=(sx * 15, 0, 0))  # wings
+    return _one(m, "exotic")
+
+
+def snowman():
+    m = Mesh("Parcel")
+    m.sphere(0.62, (0, 0, -0.55), "white")
+    m.sphere(0.45, (0, 0, 0.3), "white")
+    m.sphere(0.32, (0, 0, 0.95), "white")
+    m.cyl(0.06, 0.35, (0, 0.38, 0.95), "orange", rot=(-90, 0, 0), segments=8, r2=0.01, bevel=0)
+    for sx in (-1, 1):
+        m.sphere(0.04, (sx * 0.11, 0.28, 1.05), "black", segments=6, rings=4)
+        m.tube((sx * 0.4, 0, 0.35), (sx * 0.85, 0, 0.6), 0.03, "brown", segments=5)  # stick arms
+    for z in (0.2, 0.4, -0.3):
+        m.sphere(0.05, (0, 0.45 if z > 0 else 0.62, z), "black", segments=6, rings=4)
+    m.cyl(0.24, 0.32, (0, 0, 1.38), "black", segments=16, bevel=0.03)
+    m.cyl(0.34, 0.04, (0, 0, 1.22), "black", segments=16, bevel=0)
+    m.box((0.75, 0.32, 0.12), (0, 0.05, 0.66), "red", bevel=0.05)  # scarf
+    return _one(m, "exotic")
+
+
+def knight_armour():
+    m = Mesh("Parcel")
+    m.box((1.2, 1.0, 0.18), (0, 0, -1.5), "stone", bevel=0.05)  # stand
+    m.sphere(0.5, (0, 0, 0.0), "chrome", scale=(1, 0.7, 1.2))  # breastplate
+    m.sphere(0.32, (0, 0, 0.9), "chrome", scale=(1, 1, 1.2))  # helmet
+    m.box((0.36, 0.05, 0.06), (0, 0.32, 0.92), "black", bevel=0)  # visor slit
+    m.cyl(0.04, 0.35, (0, -0.05, 1.3), "red", segments=6, bevel=0)  # plume
+    m.sphere(0.12, (0, -0.1, 1.5), "red", scale=(1, 2, 1))
+    for sx in (-1, 1):
+        m.sphere(0.2, (sx * 0.55, 0, 0.45), "chrome")  # pauldrons
+        m.cyl(0.13, 0.7, (sx * 0.6, 0, -0.1), "chrome", segments=12, bevel=0.03)
+        m.cyl(0.15, 0.85, (sx * 0.2, 0, -0.95), "chrome", segments=12, bevel=0.03)
+    m.box((0.08, 0.08, 1.6), (0.7, 0.3, -0.4), "steel", bevel=0.01)  # sword
+    m.box((0.35, 0.08, 0.06), (0.7, 0.3, 0.3), "gold", bevel=0.01)
+    return _one(m, "exotic")
+
+
+def disco_ball():
+    m = Mesh("Parcel")
+    m.sphere(0.85, (0, 0, -0.1), "chrome", segments=16, rings=10)  # faceted on purpose
+    for row in range(-3, 4):  # mirror tiles all over, not one belt
+        lat = row * 0.38
+        n = max(4, int(16 * math.cos(lat)))
+        for k in range(n):
+            a = k / n * math.tau + row * 0.2
+            r = 0.86 * math.cos(lat)
+            m.box((0.16, 0.02, 0.16), (math.cos(a) * r, math.sin(a) * r, -0.1 + 0.86 * math.sin(lat)), "white" if (k + row) % 3 else "skyblue", rot=(-math.degrees(lat), 0, math.degrees(a) + 90), bevel=0)  # tilted flat to the ball
+    m.cyl(0.04, 0.4, (0, 0, 0.95), "steel", segments=6, bevel=0)
+    m.cyl(0.14, 0.08, (0, 0, 1.18), "steel", segments=12, bevel=0.02)
+    return _one(m, "exotic")
+
+
+def jukebox():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.2, 2.4), (0, 0, -0.35), "wood", bevel=0.1)
+    m.cyl(0.9, 1.2, (0, 0, 0.85), "wood", rot=(90, 0, 0), segments=24, bevel=0.06)  # arched top
+    m.cyl(0.72, 0.1, (0, 0.6, 0.85), "neonorange", rot=(90, 0, 0), segments=24, bevel=0)  # glowing arch
+    m.cyl(0.58, 0.12, (0, 0.62, 0.85), "glass", rot=(90, 0, 0), segments=24, bevel=0)
+    m.box((1.2, 0.08, 0.6), (0, 0.6, 0.1), "glass", bevel=0.02)  # record window
+    m.cyl(0.25, 0.04, (0, 0.6, 0.1), "black", rot=(90, 0, 0), segments=16, bevel=0)
+    for k in range(6):
+        m.box((0.1, 0.08, 0.6), (-0.65 + k * 0.26, 0.6, -0.8), "neonblue" if k % 2 else "red", bevel=0.01)
+    m.box((1.0, 0.08, 0.25), (0, 0.6, -1.3), "chrome", bevel=0.04)
+    return _one(m, "exotic")
+
+
+def arcade_machine():
+    m = Mesh("Parcel")
+    m.box((1.4, 1.5, 2.8), (0, -0.1, 0), "purple", bevel=0.08)
+    m.box((1.2, 0.1, 0.9), (0, 0.62, 0.5), "screen", rot=(-12, 0, 0), bevel=0.02)
+    m.box((0.7, 0.05, 0.4), (-0.15, 0.67, 0.55), "neongreen", rot=(-12, 0, 0), bevel=0)  # game on screen
+    m.box((1.4, 0.7, 0.35), (0, 0.85, -0.25), "black", bevel=0.06)  # control deck
+    m.cyl(0.05, 0.2, (-0.3, 0.95, -0.02), "steel", segments=8, bevel=0)
+    m.sphere(0.08, (-0.3, 0.95, 0.1), "red", segments=10, rings=6)
+    for k, c in enumerate(("yellow", "blue", "lime")):
+        m.cyl(0.07, 0.05, (0.15 + k * 0.18, 0.95, -0.06), c, segments=12, bevel=0)
+    m.box((1.4, 0.4, 0.4), (0, 0.4, 1.25), "neonblue", bevel=0.05)  # marquee
+    return _one(m, "exotic")
+
+
+def telescope():
+    m = Mesh("Parcel")
+    for k in range(3):
+        a = k / 3 * math.tau
+        m.tube((0, 0, -0.1), (math.cos(a) * 0.7, math.sin(a) * 0.7, -1.2), 0.05, "wood", segments=6)
+    m.cyl(0.18, 2.0, (0, 0.2, 0.25), "navy", rot=(-60, 0, 0), segments=16, bevel=0.03)
+    m.cyl(0.24, 0.3, (0, 0.95, 0.68), "gold", rot=(-60, 0, 0), segments=16, bevel=0.03)  # lens end
+    m.cyl(0.21, 0.02, (0, 1.08, 0.75), "glass", rot=(-60, 0, 0), segments=16, bevel=0)
+    m.cyl(0.08, 0.3, (0, -0.65, -0.25), "gold", rot=(-60, 0, 0), segments=10, bevel=0.02)  # eyepiece
+    return _one(m, "exotic")
+
+
+def harp():
+    m = Mesh("Parcel")
+    m.box((1.0, 0.6, 0.25), (0, 0, -1.6), "gold", bevel=0.06)
+    m.cyl(0.12, 3.0, (-0.4, 0, -0.1), "gold", segments=12, bevel=0.03)  # pillar
+    m.sweep([(-0.4, 0, 1.4), (0.1, 0, 1.6), (0.6, 0, 1.2), (0.7, 0, 0.6)], 0.1, "gold", segments=8)  # neck
+    m.sweep([(0.7, 0, 0.6), (0.4, 0, -0.5), (-0.3, 0, -1.45)], 0.18, "wood", segments=10)  # soundboard
+    for k in range(9):
+        t = (k + 1) / 10
+        top = (-0.4 + t * 1.05, 0, 1.45 - t * 0.6 + math.sin(t * math.pi) * 0.25)
+        bot = (-0.35 + t * 1.0, 0, -1.4 + t * 1.85)
+        m.tube(bot, top, 0.015, "cream", segments=4)
+    return _one(m, "exotic")
+
+
+def grandfather_clock():
+    m = Mesh("Parcel")
+    m.box((1.0, 0.7, 3.4), (0, 0, -0.1), "darkbrown", bevel=0.06)
+    m.box((1.2, 0.8, 0.35), (0, 0, 1.7), "darkbrown", bevel=0.08)
+    m.cyl(0.38, 0.06, (0, 0.36, 1.0), "cream", rot=(90, 0, 0), segments=24, bevel=0)
+    _ring_v = [(math.cos(a) * 0.4, 0.38, 1.0 + math.sin(a) * 0.4) for a in (k / 24 * math.tau for k in range(25))]
+    m.sweep(_ring_v, 0.04, "gold", segments=6)
+    m.box((0.04, 0.03, 0.3), (0.05, 0.4, 1.08), "black", rot=(0, -20, 0), bevel=0)
+    m.box((0.04, 0.03, 0.22), (-0.06, 0.4, 0.95), "black", rot=(0, 70, 0), bevel=0)
+    m.box((0.6, 0.05, 1.6), (0, 0.36, -0.4), "glass", bevel=0.02)  # pendulum window
+    m.tube((0, 0.33, 0.3), (0, 0.33, -0.8), 0.02, "gold", segments=6)
+    m.cyl(0.16, 0.04, (0, 0.33, -0.85), "gold", rot=(90, 0, 0), segments=16, bevel=0)
+    return _one(m, "exotic")
+
+
+def gumball_machine():
+    m = Mesh("Parcel")
+    m.cyl(0.4, 0.9, (0, 0, -0.85), "red", segments=20, r2=0.32, bevel=0.06)
+    m.sphere(0.62, (0, 0, 0.25), "glass", segments=22, rings=14)
+    for k in range(24):
+        a, b = k * 2.4, (k % 5) / 5
+        m.sphere(0.12, (math.cos(a) * 0.38 * (0.5 + b), math.sin(a) * 0.38 * (0.5 + b), -0.05 + (k // 5) * 0.12), ("red", "yellow", "blue", "lime", "pink")[k % 5], segments=8, rings=5)
+    m.cyl(0.22, 0.15, (0, 0, 0.92), "red", segments=16, bevel=0.04)
+    m.box((0.25, 0.1, 0.25), (0, 0.4, -0.7), "chrome", bevel=0.04)  # coin slot
+    return _one(m, "exotic")
+
+
+def totem():
+    m = Mesh("Parcel")
+    for k, (c, face) in enumerate((("red", "yellow"), ("teal", "white"), ("orange", "black"))):
+        z = -1.2 + k * 1.0
+        m.cyl(0.5, 0.95, (0, 0, z), c, segments=16, bevel=0.06)
+        for sx in (-1, 1):
+            m.sphere(0.12, (sx * 0.2, 0.45, z + 0.15), face, scale=(1.4, 0.5, 1), segments=8, rings=5)
+        m.box((0.4, 0.1, 0.1), (0, 0.48, z - 0.18), "black", bevel=0.02)
+    m.box((2.2, 0.3, 0.3), (0, 0, 1.6), "orange", bevel=0.08)  # wings
+    m.sphere(0.4, (0, 0.1, 1.8), "teal", scale=(1, 1, 0.8))
+    m.cyl(0.12, 0.4, (0, 0.5, 1.75), "yellow", rot=(-90, 0, 0), segments=8, r2=0.02, bevel=0)
+    return _one(m, "exotic")
+
+
+def firework():
+    m = Mesh("Parcel")
+    m.cyl(0.3, 1.6, (0, 0, 0.0), "red", segments=18, bevel=0.04)
+    for k in range(4):
+        m.cyl(0.31, 0.12, (0, 0, -0.6 + k * 0.4), "yellow" if k % 2 else "white", segments=18, bevel=0)
+    m.cyl(0.33, 0.6, (0, 0, 1.1), "blue", segments=18, r2=0.02, bevel=0)
+    for k in range(3):
+        a = k / 3 * math.tau
+        m.box((0.05, 0.4, 0.5), (math.cos(a) * 0.35, math.sin(a) * 0.35, -0.6), "blue", rot=(0, 0, math.degrees(a) + 90), bevel=0)
+    m.sweep([(0, 0, -0.8), (0.1, 0.05, -1.0), (0.05, 0.15, -1.2)], 0.03, "charcoal", segments=5)  # fuse
+    return _one(m, "exotic")
+
+
+def space_helmet():
+    m = Mesh("Parcel")
+    m.sphere(0.8, (0, 0, 0.1), "white", segments=24, rings=14)
+    m.cyl(0.5, 0.14, (0, 0.72, 0.15), "gold", rot=(90, 0, 0), segments=28, r2=0.42, bevel=0.04)  # visor plate on the front
+    m.cyl(0.65, 0.3, (0, 0, -0.75), "lightgrey", segments=24, bevel=0.05)
+    m.cyl(0.72, 0.1, (0, 0, -0.6), "red", segments=24, bevel=0.02)
+    m.box((0.3, 0.1, 0.18), (0.5, 0.45, -0.25), "blue", bevel=0.03)  # badge
+    m.cyl(0.04, 0.3, (-0.45, -0.3, 0.75), "steel", segments=6, bevel=0)  # antenna
+    m.sphere(0.06, (-0.45, -0.3, 0.92), "red", segments=8, rings=5)
+    return _one(m, "exotic")
+
+
+def chandelier():
+    m = Mesh("Parcel")
+    m.cyl(0.04, 0.6, (0, 0, 0.9), "gold", segments=6, bevel=0)
+    m.sphere(0.2, (0, 0, 0.5), "gold")
+    for k in range(6):
+        a = k / 6 * math.tau
+        x, y = math.cos(a) * 0.95, math.sin(a) * 0.95
+        m.sweep([(0, 0, 0.45), (x * 0.6, y * 0.6, 0.1), (x, y, 0.2)], 0.04, "gold", segments=6)
+        m.cyl(0.1, 0.12, (x, y, 0.22), "gold", segments=10, bevel=0)
+        m.cyl(0.05, 0.3, (x, y, 0.43), "cream", segments=8, bevel=0)  # candles
+        m.sphere(0.05, (x, y, 0.62), "neonorange", scale=(1, 1, 1.6), segments=6, rings=4)
+        m.sphere(0.08, (x * 0.7, y * 0.7, -0.15), "glass", scale=(0.7, 0.7, 1.4), segments=8, rings=5)  # crystals
+    m.sphere(0.18, (0, 0, -0.35), "glass", scale=(0.7, 0.7, 1.5), segments=10, rings=6)
+    return _one(m, "exotic")
+
+
+def globe():
+    m = Mesh("Parcel")
+    m.cyl(0.45, 0.12, (0, 0, -0.95), "wood", segments=20, bevel=0.04)
+    m.tube((0, 0, -0.9), (0, 0, -0.65), 0.06, "gold", segments=8)
+    m.sphere(0.62, (0, 0, 0.0), "blue", segments=24, rings=14)
+    for (x, y, z, sx, sz) in ((0.3, 0.45, 0.2, 0.3, 0.35), (-0.4, 0.35, -0.1, 0.25, 0.3), (0.1, 0.55, -0.3, 0.2, 0.15), (-0.2, -0.5, 0.25, 0.3, 0.25)):
+        m.sphere(0.25, (x, y, z), "green", scale=(sx * 4, 0.4, sz * 4), segments=8, rings=5)  # continents
+    arc = [(math.sin(a) * 0.72, 0, math.cos(a) * 0.72) for a in (k / 20 * math.pi * 1.2 - 0.6 for k in range(21))]
+    m.sweep(arc, 0.04, "gold", segments=6)
+    return _one(m, "exotic")
+
+
+def mannequin():
+    m = Mesh("Parcel")
+    m.cyl(0.4, 0.08, (0, 0, -1.7), "charcoal", segments=20, bevel=0.02)
+    m.tube((0, 0, -1.65), (0, 0, -0.6), 0.05, "steel", segments=8)
+    m.sphere(0.45, (0, 0, -0.35), "cream", scale=(1, 0.7, 0.6))  # hips
+    m.sphere(0.48, (0, 0, 0.35), "cream", scale=(1.05, 0.65, 1.1))  # torso
+    m.cyl(0.1, 0.25, (0, 0, 0.95), "cream", segments=10, bevel=0)
+    m.sphere(0.27, (0, 0, 1.25), "cream", scale=(0.9, 0.95, 1.15))
+    m.box((1.1, 0.75, 0.9), (0, 0, 0.3), "red", bevel=0.25)  # dress top
+    m.cyl(0.62, 0.8, (0, 0, -0.55), "red", segments=20, r2=0.45, rot=(180, 0, 0), bevel=0.04)
+    return _one(m, "exotic")
+
+
+def saxophone():
+    m = Mesh("Parcel")
+    path = [(0, 0, 1.0), (0, 0, 0.3), (0.02, 0, -0.4), (0.2, 0, -0.75), (0.5, 0, -0.65), (0.6, 0, -0.3)]
+    m.sweep(path, 0.12, "gold", segments=10)
+    m.lathe([(0.12, 0), (0.18, 0.15), (0.32, 0.35), (0.3, 0.38)], (0.6, 0, -0.32), "gold", segments=20)  # bell
+    m.sweep([(0, 0, 1.0), (-0.15, 0, 1.25), (-0.35, 0, 1.3)], 0.05, "gold", segments=6)  # neck
+    m.cyl(0.04, 0.15, (-0.42, 0, 1.3), "black", rot=(0, 90, 0), segments=8, bevel=0)
+    for k in range(6):
+        m.cyl(0.06, 0.05, (0.09, 0.09, 0.7 - k * 0.22), "chrome", rot=(90, 0, 0), segments=10, bevel=0)  # keys
+    return _one(m, "exotic")
+
+
+def drum_kit():
+    m = Mesh("Parcel")
+    m.cyl(0.7, 0.6, (0, 0, -0.4), "red", rot=(90, 0, 0), segments=24, bevel=0.04)  # bass drum
+    m.cyl(0.62, 0.62, (0, 0, -0.4), "white", rot=(90, 0, 0), segments=24, bevel=0)
+    for sx, z in ((-1, 0.35), (1, 0.35)):
+        m.cyl(0.32, 0.3, (sx * 0.5, 0.2, z), "red", segments=20, bevel=0.03)  # toms
+        m.cyl(0.29, 0.31, (sx * 0.5, 0.2, z), "white", segments=20, bevel=0)
+    m.tube((1.0, -0.2, -0.9), (1.0, -0.2, 0.6), 0.03, "steel", segments=6)
+    m.cyl(0.45, 0.03, (1.0, -0.2, 0.62), "gold", segments=20, bevel=0)  # cymbal
+    m.tube((-1.0, -0.2, -0.9), (-1.0, -0.2, 0.3), 0.03, "steel", segments=6)
+    m.cyl(0.35, 0.03, (-1.0, -0.2, 0.32), "gold", segments=20, bevel=0)
+    return _one(m, "exotic")
+
+
+def cannon():
+    m = Mesh("Parcel")
+    m.box((1.4, 1.0, 0.5), (0, -0.1, -0.6), "wood", bevel=0.06)
+    for sx in (-1, 1):
+        m.tire(0.55, 0.15, (sx * 0.65, 0, -0.55), "wood", "black", segments=16)
+    m.cyl(0.32, 2.0, (0, 0.3, -0.05), "charcoal", rot=(-80, 0, 0), segments=18, r2=0.26, bevel=0.04)
+    m.cyl(0.36, 0.15, (0, 1.25, 0.12), "charcoal", rot=(-80, 0, 0), segments=18, bevel=0.04)
+    m.sphere(0.28, (0, -0.65, -0.2), "charcoal")
+    for k in range(3):
+        m.sphere(0.16, (-0.35 + k * 0.17, -0.5, -0.75 + (k == 1) * 0.12), "black", segments=10, rings=6)  # cannonballs
+    return _one(m, "exotic")
+
+
+def anchor():
+    m = Mesh("Parcel")
+    m.box((0.18, 0.18, 2.2), (0, 0, 0.1), "charcoal", bevel=0.04)
+    arc = [(math.cos(a) * 0.85, 0, -0.6 + math.sin(a) * 0.85) for a in (math.pi + k / 16 * math.pi for k in range(17))]
+    m.sweep(arc, 0.12, "charcoal", segments=8)
+    for sx in (-1, 1):
+        m.cyl(0.18, 0.35, (sx * 0.85, 0, -0.45), "charcoal", segments=3, r2=0.01, bevel=0)  # flukes
+    m.box((1.0, 0.16, 0.16), (0, 0, 0.9), "charcoal", bevel=0.04)  # stock
+    ring = [(0, 0, 1.4)] + [(math.sin(a) * 0.22, 0, 1.4 + 0.22 - math.cos(a) * 0.22) for a in (k / 16 * math.tau for k in range(17))]
+    m.sweep(ring[1:], 0.05, "charcoal", segments=6)
+    return _one(m, "exotic")
+
+
+def ship_in_bottle():
+    m = Mesh("Parcel")
+    m.lathe([(0, -1.3), (0.6, -1.3), (0.65, -1.1), (0.65, 0.5), (0.3, 0.9), (0.22, 1.25), (0, 1.25)], (0, 0, 0), "glass", rot=(0, 90, 0), segments=28)
+    m.cyl(0.24, 0.3, (1.38, 0, 0), "wood", rot=(0, 90, 0), segments=12, bevel=0.04)  # cork
+    m.box((1.1, 0.35, 0.2), (-0.1, 0, -0.35), "brown", bevel=0.08)  # hull
+    m.tube((-0.1, 0, -0.25), (-0.1, 0, 0.4), 0.025, "darkbrown", segments=5)
+    m.box((0.5, 0.02, 0.45), (-0.1, 0.02, 0.1), "white", bevel=0)  # sail
+    m.box((1.6, 0.9, 0.1), (0, 0, -0.62), "water", bevel=0.03)
+    return _one(m, "exotic")
+
+
+def gargoyle():
+    m = Mesh("Parcel")
+    m.box((1.2, 1.0, 0.35), (0, 0, -1.0), "stone", bevel=0.06)
+    m.sphere(0.5, (0, 0, -0.4), "stone", scale=(1, 0.9, 1.1))
+    m.sphere(0.35, (0, 0.2, 0.25), "stone")
+    for sx in (-1, 1):
+        m.cyl(0.08, 0.3, (sx * 0.22, 0.15, 0.6), "stone", segments=6, r2=0.01, bevel=0)  # horns
+        m.sphere(0.06, (sx * 0.12, 0.5, 0.32), "neonorange", segments=6, rings=4)  # eyes
+        m.sphere(0.4, (sx * 0.55, -0.3, -0.1), "stone", scale=(0.25, 1.0, 1.4), rot=(0, sx * -25, sx * 20))  # wings
+        m.sphere(0.12, (sx * 0.25, 0.4, -0.85), "stone", scale=(1, 1.4, 0.7))  # claws
+    m.box((0.3, 0.05, 0.08), (0, 0.53, 0.12), "black", bevel=0.01)
+    return _one(m, "exotic")
+
+
+def parrot():
+    m = Mesh("Parcel")
+    m.tube((-0.6, 0, -0.6), (0.6, 0, -0.6), 0.06, "wood", segments=8)  # perch
+    m.tube((0, 0, -0.6), (0, 0, -1.2), 0.06, "wood", segments=8)
+    m.cyl(0.4, 0.06, (0, 0, -1.22), "wood", segments=16, bevel=0)
+    m.sphere(0.38, (0, 0, -0.05), "red", scale=(0.85, 0.85, 1.3))
+    m.sphere(0.25, (0, 0.05, 0.5), "red")
+    m.sphere(0.14, (0, 0.28, 0.45), "yellow", scale=(1, 1, 1.2))  # beak
+    for sx in (-1, 1):
+        m.sphere(0.07, (sx * 0.12, 0.2, 0.58), "white", segments=8, rings=5)
+        m.sphere(0.03, (sx * 0.12, 0.26, 0.58), "black", segments=6, rings=4)
+        m.sphere(0.3, (sx * 0.3, -0.05, -0.05), "blue", scale=(0.35, 0.8, 1.2), rot=(0, sx * 15, 0))
+    m.box((0.2, 0.08, 0.8), (0, -0.25, -0.65), "blue", rot=(-20, 0, 0), bevel=0.04)  # tail
+    m.sphere(0.1, (0, -0.1, -0.35), "yellow", scale=(1.3, 1, 0.6))
+    return _one(m, "exotic")
+
+
+def tortoise():
+    m = Mesh("Parcel")
+    m.sphere(0.75, (0, 0, -0.1), "brown", scale=(1, 1.15, 0.6))
+    for k in range(7):
+        a = k / 7 * math.tau
+        r = 0.45 if k else 0
+        m.sphere(0.2, (math.cos(a) * r, math.sin(a) * r * 1.1, 0.27 - r * 0.15), "darkgreen", scale=(1, 1, 0.35), segments=6, rings=4)
+    m.cyl(0.78, 0.12, (0, 0, -0.3), "tan", segments=24, bevel=0.03)
+    m.sphere(0.22, (0, 0.95, -0.15), "green")
+    for sx in (-1, 1):
+        m.sphere(0.04, (sx * 0.1, 1.12, -0.08), "black", segments=6, rings=4)
+        for sy in (-1, 1):
+            m.sphere(0.15, (sx * 0.55, sy * 0.55, -0.42), "green", scale=(1, 1, 0.8))
+    return _one(m, "exotic")
+
+
+def octopus():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.8, 0.12), (0, 0, -0.95), "charcoal", bevel=0.03)
+    m.box((1.75, 1.75, 1.7), (0, 0, -0.05), "glass", bevel=0.04)
+    m.box((1.68, 1.68, 0.1), (0, 0, -0.84), "tan", bevel=0.02)  # sand
+    m.sphere(0.4, (0, 0, 0.0), "pink", scale=(1, 1, 1.2))
+    for sx in (-1, 1):
+        m.sphere(0.08, (sx * 0.15, 0.35, 0.05), "white", segments=8, rings=5)
+        m.sphere(0.04, (sx * 0.15, 0.41, 0.05), "black", segments=6, rings=4)
+    for k in range(8):
+        a = k / 8 * math.tau
+        m.sweep([(math.cos(a) * 0.25, math.sin(a) * 0.25, -0.3), (math.cos(a) * 0.55, math.sin(a) * 0.55, -0.6), (math.cos(a + 0.4) * 0.7, math.sin(a + 0.4) * 0.7, -0.75)], 0.07, "pink", segments=6)
+    return _one(m, "exotic")
+
+
+def pinball_machine():
+    m = Mesh("Parcel")
+    m.box((1.3, 2.6, 0.5), (0, 0, -0.2), "blue", rot=(6, 0, 0), bevel=0.06)
+    m.box((1.15, 2.4, 0.04), (0, 0, 0.07), "glass", rot=(6, 0, 0), bevel=0)
+    for k in range(4):
+        m.cyl(0.12, 0.1, (-0.3 + (k % 2) * 0.6, 0.6 - k * 0.3, 0.05), ("red", "yellow", "lime", "pink")[k], segments=12, bevel=0)  # bumpers
+    m.sphere(0.06, (0.2, -0.3, 0.06), "chrome", segments=10, rings=6)
+    m.box((1.3, 0.25, 1.1), (0, 1.25, 0.6), "blue", bevel=0.05)  # backbox
+    m.box((1.1, 0.04, 0.8), (0, 1.12, 0.6), "neonorange", bevel=0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box((0.1, 0.1, 0.9), (sx * 0.55, sy * 1.15, -0.85), "chrome", bevel=0.02)  # legs
+    return _one(m, "exotic")
+
+
+def robot_dog():
+    m = Mesh("Parcel")
+    m.box((0.7, 1.4, 0.55), (0, 0, 0), "chrome", bevel=0.18)
+    m.box((0.55, 0.6, 0.5), (0, 0.9, 0.35), "chrome", bevel=0.15)
+    for sx in (-1, 1):
+        m.sphere(0.08, (sx * 0.15, 1.2, 0.42), "neonblue", segments=8, rings=5)
+        m.box((0.12, 0.15, 0.3), (sx * 0.2, 0.85, 0.7), "charcoal", rot=(0, sx * 15, 0), bevel=0.03)  # ears
+        for sy in (-0.5, 0.5):
+            m.cyl(0.08, 0.6, (sx * 0.28, sy, -0.5), "charcoal", segments=10, bevel=0.02)
+            m.sphere(0.1, (sx * 0.28, sy, -0.82), "steel", segments=8, rings=5)
+    m.box((0.45, 0.05, 0.15), (0, 1.2, 0.2), "black", bevel=0.02)
+    m.tube((0, -0.7, 0.15), (0, -1.0, 0.5), 0.04, "charcoal", segments=6)  # tail antenna
+    m.sphere(0.06, (0, -1.0, 0.52), "red", segments=6, rings=4)
+    return _one(m, "exotic")
+
+
+def grand_trophy():
+    m = Mesh("Parcel")
+    m.box((1.0, 1.0, 0.35), (0, 0, -1.3), "darkbrown", bevel=0.05)
+    m.box((0.6, 0.06, 0.2), (0, 0.51, -1.3), "gold", bevel=0.01)
+    m.lathe([(0, -1.1), (0.35, -1.1), (0.12, -0.9), (0.1, -0.4), (0.2, -0.3), (0.65, 0.4), (0.7, 0.8), (0, 0.8)], (0, 0, 0), "gold", segments=28)
+    for sx in (-1, 1):
+        m.sweep([(sx * 0.6, 0, 0.6), (sx * 0.95, 0, 0.45), (sx * 0.9, 0, 0.05), (sx * 0.4, 0, -0.1)], 0.06, "gold", segments=6)
+    m.sphere(0.12, (0, 0.6, 0.35), "red", segments=10, rings=6)
+    return _one(m, "exotic")
+
+
+def satellite_dish():
+    m = Mesh("Parcel")
+    m.box((1.0, 1.0, 0.2), (0, 0, -1.0), "steel", bevel=0.04)
+    m.tube((0, 0, -0.9), (0, 0, -0.2), 0.08, "steel", segments=8)
+    m.lathe([(0, 0), (0.4, 0.04), (0.8, 0.18), (1.2, 0.42), (1.16, 0.44), (0, 0.04)], (0, 0.1, 0.0), "white", rot=(-55, 0, 0), segments=28)
+    for k in range(3):
+        a = k / 3 * math.tau
+        m.tube((math.cos(a) * 0.9, 0.1 + math.sin(a) * 0.5, 0.3 + math.sin(a) * 0.5), (0, 0.75, 0.75), 0.025, "steel", segments=5)
+    m.sphere(0.1, (0, 0.78, 0.78), "red", segments=8, rings=5)
+    return _one(m, "exotic")
+
+
+def hoverboard():
+    m = Mesh("Parcel")
+    m.box((0.8, 2.6, 0.14), (0, 0, 0.0), "pink", bevel=0.06)
+    m.box((0.82, 0.6, 0.15), (0, 1.0, 0.0), "yellow", bevel=0.05)
+    m.box((0.82, 0.6, 0.15), (0, -1.0, 0.0), "lime", bevel=0.05)
+    for sy in (-0.8, 0.8):
+        m.cyl(0.25, 0.1, (0, sy, -0.15), "neonblue", segments=16, bevel=0.02)  # hover pads
+        m.cyl(0.32, 0.02, (0, sy, -0.25), "neonblue", segments=16, bevel=0)
+    m.box((0.5, 0.4, 0.02), (0, 0.4, 0.08), "black", bevel=0)  # grip
+    return _one(m, "exotic")
+
+
+def mammoth_tusk():
+    m = Mesh("Parcel")
+    path = [(-1.6, 0, -0.5), (-0.8, 0, -0.2), (0, 0, 0.15), (0.8, 0, 0.55), (1.3, 0, 1.1), (1.35, 0, 1.5)]
+    for k in range(len(path) - 1):  # each stretch thinner than the last: a tusk, not a pipe
+        m.sweep([path[k], path[k + 1]], 0.3 - k * 0.055, "cream", segments=14)
+        m.sphere(0.3 - k * 0.055, path[k + 1], "cream", segments=14, rings=8)
+    m.box((1.4, 0.8, 0.15), (-0.8, 0, -0.85), "wood", bevel=0.04)
+    for x in (-1.3, -0.3):
+        m.box((0.12, 0.12, 0.5), (x, 0, -0.6), "wood", bevel=0.02)
+    m.cyl(0.3, 0.4, (-1.6, 0, -0.5), "tan", rot=(0, 90, 0), segments=14, bevel=0.04)
+    return _one(m, "exotic")
+
+
+def bagpipes():
+    m = Mesh("Parcel")
+    m.sphere(0.55, (0, 0, -0.1), "red", scale=(1.1, 0.7, 0.9))  # bag
+    for k in range(3):
+        m.sphere(0.56, (0, 0, -0.42 + k * 0.32), "green", scale=(1.11, 0.71, 0.08))  # tartan stripes hugging the bag
+    for k, (x, length) in enumerate(((-0.35, 1.6), (0, 1.9), (0.35, 1.4))):  # drones
+        m.cyl(0.05, length, (x, -0.2, 0.3 + length / 2), "darkbrown", segments=8, bevel=0)
+        m.cyl(0.09, 0.15, (x, -0.2, 0.3 + length), "cream", segments=10, bevel=0.02)
+    m.tube((0.45, 0.2, 0.0), (0.7, 0.4, -0.9), 0.05, "darkbrown", segments=8)  # chanter
+    m.tube((-0.4, 0.2, 0.3), (-0.6, 0.6, 0.7), 0.04, "darkbrown", segments=8)  # blowpipe
+    return _one(m, "exotic")
+
+
 ASSETS = {
     "Parcel_DragonEgg": dragon_egg,
     "Parcel_UFO": ufo,
@@ -271,4 +742,38 @@ ASSETS = {
     "Parcel_Jetpack": jetpack,
     "Parcel_CrystalBall": crystal_ball,
     "Parcel_Throne": throne,
+    "Parcel_SharkTank": shark_tank,
+    "Parcel_Penguin": penguin,
+    "Parcel_IceSculpture": ice_sculpture,
+    "Parcel_Snowman": snowman,
+    "Parcel_KnightArmour": knight_armour,
+    "Parcel_DiscoBall": disco_ball,
+    "Parcel_Jukebox": jukebox,
+    "Parcel_ArcadeMachine": arcade_machine,
+    "Parcel_Telescope": telescope,
+    "Parcel_Harp": harp,
+    "Parcel_GrandfatherClock": grandfather_clock,
+    "Parcel_GumballMachine": gumball_machine,
+    "Parcel_Totem": totem,
+    "Parcel_Firework": firework,
+    "Parcel_SpaceHelmet": space_helmet,
+    "Parcel_Chandelier": chandelier,
+    "Parcel_Globe": globe,
+    "Parcel_Mannequin": mannequin,
+    "Parcel_Saxophone": saxophone,
+    "Parcel_DrumKit": drum_kit,
+    "Parcel_Cannon": cannon,
+    "Parcel_Anchor": anchor,
+    "Parcel_ShipInBottle": ship_in_bottle,
+    "Parcel_Gargoyle": gargoyle,
+    "Parcel_Parrot": parrot,
+    "Parcel_Tortoise": tortoise,
+    "Parcel_Octopus": octopus,
+    "Parcel_PinballMachine": pinball_machine,
+    "Parcel_RobotDog": robot_dog,
+    "Parcel_GrandTrophy": grand_trophy,
+    "Parcel_SatelliteDish": satellite_dish,
+    "Parcel_Hoverboard": hoverboard,
+    "Parcel_MammothTusk": mammoth_tusk,
+    "Parcel_Bagpipes": bagpipes,
 }

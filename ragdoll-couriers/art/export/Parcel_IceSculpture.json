@@ -1,0 +1,19 @@
+{
+ "triangles": 1880,
+ "parts": {
+  "Parcel": {
+   "triangles": 1880,
+   "centre": [
+    0.0,
+    -0.077,
+    -0.0
+   ]
+  }
+ },
+ "size_studs": [
+  1.4,
+  2.19,
+  1.4
+ ],
+ "tier": "exotic"
+}

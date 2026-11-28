@@ -1,0 +1,19 @@
+{
+ "triangles": 512,
+ "parts": {
+  "Parcel": {
+   "triangles": 512,
+   "centre": [
+    0.213,
+    0.245,
+    -0.0
+   ]
+  }
+ },
+ "size_studs": [
+  1.42,
+  2.19,
+  0.64
+ ],
+ "tier": "exotic"
+}
