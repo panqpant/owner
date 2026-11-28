@@ -1,0 +1,188 @@
+-- Traffic and moving hazards (client). Cars, taxis, vans and buses drive the loops from
+-- art/map/traffic.py; the wrecking balls swing and the site hoists lift. All of it runs on the server
+-- clock, so every player sees the same thing in the same place without the server sending it, and
+-- crashing into it is a real crash (the server sees your vehicle stop dead).
+--
+-- Models: ReplicatedStorage.TrafficAssets.Traffic_Car / _Taxi / _Van / _Bus (import art/export there,
+-- front facing -Z). Until then, blocks of the right size stand in.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Traffic = require(Shared:WaitForChild("Traffic"))
+local WalkMath = require(Shared:WaitForChild("WalkMath"))
+local camera = workspace.CurrentCamera
+
+local DRAW_RADIUS = 450 -- vehicles further than this from the camera aren't drawn
+local city = workspace:WaitForChild("City")
+local origin = (city:GetAttribute("Origin") :: Vector3?) or Vector3.zero
+
+---------------------------------------------------------------------------- vehicles
+
+type Car = {
+	path: WalkMath.Path,
+	offset: number,
+	speed: number,
+	asset: string,
+	model: Model?,
+	parts: { BasePart },
+	rest: { CFrame },
+}
+local cars: { Car } = {}
+for _, loop in Traffic.loops do
+	local pts = {}
+	for k, p in loop.p do
+		pts[k] = origin + Vector3.new(p[1], p[2], p[3])
+	end
+	table.insert(pts, pts[1]) -- loops are closed
+	local path = WalkMath.path(pts)
+	for _, c in loop.cars do
+		table.insert(cars, { path = path, offset = c.o, speed = c.v, asset = c.a, parts = {}, rest = {} })
+	end
+end
+
+local folder = Instance.new("Folder")
+folder.Name = "Traffic"
+folder.Parent = workspace
+local assets = ReplicatedStorage:FindFirstChild("TrafficAssets")
+local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
+
+local function spawnCar(car: Car)
+	local template = assets and assets:FindFirstChild(car.asset)
+	local model: Model
+	if template and template:IsA("Model") then
+		model = template:Clone()
+	else
+		model = Instance.new("Model")
+		local block = Instance.new("Part")
+		block.Size = Traffic.sizes[car.asset]
+		block.Color = Color3.fromHex(if car.asset == "Traffic_Taxi" then "ffd23f" else PAINT[math.random(#PAINT)])
+		block.Parent = model
+	end
+	local box, size = model:GetBoundingBox()
+	local base = box * CFrame.new(0, -size.Y / 2, 0) -- the middle of its underside
+	table.clear(car.parts)
+	table.clear(car.rest)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = true -- you can crash into it (and land on it)
+			p.CanTouch = false
+			table.insert(car.parts, p)
+			table.insert(car.rest, base:ToObjectSpace(p.CFrame))
+		end
+	end
+	model.Parent = folder
+	car.model = model
+end
+
+---------------------------------------------------------------------------- hazards
+
+type Hazard = { model: Model, base: { [BasePart]: CFrame }, pivot: Vector3, phase: number }
+local hazards: { [Model]: Hazard } = {}
+
+local function addHazard(model: Instance)
+	if not model:IsA("Model") or hazards[model] then
+		return
+	end
+	local base = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			base[p] = p.CFrame -- as built, before we move anything
+		end
+	end
+	local box, size = model:GetBoundingBox()
+	hazards[model] = {
+		model = model,
+		base = base,
+		pivot = (box * CFrame.new(0, size.Y / 2, 0)).Position, -- wrecking ball: the top of the chain
+		phase = (box.Position.X + box.Position.Z) % 7, -- so neighbours don't move in step
+	}
+end
+for _, m in CollectionService:GetTagged("Moving") do
+	addHazard(m)
+end
+CollectionService:GetInstanceAddedSignal("Moving"):Connect(addHazard) -- streamed in
+CollectionService:GetInstanceRemovedSignal("Moving"):Connect(function(m)
+	hazards[m :: Model] = nil
+end)
+
+-- Hoist: 10 s up, 3 s at the top, 10 s down, 3 s at the bottom. Returns height and vertical speed.
+local function hoist(t: number): (number, number)
+	local u = t % 26
+	if u < 10 then
+		return u * 5, 5
+	elseif u < 13 then
+		return 50, 0
+	elseif u < 23 then
+		return 50 - (u - 13) * 5, -5
+	end
+	return 0, 0
+end
+
+---------------------------------------------------------------------------- the loop
+
+local moveParts: { BasePart } = {}
+local moveCFrames: { CFrame } = {}
+
+RunService.Heartbeat:Connect(function()
+	local now = workspace:GetServerTimeNow()
+	local focus = camera.Focus.Position
+	table.clear(moveParts)
+	table.clear(moveCFrames)
+
+	for _, car in cars do
+		local s = (car.offset + car.speed * now) % car.path.length
+		local pos = WalkMath.at(car.path, s)
+		if (pos - focus).Magnitude > DRAW_RADIUS then
+			if car.model then
+				car.model:Destroy()
+				car.model = nil
+			end
+			continue
+		end
+		if not car.model then
+			spawnCar(car)
+		end
+		-- face a couple of studs ahead so corners turn smoothly instead of in steps
+		local ahead = WalkMath.at(car.path, (s + 3) % car.path.length)
+		local look = (ahead - pos) * Vector3.new(1, 0, 1)
+		local cf = if look.Magnitude > 0.01 then CFrame.lookAt(pos, pos + look) else CFrame.new(pos)
+		local velocity = if look.Magnitude > 0.01 then look.Unit * car.speed else Vector3.zero
+		for k, p in car.parts do
+			table.insert(moveParts, p)
+			table.insert(moveCFrames, cf * car.rest[k])
+			p.AssemblyLinearVelocity = velocity -- so a hit shoves you along with it
+		end
+	end
+
+	for model, h in hazards do
+		if not model.Parent then
+			hazards[model] = nil
+			continue
+		end
+		if model.Name == "Site_WreckingBall" then
+			local angle = math.rad(35) * math.sin((now + h.phase) * 2 * math.pi / 4.5)
+			local swing = CFrame.new(h.pivot) * CFrame.Angles(angle, 0, 0) * CFrame.new(-h.pivot)
+			for p, cf in h.base do
+				table.insert(moveParts, p)
+				table.insert(moveCFrames, swing * cf)
+			end
+		elseif model.Name == "Site_Hoist" then
+			local height, speed = hoist(now + h.phase)
+			for p, cf in h.base do
+				if p.Name == "Cage" then
+					table.insert(moveParts, p)
+					table.insert(moveCFrames, cf + Vector3.new(0, height, 0))
+					p.AssemblyLinearVelocity = Vector3.new(0, speed, 0) -- carries what's standing in it
+				end
+			end
+		end
+	end
+
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)

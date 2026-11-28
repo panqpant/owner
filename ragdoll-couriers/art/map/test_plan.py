@@ -179,6 +179,43 @@ for w in ws:
                 assert not (x + hx - 0.01 > o[0] and x - hx + 0.01 < o[2] and y + hy - 0.01 > o[1] and y - hy + 0.01 < o[3]), f"walker hits {o[4]} at ({x:.1f}, {y:.1f})"
 print(f"walks ok: {len(ws)} walks, {round(sum(walks_mod._length(w) for w in ws))} studs")
 
+# Traffic: every loop point keeps a car (3 studs either side of its lane) on asphalt: within a road
+# cell's central square, or along an arm that cell actually has. No jumps, and each loop closes.
+import traffic as traffic_mod  # noqa: E402
+
+loops = traffic_mod.loops()
+assert len(loops) >= 10, len(loops)
+for lp in loops:
+    pts = [(q[0], -q[2]) for q in lp["p"]]
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        assert math.dist(a, b) <= CELL + 0.01, f"traffic loop jumps {math.dist(a, b):.1f} studs at {a}"
+        n = max(1, int(math.dist(a, b)))
+        for k in range(n):
+            x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            ci, cj = round(x / CELL), round(y / CELL)
+            assert (ci, cj) in cells, f"traffic off the roads at ({x:.1f}, {y:.1f})"
+            dx, dy = x - ci * CELL, y - cj * CELL
+            sides = open_sides((ci, cj), cells)
+            inner = 15 - 3
+            ok = (abs(dx) <= inner and abs(dy) <= inner) or (abs(dx) <= inner and (N if dy > 0 else S) in sides) or (abs(dy) <= inner and (E if dx > 0 else W) in sides)
+            assert ok, f"traffic on the kerb at ({x:.1f}, {y:.1f}) in {(ci, cj)} open {sides}"
+# ...and nothing placed stands in a car's way (car half-width 3.5 around the lane line)
+road_things = traffic_mod.things_on_roads(p)
+tgrid = {}
+for o in road_things:
+    for gi in range(math.floor(o[0] / CELL), math.floor(o[2] / CELL) + 1):
+        for gj in range(math.floor(o[1] / CELL), math.floor(o[3] / CELL) + 1):
+            tgrid.setdefault((gi, gj), []).append(o)
+for lp in loops:
+    pts = [(q[0], -q[2]) for q in lp["p"]]
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, int(math.dist(a, b)))
+        for k in range(n):
+            x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            for o in tgrid.get((math.floor(x / CELL), math.floor(y / CELL)), []):
+                assert not (x + 3.5 > o[0] and x - 3.5 < o[2] and y + 3.5 > o[1] and y - 3.5 < o[3]), f"traffic drives into {o[4]} at ({x:.1f}, {y:.1f})"
+print(f"traffic ok: {len(loops)} loops, {sum(len(lp['cars']) for lp in loops)} vehicles")
+
 counts = {}
 for it in items:
     counts[it["asset"]] = counts.get(it["asset"], 0) + 1

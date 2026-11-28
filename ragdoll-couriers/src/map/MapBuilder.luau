@@ -8,11 +8,12 @@
 -- Anything not imported yet is drawn as a block of the right size and colour, so the whole
 -- layout can be driven around from day one and models drop in as they're imported.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local ServerStorage = game:GetService("ServerStorage")
 
 type Asset = { size: { number }, centre: { number }, paint: boolean }
-type Item = { a: string, p: { number }, r: number, c: string?, d: string }
+type Item = { a: string, p: { number }, r: number, c: string?, d: string, m: boolean? }
 
 local MapBuilder = {}
 
@@ -176,6 +177,9 @@ function MapBuilder.build(offset: Vector3?, mood: string?)
 	local missing: { [string]: boolean } = {}
 	local imported = 0
 	for _, item: Item in layout.items do
+		if item.m and item.a == "Traffic_Bus" then
+			continue -- buses drive with the traffic (src/client/Traffic.client.luau)
+		end
 		local folder = districts[item.d]
 		if not folder then
 			folder = Instance.new("Folder")
@@ -231,6 +235,11 @@ function MapBuilder.build(offset: Vector3?, mood: string?)
 						end
 					end
 				end
+			end
+			if item.m and (item.a == "Site_WreckingBall" or item.a == "Site_Hoist") then
+				-- every client swings / lifts these on the server clock (src/client/Traffic.client.luau)
+				model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				CollectionService:AddTag(model, "Moving")
 			end
 			model.Parent = folder
 			imported += 1

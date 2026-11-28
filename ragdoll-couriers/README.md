@@ -107,3 +107,12 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 - **Purchase safety:** each purchase is granted exactly once. Receipt IDs are kept in the save, and Roblox is only told "granted" after the save succeeds.
 - **Passes bought elsewhere** are picked up on join.
 - Test: `lune run tests/crate.spec.luau`.
+
+## Traffic and moving hazards
+- **Traffic:** `python art/map/traffic.py` writes `src/shared/Traffic.luau`: 14 closed loops around the road grid with 125 cars, taxis, vans and buses. They drive in the right-hand lane with smooth corners.
+  - Each player's game computes every vehicle from its loop, speed and the server clock, so traffic is in the same place for everyone with no network cost.
+  - Riding into traffic is a real crash.
+  - Loops avoid any road cell with something in the lane (ramps, cranes, boulders). `map/test_plan.py` checks every lane point stays on asphalt and clear of everything placed.
+- **Hazards:** the wrecking balls swing and the site hoist cages go up and down on the same shared clock. The cage carries whatever is standing in it.
+- **Models:** import `Traffic_Car/Taxi/Van/Bus` into `ReplicatedStorage.TrafficAssets`. Blocks stand in until then.
+- The static buses in the layout are skipped by MapBuilder, since they drive with the traffic now.

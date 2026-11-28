@@ -29,12 +29,12 @@ DENSITY = {"OldTown": 3, "Downtown": 3, "Hub": 3, "Suburbs": 1.5, "Docks": 1}  #
 SKIP = ("Road_", "Terrain", "Wires", "PowerLines", "SpeedBump", "Ramp")
 
 
-def obstacles(items, sizes):
+def obstacles(items, sizes, skip=SKIP):
     """Axis-aligned ground rects (x0, y0, x1, y1) for everything that stands in the street scene."""
     out = []
     for it in items:
         a = it["asset"]
-        if a.startswith(SKIP) or a not in sizes:
+        if a.startswith(skip) or a not in sizes:
             continue
         if a in THIN:
             r = THIN[a]
