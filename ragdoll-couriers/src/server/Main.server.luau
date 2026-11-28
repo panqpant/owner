@@ -21,6 +21,7 @@ local ParcelSpecs = require(Shared.ParcelSpecs)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
+local Store = require(Services.Store)
 local World = require(Services.World)
 local Actors = require(Services.Actors)
 local Vehicles = require(Services.Vehicles)
@@ -214,7 +215,8 @@ local function makeOffers(player: Player, state: State)
 	local fromPos = body.Position
 	local open = Progress.districts(profile.level)
 	local offers: { Offer } = {}
-	for k = 1, Config.OffersPerBoard do
+	local count = Config.OffersPerBoard + (if Store.hasPass(player, "ExtraOffer") then 1 else 0)
+	for k = 1, count do
 		local parcelId = if profile.deliveries == 0 and k == 1
 			then Config.FirstParcel
 			else Offers.roll(eligible, math.random)
@@ -223,7 +225,7 @@ local function makeOffers(player: Player, state: State)
 		end
 		local offer: Offer = { parcelId = parcelId, kind = "address", to = "", label = "", distance = 0, pay = 0 }
 		if cityMode then
-			if k == Config.OffersPerBoard and #walks > 0 and math.random() < Config.CustomerOfferChance then
+			if k == count and #walks > 0 and math.random() < Config.CustomerOfferChance then
 				local walk = pickWalk(fromPos, open)
 				offer.kind, offer.walk = "customer", walk
 				offer.label = "Customer on foot, " .. walk.district
@@ -411,15 +413,23 @@ local function deliver(player: Player, state: State)
 	local def = Config.Parcels[job.parcelId]
 	local seconds = os.clock() - job.startedAt
 	local par = job.distance / Config.ParSpeed
-	local result =
-		Formula.payout(job.pay, state.condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
+	local profileNow = Data.get(player)
+	local condition = state.condition
+	if profileNow and profileNow.insured then
+		condition = math.max(condition, Config.Products.Insurance.floor)
+		profileNow.insured = false
+	end
+	local result = Formula.payout(job.pay, condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
 	local handoffBonus = if job.kind == "customer" then math.floor(result.base * Config.HandoffBonus + 0.5) else 0
 	result.total += handoffBonus
+	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
+		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
+		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
+	result.total = math.floor(result.total * multiplier + 0.5)
 	-- shortcut: crude speed sanity check; real anti-cheat (position sampling, flags) comes with the full game.
 	local body = state.vehicle and state.vehicle.PrimaryPart
-	local profileNow = Data.get(player)
-	local top =
-		Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
+	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
+		* Config.Products.RocketBoost.speed -- allow for a boost
 	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
 	if seconds < fastest then
 		warn(player.Name, "delivered impossibly fast; no pay")
@@ -464,6 +474,7 @@ local function deliver(player: Player, state: State)
 		handoffBonus = handoffBonus,
 		total = result.total,
 		xp = xp,
+		multiplier = multiplier,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -539,6 +550,7 @@ local function onPlayerAdded(player: Player)
 		local profile = Data.load(player)
 		coins.Value = profile.coins
 		levelStat.Value = profile.level
+		Store.refreshPasses(player)
 	end)
 	for _, a in actors do
 		remote:FireClient(player, "Actor", actorData(a))
@@ -620,7 +632,61 @@ local function sendProfile(player: Player)
 		vehicles = profile.vehicles,
 		equipped = profile.equipped,
 		upgrades = profile.upgrades,
+		passes = profile.passes,
 	})
+end
+
+-- Products that act in the world. Returning false makes Roblox retry the purchase later.
+Store.handlers.RocketBoost = function(player: Player): boolean
+	local state = states[player]
+	local body = state and state.vehicle and state.vehicle.PrimaryPart
+	if not body then
+		return false
+	end
+	body:SetAttribute("BoostUntil", workspace:GetServerTimeNow() + Config.Products.RocketBoost.seconds)
+	remote:FireClient(player, "Bonus", "ROCKET BOOST!")
+	return true
+end
+
+Store.handlers.Banana = function(player: Player): boolean
+	local state = states[player]
+	local body = state and state.vehicle and state.vehicle.PrimaryPart
+	if not body then
+		return false
+	end
+	local behind = body.Position - body.CFrame.LookVector * 7
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { World.vehiclesFolder, World.parcelsFolder }
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local hit = workspace:Raycast(behind + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), params)
+	local peel = part({
+		Name = "BananaPeel",
+		Size = Vector3.new(2.6, 0.3, 2.6),
+		CFrame = CFrame.new(if hit then hit.Position + Vector3.new(0, 0.15, 0) else behind),
+		Color = Color3.fromRGB(255, 220, 60),
+		CanCollide = false,
+		CanQuery = false,
+	})
+	peel.Touched:Connect(function(other)
+		local model = other:FindFirstAncestorOfClass("Model")
+		if not model or model.Parent ~= World.vehiclesFolder or model.Name == player.Name then
+			return
+		end
+		local victim = Players:FindFirstChild(model.Name) :: Player?
+		local victimState = victim and states[victim]
+		if victim and victimState and not victimState.ragdolled and peel.Parent then
+			peel:Destroy()
+			crash(victim, victimState, other.AssemblyLinearVelocity + Vector3.new(0, 20, 0))
+			remote:FireClient(victim, "Lost", player.DisplayName .. "'s banana peel!")
+			remote:FireClient(player, "Bonus", "Your banana got " .. victim.DisplayName .. "!")
+		end
+	end)
+	task.delay(Config.Products.Banana.seconds, function()
+		if peel.Parent then
+			peel:Destroy()
+		end
+	end)
+	return true
 end
 
 local lastShop: { [Player]: number } = {}
@@ -676,6 +742,9 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	end
 	if kind == "GetProfile" then
 		sendProfile(player)
+		return
+	elseif kind == "GetStore" then
+		remote:FireClient(player, "Store", Store.catalogue(player))
 		return
 	elseif kind == "BuyVehicle" or kind == "Equip" or kind == "BuyUpgrade" then
 		onShop(player, state, kind, arg)
@@ -775,7 +844,12 @@ RunService.Heartbeat:Connect(function()
 			def.fragility,
 			def.tolerance,
 			Config.DamageScale
-		) * Handling.damageTaken(body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades)
+		) * Handling.damageTaken(body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades) * (if Store.hasPass(
+				player,
+				"BubbleWrapPro"
+			)
+			then 0.5
+			else 1)
 		state.lastParcelV = pv
 		if hit > 0 then
 			state.condition = math.max(0, state.condition - hit)

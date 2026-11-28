@@ -294,6 +294,11 @@ RunService.PreSimulation:Connect(function(dt)
 		upgrades[key] = body:GetAttribute("Upgrade_" .. key)
 	end
 	tune = Handling.tune(presetIndex, body:GetAttribute("Vehicle") or "Scooter", upgrades)
+	local boostUntil = body:GetAttribute("BoostUntil") :: number?
+	if boostUntil and workspace:GetServerTimeNow() < boostUntil then
+		tune.maxSpeed *= Config.Products.RocketBoost.speed
+		tune.accel *= Config.Products.RocketBoost.speed
+	end
 
 	-- spin the wheels with the forward speed
 	local forward = body.AssemblyLinearVelocity:Dot(body.CFrame.LookVector)
@@ -572,6 +577,65 @@ local function showGarage(profile: any)
 	end
 	row("Close", Color3.fromRGB(150, 60, 60), closeGarage)
 end
+-- The store: passes and products with real ids (Config), prompted through Roblox. Crate odds shown.
+local MarketplaceService = game:GetService("MarketplaceService")
+local storeButton = button("Store", Color3.fromRGB(220, 70, 140), UDim2.fromOffset(170, 44), UDim2.new(1, -182, 0, 216))
+local function showStore(cat: any)
+	closeGarage()
+	garageOpen = true -- the store shares the garage's slot on screen
+	for _, b in board do
+		b.Visible = false
+	end
+	local y = 0
+	local function row(label: string, colour: Color3, onTap: (() -> ())?)
+		local b = button(label, colour, UDim2.fromOffset(380, 38), UDim2.new(0.5, -190, 0, 70 + y))
+		y += 42
+		if onTap then
+			b.Activated:Connect(onTap)
+		else
+			b.AutoButtonColor = false
+		end
+		table.insert(garageRows, b)
+	end
+	if #cat.passes == 0 and #cat.products == 0 then
+		row("Nothing for sale yet", Color3.fromRGB(90, 90, 110), nil)
+	end
+	for _, p in cat.passes do
+		row(
+			if p.owned then p.name .. ": owned" else p.name .. ": " .. p.blurb,
+			if p.owned then Color3.fromRGB(60, 170, 90) else Color3.fromRGB(150, 70, 200),
+			if p.owned
+				then nil
+				else function()
+					MarketplaceService:PromptGamePassPurchase(player, p.id)
+				end
+		)
+	end
+	for _, p in cat.products do
+		row(p.name .. (if p.blurb ~= "" then ": " .. p.blurb else ""), Color3.fromRGB(60, 110, 210), function()
+			MarketplaceService:PromptProductPurchase(player, p.id)
+		end)
+		if p.key == "Crate" then
+			local odds = {}
+			for _, o in cat.odds do
+				table.insert(
+					odds,
+					`{o.chance * 100}% {if o.vehicle then Config.Vehicles[o.vehicle].name else o.coins .. " coins"}`
+				)
+			end
+			row("Crate odds: " .. table.concat(odds, " · "), Color3.fromRGB(40, 40, 60), nil)
+		end
+	end
+	row("Close", Color3.fromRGB(150, 60, 60), closeGarage)
+end
+storeButton.Activated:Connect(function()
+	if garageOpen then
+		closeGarage()
+	else
+		remote:FireServer("GetStore")
+	end
+end)
+
 garageButton.Activated:Connect(function()
 	if garageOpen then
 		closeGarage()
@@ -583,6 +647,8 @@ end)
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Profile" then
 		showGarage(data)
+	elseif kind == "Store" then
+		showStore(data)
 	elseif kind == "Offers" then
 		job = nil
 		if guideBeam then
@@ -663,6 +729,9 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		end
 		if (data.handoffBonus or 0) > 0 then
 			table.insert(lines, "In person +" .. data.handoffBonus)
+		end
+		if (data.multiplier or 1) > 1 then
+			table.insert(lines, "Bonus x" .. (math.floor(data.multiplier * 10 + 0.5) / 10))
 		end
 		table.insert(lines, "+" .. (data.xp or 0) .. " XP")
 		showPopup("+" .. data.total .. " COINS", table.concat(lines, "\n"), Color3.fromRGB(255, 220, 80), 3)

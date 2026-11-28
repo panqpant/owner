@@ -28,6 +28,9 @@ function Profile.default(): { [string]: any }
 		},
 		daily = { day = 0, streak = 0 }, -- last claimed day number (os.time() // 86400) and the streak
 		passes = {}, -- game pass name -> true (cached; MarketplaceService is checked on join too)
+		luckyUntil = 0, -- os.time() when Lucky 15 runs out
+		insured = false, -- next delivery pays at least Config.Products.Insurance.floor condition
+		starterClaimed = false,
 		receipts = {}, -- developer product receipt ids already granted, newest last (capped)
 	}
 end

@@ -84,3 +84,26 @@ The **Garage** button lists the five vehicles and five upgrades.
 - **Vehicles:** buying one needs its level and price. Switching only happens between jobs: the vehicle is rebuilt under you and the job board refreshes, since a bigger box fits bigger parcels.
 - **Upgrades:** Engine, Suspension, Brakes, Padding and Cargo Hold go up to level 5 and cost more each level. They apply straight away.
 - The rules are in `src/shared/Shop.luau`. The server enforces them and the client greys out what you can't do yet. Test: `lune run tests/shop.spec.luau`.
+
+## Passes and products
+Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on the Creator Dashboard (icons: `art/export/icons/`). Anything at 0 isn't shown in the **Store**.
+
+| | Item | What it does |
+|---|---|---|
+| **Passes** | 2x Pay | Double coins |
+| | Bubble Wrap Pro | Half parcel damage |
+| | VIP | +10% pay |
+| | Auto-Route | Route line; the line itself arrives with the UI pass |
+| | +1 Job Offer | Four offers per board (uses the `pass_garage_slot` icon) |
+| **Products** | Coin packs | Four sizes |
+| | Rocket Boost | +50% speed for 30 s |
+| | Insurance | Next delivery pays at least 75% condition |
+| | Lucky 15 | Double coins for 15 minutes |
+| | Banana Peel | Crashes the next rival to ride over it |
+| | Starter Pack | Coins, plus the E-Bike the first time |
+| | Mystery Crate | Odds are shown in the store, as Roblox requires |
+| | Traffic Jam | Off sale until there's moving traffic |
+
+- **Purchase safety:** each purchase is granted exactly once. Receipt IDs are kept in the save, and Roblox is only told "granted" after the save succeeds.
+- **Passes bought elsewhere** are picked up on join.
+- Test: `lune run tests/crate.spec.luau`.

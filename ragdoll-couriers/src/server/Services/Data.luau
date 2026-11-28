@@ -110,11 +110,11 @@ function Data.load(player: Player): { [string]: any }
 	return live
 end
 
--- Writes the save. `release` drops this server's lock (the player is leaving).
-function Data.save(player: Player, release: boolean?)
+-- Writes the save. `release` drops this server's lock (the player is leaving). Returns whether it saved.
+function Data.save(player: Player, release: boolean?): boolean
 	local profile = profiles[player]
 	if not profile or not store or offline then
-		return
+		return offline -- nothing to save to in offline Studio, which counts as done
 	end
 	local ok, err = retry(function()
 		return (store :: DataStore):UpdateAsync(key(player), function(saved)
@@ -130,6 +130,7 @@ function Data.save(player: Player, release: boolean?)
 	if not ok then
 		warn("Couldn't save", player.Name, err)
 	end
+	return ok
 end
 
 function Data.get(player: Player): { [string]: any }?

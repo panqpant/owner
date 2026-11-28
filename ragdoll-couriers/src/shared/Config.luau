@@ -217,6 +217,47 @@ Config.Districts = {
 	{ name = "Mountain", level = 12 },
 }
 
+-- Monetisation. Put the IDs from the Creator Dashboard here; anything left at 0 isn't offered.
+-- Icons for all of these are in art/export/icons/ (pass_*, product_*).
+Config.Passes = {
+	DoublePay = { id = 0, name = "2x Pay", blurb = "Double coins from every delivery." },
+	BubbleWrapPro = { id = 0, name = "Bubble Wrap Pro", blurb = "Parcels take half the damage." },
+	VIP = { id = 0, name = "VIP", blurb = "+10% pay and a VIP tag." },
+	AutoRoute = { id = 0, name = "Auto-Route", blurb = "A route line to every drop-off." },
+	ExtraOffer = { id = 0, name = "+1 Job Offer", blurb = "Four jobs on every board." },
+}
+Config.Products = {
+	CashSmall = { id = 0, name = "500 Coins", coins = 500 },
+	CashMedium = { id = 0, name = "1,500 Coins", coins = 1500 },
+	CashLarge = { id = 0, name = "4,000 Coins", coins = 4000 },
+	CashHuge = { id = 0, name = "10,000 Coins", coins = 10000 },
+	RocketBoost = { id = 0, name = "Rocket Boost", blurb = "+50% speed for 30 seconds.", seconds = 30, speed = 1.5 },
+	Insurance = { id = 0, name = "Insurance", blurb = "Your next delivery pays at least 75% condition.", floor = 75 },
+	LuckyHour = { id = 0, name = "Lucky 15", blurb = "Double coins for 15 minutes.", seconds = 900 },
+	Banana = {
+		id = 0,
+		name = "Banana Peel",
+		blurb = "Drop it behind you. The next rival to ride over it wipes out.",
+		seconds = 60,
+	},
+	StarterPack = {
+		id = 0,
+		name = "Starter Pack",
+		blurb = "2,000 coins, plus the E-Bike the first time.",
+		coins = 2000,
+	},
+	Crate = { id = 0, name = "Mystery Crate", blurb = "A random prize: odds below." },
+	TrafficJam = { id = 0, name = "Traffic Jam", blurb = "Coming with moving traffic.", disabled = true },
+}
+-- Mystery Crate prizes and their odds (Roblox requires the odds of paid random items to be shown).
+Config.CrateOdds = {
+	{ chance = 0.60, coins = 300 },
+	{ chance = 0.25, coins = 800 },
+	{ chance = 0.10, coins = 2000 },
+	{ chance = 0.04, coins = 5000 },
+	{ chance = 0.01, vehicle = "RocketScooter", coins = 10000 }, -- the coins if they already own it
+}
+
 -- Pedestrians (city only)
 Config.PedHitSpeed = 10 -- studs/s: slower than this and you just nudge past
 Config.PedHitDamage = 10 -- condition lost when you clip someone (and the no-crash bonus goes)
