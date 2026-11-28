@@ -25,6 +25,19 @@ just like the vehicles. For buildings, set `CollisionFidelity` to `Box` (cheap, 
 for props you can knock over (`physics: true` in the JSON), leave it as `Default` and unanchor them.
 
 ## Import into Roblox Studio
+**Quick path (recommended):** everything is packed into four files in `export/import/`
+(`1_city`, `2_vehicles`, `3_deliverables`, `4_people`; rebuild with `python export_all.py`).
+1. Upload `export/palette_color.png`, `palette_metal.png` and `palette_rough.png` once (Asset Manager) and copy their ids.
+2. **File → Import 3D** each of the four packs, plus the 8 map files (`Terrain_NW/NE/SW/SE`, `Road_Mountain`,
+   `Road_Causeway`, `Road_Roundabout`, `PowerLines`), with **Scale unit: Stud** and **Import as a single mesh** off.
+   Leave them in Workspace.
+3. In the command bar (edit mode, after a Rojo sync):
+   `require(game.ServerStorage.Map.AssetImporter).run({ color = "rbxassetid://…", metal = "rbxassetid://…", rough = "rbxassetid://…" })`.
+   It tidies names, adds the SurfaceAppearances (see-through on parcels, fountain and ship), files every model
+   (`ServerStorage.CityAssets`, `ReplicatedStorage.PedAssets`, `ReplicatedStorage.TrafficAssets`) and lists anything missing.
+4. Build the city with MapBuilder (below) and save the place.
+
+**One at a time** (the manual steps the importer does for you):
 1. **Avatar → Import 3D** (or File → Import 3D) and pick an `.fbx` from `export/`.
 2. In the import window set **Scale unit: Stud**. Check the size against `size_studs` in the matching `.json`
    (the scooter is about 6.3 studs long). Leave **Import as a single mesh** off, so each part
