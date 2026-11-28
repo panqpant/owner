@@ -22,13 +22,13 @@ import bpy  # noqa: E402
 
 import build_icons  # noqa: E402  (stage and framing shared with the store icons)
 import spec  # noqa: E402
-from assets import parcels  # noqa: E402
+from assets import deliverables, parcels  # noqa: E402
 
 CELL, PER_ROW = 128, 16
 PER_SHEET = PER_ROW * PER_ROW
 OUT = os.path.join(lib.EXPORT, "items")
 TMP = os.path.join(OUT, "_cells")
-MODELS = {**parcels.ASSETS}
+MODELS = {**parcels.ASSETS, **deliverables.ASSETS}
 
 
 def lin(hexcol):
