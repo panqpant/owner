@@ -35,6 +35,7 @@ function Store.refreshPasses(player: Player)
 				profile.passes[key] = true
 			end
 		end
+		player:SetAttribute("Pass_" .. key, profile.passes[key] == true) -- for the client (e.g. Auto-Route)
 	end
 end
 
@@ -46,6 +47,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	for key, pass in Config.Passes do
 		if pass.id == passId and profile then
 			profile.passes[key] = true
+			player:SetAttribute("Pass_" .. key, true)
 			remote:FireClient(player, "Bonus", pass.name .. " unlocked!")
 		end
 	end

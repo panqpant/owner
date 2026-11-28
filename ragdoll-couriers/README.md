@@ -48,7 +48,24 @@ Every number is in `src/shared/Config.luau`: driving presets, how hard a hit has
   - `Data`: saving.
   - `Profile`: the save format.
 - `src/shared/`: `Config` (all tuning), `Formula` (pay maths), `WalkMath` and `Walks` (pedestrian paths).
-- `src/client/`: the HUD and driving (`KillTest.client`), and pedestrians.
+- `src/client/`: driving, the HUD and every menu (`Courier.client`), the look they share (`Ui`), traffic,
+  pedestrians and the first-run tips (`Tutorial.client`).
+
+## Screens
+Built in code from `src/client/Ui.luau` to match the mock-ups in `art/export/ui/` (cream cards, thick
+outlines, chunky buttons, rarity colours), on a virtual 1280 x 720 screen scaled to fit phones and PCs.
+- **HUD:** coins (counts up), level badge and XP bar, the job card (item, destination, condition bar,
+  distance, par countdown), round menu buttons on the right, GO / STOP thumb buttons on touch screens.
+- **Job board:** three rarity cards. A vehicle-locked job says which vehicle it needs: *switches to Van*
+  (you own it; taking the job swaps you in) or *locked: needs Van* (greyed out). Close it to ride around;
+  the green JOBS button brings it back.
+- **Garage:** vehicles on the left (riding / owned / price / level), stats and buy-or-ride on the right,
+  upgrades with pips and prices.
+- **Store:** passes and items with live Robux prices from Roblox; Mystery Crate odds shown.
+- **Delivery Dex:** objects, their 70 variants (silhouettes until delivered) and the run history.
+- **Daily:** login streak and the three challenges with progress bars.
+- **Delivered:** stars for condition, the pay breakdown, coins counting up, XP, NEXT JOB.
+Item pictures need the icon sheets uploaded (see *Items*); until then each shows a rarity tile with its initial.
 
 ## Saving
 `Services/Data` keeps each player's coins, XP and level, deliveries, vehicles, upgrades, districts, settings, stats, daily-reward state and processed purchase receipts in the DataStore `Couriers_v1`.
@@ -93,7 +110,7 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 | **Passes** | 2x Pay | Double coins |
 | | Bubble Wrap Pro | Half parcel damage |
 | | VIP | +10% pay |
-| | Auto-Route | Route line; the line itself arrives with the UI pass |
+| | Auto-Route | A guide line from you to every drop-off (everyone else gets the light pillar over it) |
 | | +1 Job Offer | Four offers per board (uses the `pass_garage_slot` icon) |
 | **Products** | Coin packs | Four sizes |
 | | Rocket Boost | +50% speed for 30 s |

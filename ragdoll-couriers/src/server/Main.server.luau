@@ -367,6 +367,8 @@ local function startJob(player: Player, state: State, offer: Offer)
 		label = job.label,
 		kind = job.kind,
 		zone = job.zone,
+		pay = job.pay,
+		par = job.distance / Config.ParSpeed,
 	})
 end
 
@@ -470,6 +472,19 @@ local function today(): number
 	return math.floor(os.time() / 86400)
 end
 
+-- Level and XP progress as player attributes, for the HUD's level badge and XP bar.
+local function syncLevel(player: Player, profile: { [string]: any })
+	local level, into, need = Progress.level(profile.xp)
+	profile.level = level
+	player:SetAttribute("Level", level)
+	player:SetAttribute("XpInto", into)
+	player:SetAttribute("XpNeed", need)
+	local stat = player:FindFirstChild("leaderstats") and (player :: any).leaderstats:FindFirstChild("Level")
+	if stat then
+		stat.Value = level
+	end
+end
+
 local function freshChallenges(player: Player, profile: { [string]: any })
 	if profile.challenges.day ~= today() then
 		profile.challenges = { day = today(), list = Daily.challenges(today(), player.UserId) }
@@ -485,7 +500,7 @@ local function challenge(player: Player, kind: string, amount: number, absolute:
 	for _, c in Daily.bump(profile.challenges.list, kind, amount, absolute) do
 		Data.addCoins(player, c.reward)
 		profile.xp += Daily.XP
-		profile.level = Progress.level(profile.xp)
+		syncLevel(player, profile)
 		remote:FireClient(player, "Bonus", `Challenge done: {c.text}! +{c.reward}`)
 	end
 end
@@ -543,7 +558,7 @@ local function deliver(player: Player, state: State)
 	if profile then
 		profile.xp += xp
 		local before = profile.level
-		profile.level = Progress.level(profile.xp)
+		syncLevel(player, profile)
 		if profile.level > before then
 			local unlocked = {}
 			for _, d in Config.Districts do
@@ -554,10 +569,6 @@ local function deliver(player: Player, state: State)
 			task.delay(2.5, function() -- after the delivery popup
 				remote:FireClient(player, "LevelUp", { level = profile.level, districts = unlocked })
 			end)
-			local stat = player:FindFirstChild("leaderstats") and (player :: any).leaderstats:FindFirstChild("Level")
-			if stat then
-				stat.Value = profile.level
-			end
 		end
 		profile.deliveries += 1
 		local entry = profile.collection[key] or { n = 0, best = 0 }
@@ -597,6 +608,7 @@ local function deliver(player: Player, state: State)
 		end
 	end
 	remote:FireClient(player, "Delivered", {
+		itemId = job.itemId,
 		name = item.name,
 		rarity = item.rarity,
 		condition = math.floor(state.condition + 0.5),
@@ -688,7 +700,7 @@ local function onPlayerAdded(player: Player)
 	task.spawn(function()
 		local profile = Data.load(player)
 		coins.Value = profile.coins
-		levelStat.Value = profile.level
+		syncLevel(player, profile)
 		Store.refreshPasses(player)
 		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
 		if streak and reward then

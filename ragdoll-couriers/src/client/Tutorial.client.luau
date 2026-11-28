@@ -15,7 +15,7 @@ local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local TIPS = {
 	ride = if touch then "Hold GO to ride, steer with the stick" else "Hold W to ride, steer with A and D",
 	pick = "Pick a job! Fragile ones pay more",
-	follow = "Follow the green beam to the drop-off",
+	follow = "Head for the green light: that's the drop-off",
 	jolt = "Ouch! Bumps damage the parcel. Slow down for them",
 	crash = "Crashed! You're back on in a second. Ride next to a dropped parcel to grab it",
 	arrive = "Ride into the green circle to deliver",
@@ -27,8 +27,8 @@ gui.Name = "Tutorial"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local banner = Instance.new("TextLabel")
-banner.Size = UDim2.new(0.6, 0, 0, 56)
-banner.Position = UDim2.new(0.2, 0, 0, 170)
+banner.Size = UDim2.new(0.5, 0, 0, 56)
+banner.Position = UDim2.new(0.13, 0, 1, -240) -- bottom: clear of the job board, the HUD and the thumb buttons
 banner.BackgroundColor3 = Color3.fromRGB(27, 28, 33)
 banner.BackgroundTransparency = 0.15
 banner.Font = Enum.Font.FredokaOne
@@ -52,8 +52,8 @@ local function tip(key: string)
 	seen[key] = true
 	banner.Text = TIPS[key]
 	banner.Visible = true
-	banner.Size = UDim2.new(0.5, 0, 0, 40)
-	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.6, 0, 0, 56) }):Play()
+	banner.Size = UDim2.new(0.42, 0, 0, 40)
+	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.5, 0, 0, 56) }):Play()
 	if key == "done" then
 		task.delay(6, function()
 			banner.Visible = false
