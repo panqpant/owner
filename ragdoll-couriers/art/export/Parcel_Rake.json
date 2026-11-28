@@ -1,0 +1,19 @@
+{
+ "triangles": 244,
+ "parts": {
+  "Parcel": {
+   "triangles": 244,
+   "centre": [
+    0.0,
+    0.062,
+    -0.005
+   ]
+  }
+ },
+ "size_studs": [
+  0.9,
+  2.28,
+  0.09
+ ],
+ "tier": "everyday"
+}
