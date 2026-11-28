@@ -1454,6 +1454,447 @@ def ukulele():
     return _one(m, "special")
 
 
+# ---------------------------------------------------------------------------- batch 5: everyday (A)
+
+
+def mug():
+    m = Mesh("Parcel")
+    m.cyl(0.45, 0.95, (0, 0, 0), "red", segments=24, bevel=0.05)
+    m.cyl(0.38, 0.03, (0, 0, 0.485), "darkbrown", segments=24, bevel=0)  # coffee (just above the rim: coplanar faces render black)
+    handle = [(0.45 + math.sin(a) * 0.28, 0, math.cos(a) * 0.28) for a in (k / 12 * math.pi for k in range(13))]
+    m.sweep(handle, 0.06, "red", segments=6)
+    m.cyl(0.47, 0.18, (0, 0, -0.05), "white", segments=24, bevel=0)  # stripe
+    return _one(m, "everyday")
+
+
+def books():
+    m = Mesh("Parcel")
+    for k, (c, w, rot) in enumerate((("blue", 1.5, 0), ("red", 1.4, 6), ("green", 1.55, -4), ("yellow", 1.35, 9))):
+        m.box((w, 1.05, 0.25), (0, 0, -0.4 + k * 0.27), c, rot=(0, 0, rot), bevel=0.04)
+        m.box((w - 0.06, 1.0, 0.2), (0.04, 0, -0.4 + k * 0.27), "cream", rot=(0, 0, rot), bevel=0.01)  # pages
+    return _one(m, "everyday")
+
+
+def plant_pot():
+    m = Mesh("Parcel")
+    m.cyl(0.5, 0.65, (0, 0, -0.5), "orange", segments=20, r2=0.38, rot=(180, 0, 0), bevel=0.05)
+    m.cyl(0.52, 0.12, (0, 0, -0.16), "orange", segments=20, bevel=0.03)
+    m.cyl(0.46, 0.04, (0, 0, -0.1), "darkbrown", segments=20, bevel=0)
+    for k in range(6):
+        a = k / 6 * math.tau
+        m.sphere(0.2, (math.cos(a) * 0.2, math.sin(a) * 0.2, 0.25 + (k % 2) * 0.15), "green", scale=(0.5, 1.2, 1.6), rot=(0, 0, math.degrees(a)), segments=10, rings=6)
+    return _one(m, "everyday")
+
+
+def desk_lamp():
+    m = Mesh("Parcel")
+    m.cyl(0.45, 0.1, (0, 0, -0.8), "charcoal", segments=20, bevel=0.03)
+    m.tube((0, 0, -0.75), (0.2, 0, 0.1), 0.04, "charcoal", segments=6)
+    m.tube((0.2, 0, 0.1), (-0.25, 0, 0.6), 0.04, "charcoal", segments=6)
+    m.sphere(0.06, (0.2, 0, 0.1), "chrome", segments=8, rings=5)
+    m.cyl(0.32, 0.4, (-0.4, 0, 0.45), "yellow", rot=(0, -60, 0), segments=18, r2=0.12, bevel=0.03)
+    m.sphere(0.1, (-0.55, 0, 0.35), "headlight", segments=10, rings=6)
+    return _one(m, "everyday")
+
+
+def shoe_box():
+    m = Mesh("Parcel")
+    m.box((1.6, 0.95, 0.55), (0, 0, -0.08), "orange", bevel=0.03)
+    m.box((1.66, 1.0, 0.2), (0, 0, 0.25), "orange", bevel=0.03)  # lid
+    m.box((0.5, 0.02, 0.15), (0, 0.51, 0.25), "white", bevel=0)  # logo swoosh-ish
+    return _one(m, "everyday")
+
+
+def football():
+    m = Mesh("Parcel")
+    m.sphere(0.55, (0, 0, 0), "white", segments=14, rings=10)  # faceted, like panels
+    for k in range(6):
+        a = k / 6 * math.tau
+        m.sphere(0.14, (math.cos(a) * 0.43, math.sin(a) * 0.43, 0.27 - (k % 2) * 0.5), "black", scale=(1, 1, 0.4), segments=5, rings=3)
+    m.sphere(0.14, (0, 0, 0.53), "black", scale=(1, 1, 0.3), segments=5, rings=3)
+    return _one(m, "everyday")
+
+
+def basketball():
+    m = Mesh("Parcel")
+    m.sphere(0.6, (0, 0, 0), "orange", segments=22, rings=14)
+    for rot in ((0, 0, 0), (90, 0, 0), (0, 90, 0)):
+        ring = [(math.cos(a) * 0.605, math.sin(a) * 0.605, 0) for a in (k / 28 * math.tau for k in range(29))]
+        if rot[0]:
+            ring = [(x, 0, y) for x, y, _ in ring]
+        if rot[1]:
+            ring = [(0, x, y) for x, y, _ in ring]
+        m.sweep(ring, 0.018, "black", segments=4)
+    return _one(m, "everyday")
+
+
+def toaster():
+    m = Mesh("Parcel")
+    m.box((1.2, 0.75, 0.8), (0, 0, -0.1), "chrome", bevel=0.18)
+    for sx in (-1, 1):
+        m.box((0.4, 0.12, 0.05), (sx * 0.25, 0, 0.31), "black", bevel=0.01)
+        m.box((0.36, 0.08, 0.3), (sx * 0.25, 0, 0.4), "tan", bevel=0.04)  # toast popping up
+    m.box((0.12, 0.08, 0.06), (0.62, 0.1, 0.0), "black", bevel=0.02)  # lever
+    m.cyl(0.06, 0.04, (0.4, 0.39, -0.25), "red", rot=(90, 0, 0), segments=10, bevel=0)
+    return _one(m, "everyday")
+
+
+def kettle():
+    m = Mesh("Parcel")
+    m.lathe([(0, -0.5), (0.5, -0.5), (0.55, -0.2), (0.48, 0.25), (0.3, 0.45), (0, 0.45)], (0, 0, 0), "white", segments=24)
+    m.sweep([(0.4, 0, -0.1), (0.7, 0, 0.05), (0.85, 0, 0.3)], 0.07, "white", segments=6)  # spout
+    m.sweep([(-0.3, 0, 0.4), (-0.15, 0, 0.75), (0.2, 0, 0.75), (0.32, 0, 0.42)], 0.06, "charcoal", segments=6)
+    m.cyl(0.55, 0.08, (0, 0, -0.52), "charcoal", segments=24, bevel=0.02)
+    m.sphere(0.05, (0.1, 0.5, -0.35), "neonblue", segments=6, rings=4)
+    return _one(m, "everyday")
+
+
+def teapot():
+    m = Mesh("Parcel")
+    m.sphere(0.55, (0, 0, -0.1), "white", scale=(1, 1, 0.8))
+    m.cyl(0.25, 0.1, (0, 0, 0.32), "white", segments=16, bevel=0.03)
+    m.sphere(0.07, (0, 0, 0.42), "blue", segments=8, rings=5)
+    m.sweep([(0.45, 0, -0.15), (0.7, 0, 0.0), (0.85, 0, 0.2)], 0.07, "white", segments=6)
+    m.sweep([(-0.45, 0, 0.1), (-0.75, 0, 0.0), (-0.72, 0, -0.3), (-0.45, 0, -0.3)], 0.05, "white", segments=6)
+    for k in range(5):
+        a = k / 5 * math.tau
+        m.sphere(0.08, (math.cos(a) * 0.5, math.sin(a) * 0.5, -0.05), "blue", scale=(1, 1, 0.5), segments=6, rings=4)  # flower pattern
+    return _one(m, "everyday")
+
+
+def clock():
+    m = Mesh("Parcel")
+    m.cyl(0.7, 0.18, (0, 0, 0), "red", rot=(90, 0, 0), segments=28, bevel=0.06)
+    m.cyl(0.6, 0.05, (0, 0.1, 0), "cream", rot=(90, 0, 0), segments=28, bevel=0)
+    for k in range(12):
+        a = k / 12 * math.tau
+        m.box((0.04, 0.03, 0.1 if k % 3 else 0.16), (math.cos(a) * 0.5, 0.13, math.sin(a) * 0.5), "black", rot=(0, -math.degrees(a) + 90, 0), bevel=0)
+    m.box((0.05, 0.03, 0.38), (0.08, 0.15, 0.15), "black", rot=(0, -30, 0), bevel=0)
+    m.box((0.04, 0.03, 0.28), (-0.1, 0.15, -0.05), "black", rot=(0, 120, 0), bevel=0)
+    return _one(m, "everyday")
+
+
+def radio():
+    m = Mesh("Parcel")
+    m.box((1.6, 0.6, 0.95), (0, 0, 0), "teal", bevel=0.12)
+    m.cyl(0.3, 0.05, (-0.45, 0.31, -0.05), "charcoal", rot=(90, 0, 0), segments=20, bevel=0)  # speaker
+    m.box((0.6, 0.05, 0.22), (0.35, 0.31, 0.15), "cream", bevel=0.02)  # dial
+    m.box((0.03, 0.06, 0.18), (0.4, 0.34, 0.15), "red", bevel=0)
+    for k in range(2):
+        m.cyl(0.08, 0.08, (0.2 + k * 0.3, 0.33, -0.2), "chrome", rot=(90, 0, 0), segments=12, bevel=0.02)
+    m.tube((0.6, -0.15, 0.45), (0.9, -0.15, 1.1), 0.02, "chrome", segments=4)  # aerial
+    m.box((0.9, 0.12, 0.08), (0, 0, 0.55), "charcoal", bevel=0.03)  # handle
+    return _one(m, "everyday")
+
+
+def phone():
+    m = Mesh("Parcel")
+    m.box((0.75, 0.1, 1.5), (0, 0, 0), "black", bevel=0.1)
+    m.box((0.66, 0.02, 1.35), (0, 0.05, 0), "screen", bevel=0.02)
+    for k in range(6):
+        m.box((0.12, 0.01, 0.12), (-0.2 + (k % 3) * 0.2, 0.065, 0.35 - (k // 3) * 0.22), ("red", "lime", "blue", "yellow", "pink", "orange")[k], bevel=0.02)  # app icons
+    m.box((0.2, 0.01, 0.04), (0, 0.065, 0.62), "black", bevel=0)
+    return _one(m, "everyday")
+
+
+def headphones():
+    m = Mesh("Parcel")
+    band = [(math.cos(a) * 0.62, 0, math.sin(a) * 0.7) for a in (k / 16 * math.pi for k in range(17))]
+    m.sweep(band, 0.07, "charcoal", segments=8)
+    for sx in (-1, 1):
+        m.cyl(0.3, 0.25, (sx * 0.62, 0, -0.1), "charcoal", rot=(0, 90, 0), segments=20, bevel=0.06)
+        m.cyl(0.24, 0.06, (sx * 0.47, 0, -0.1), "pink", rot=(0, 90, 0), segments=20, bevel=0.02)  # cushions
+        m.cyl(0.12, 0.03, (sx * 0.76, 0, -0.1), "neonblue", rot=(0, 90, 0), segments=14, bevel=0)
+    return _one(m, "everyday")
+
+
+def backpack():
+    m = Mesh("Parcel")
+    m.box((1.1, 0.6, 1.4), (0, 0, 0), "blue", bevel=0.25)
+    m.box((0.8, 0.25, 0.6), (0, 0.38, -0.25), "blue", bevel=0.12)  # front pocket
+    m.box((0.6, 0.05, 0.04), (0, 0.5, 0.0), "yellow", bevel=0)  # zip
+    for sx in (-1, 1):
+        m.box((0.14, 0.08, 1.1), (sx * 0.32, -0.35, 0.0), "charcoal", bevel=0.03)
+    arc = [(math.cos(a) * 0.15, 0, 0.7 + math.sin(a) * 0.15) for a in (k / 8 * math.pi for k in range(9))]
+    m.sweep(arc, 0.04, "charcoal", segments=5)
+    return _one(m, "everyday")
+
+
+def suitcase():
+    m = Mesh("Parcel")
+    m.box((1.4, 0.7, 1.8), (0, 0, 0), "purple", bevel=0.12)
+    for k in range(4):
+        m.box((0.05, 0.72, 1.7), (-0.45 + k * 0.3, 0, 0), "purple", bevel=0.01)  # ridges
+    m.tube((-0.25, 0, 0.9), (-0.25, 0, 1.3), 0.03, "chrome", segments=6)
+    m.tube((0.25, 0, 0.9), (0.25, 0, 1.3), 0.03, "chrome", segments=6)
+    m.box((0.6, 0.1, 0.08), (0, 0, 1.32), "black", bevel=0.03)
+    for sx in (-1, 1):
+        m.cyl(0.08, 0.08, (sx * 0.55, 0.25, -0.95), "black", rot=(0, 90, 0), segments=10, bevel=0.02)
+    m.box((0.4, 0.04, 0.3), (0.3, 0.36, 0.4), "yellow", bevel=0.02)  # sticker
+    return _one(m, "everyday")
+
+
+def umbrella():
+    m = Mesh("Parcel")
+    m.lathe([(0, 0.4), (0.4, 0.3), (0.8, 0.05), (0.95, -0.15), (0.9, -0.15), (0, 0.32)], (0, 0, 0.4), "red", segments=8)  # canopy, panels
+    m.tube((0, 0, -1.0), (0, 0, 0.95), 0.03, "black", segments=6)
+    m.sweep([(0, 0, -1.0), (0, 0, -1.15), (0.12, 0, -1.25), (0.22, 0, -1.15)], 0.04, "brown", segments=6)  # hook
+    return _one(m, "everyday")
+
+
+def bucket():
+    m = Mesh("Parcel")
+    m.lathe([(0, -0.5), (0.42, -0.5), (0.55, 0.45), (0.5, 0.45), (0.38, -0.45), (0, -0.45)], (0, 0, 0), "blue", segments=24)
+    m.cyl(0.5, 0.05, (0, 0, 0.3), "water", segments=24, bevel=0)
+    arc = [(math.cos(a) * 0.55, 0, 0.45 + math.sin(a) * 0.4) for a in (k / 12 * math.pi for k in range(13))]
+    m.sweep(arc, 0.025, "steel", segments=5)
+    return _one(m, "everyday")
+
+
+def watering_can():
+    m = Mesh("Parcel")
+    m.cyl(0.45, 0.8, (0, 0, -0.2), "green", segments=20, bevel=0.06)
+    m.sweep([(0.35, 0, -0.4), (0.7, 0, -0.05), (0.95, 0, 0.3)], 0.06, "green", segments=6)  # spout
+    m.cyl(0.12, 0.1, (1.0, 0, 0.35), "green", rot=(0, 50, 0), segments=12, r2=0.06, bevel=0)  # rose
+    arc = [(-0.1 + math.cos(a) * 0.35, 0, 0.2 + math.sin(a) * 0.3) for a in (k / 12 * math.pi for k in range(13))]
+    m.sweep(arc, 0.05, "green", segments=6)
+    return _one(m, "everyday")
+
+
+def toolbox():
+    m = Mesh("Parcel")
+    m.box((1.6, 0.8, 0.7), (0, 0, -0.2), "red", bevel=0.06)
+    m.box((1.62, 0.82, 0.08), (0, 0, 0.12), "charcoal", bevel=0.02)
+    m.box((0.6, 0.12, 0.1), (0, 0, 0.45), "charcoal", bevel=0.03)
+    for sx in (-1, 1):
+        m.box((0.08, 0.12, 0.3), (sx * 0.3, 0, 0.3), "charcoal", bevel=0.02)
+    m.box((0.18, 0.05, 0.12), (0, 0.42, 0.0), "chrome", bevel=0.02)  # latch
+    m.tube((0.3, 0.1, 0.2), (0.7, 0.3, 0.45), 0.04, "wood", segments=6)  # hammer sticking out
+    m.box((0.3, 0.12, 0.1), (0.72, 0.31, 0.47), "steel", rot=(0, 0, 25), bevel=0.02)
+    return _one(m, "everyday")
+
+
+def paint_tin():
+    m = Mesh("Parcel")
+    m.cyl(0.5, 0.8, (0, 0, 0), "chrome", segments=24, bevel=0.04)
+    m.cyl(0.51, 0.5, (0, 0, -0.05), "white", segments=24, bevel=0)  # label
+    m.sphere(0.2, (0, 0.45, 0.0), "blue", scale=(1, 0.3, 1), segments=10, rings=6)  # paint splat on the label
+    m.sphere(0.12, (0, 0, 0.42), "blue", scale=(2.5, 2.5, 0.4), segments=12, rings=6)  # drip on the lid
+    arc = [(math.cos(a) * 0.5, 0, 0.4 + math.sin(a) * 0.35) for a in (k / 12 * math.pi for k in range(13))]
+    m.sweep(arc, 0.02, "steel", segments=4)
+    return _one(m, "everyday")
+
+
+def lunchbox():
+    m = Mesh("Parcel")
+    m.box((1.2, 0.55, 0.85), (0, 0, -0.1), "yellow", bevel=0.1)
+    m.box((1.22, 0.57, 0.2), (0, 0, 0.38), "yellow", bevel=0.08)
+    m.box((0.6, 0.02, 0.35), (0, 0.29, -0.1), "skyblue", bevel=0.02)  # picture
+    m.sphere(0.1, (0.1, 0.3, -0.05), "orange", scale=(1, 0.2, 1), segments=8, rings=5)
+    m.box((0.5, 0.1, 0.06), (0, 0, 0.56), "red", bevel=0.03)
+    return _one(m, "everyday")
+
+
+def flask():
+    m = Mesh("Parcel")
+    m.cyl(0.3, 1.3, (0, 0, 0), "chrome", segments=20, bevel=0.06)
+    m.cyl(0.31, 0.6, (0, 0, -0.1), "teal", segments=20, bevel=0)
+    m.cyl(0.26, 0.3, (0, 0, 0.78), "black", segments=20, bevel=0.05)  # cup lid
+    return _one(m, "everyday")
+
+
+def bread():
+    m = Mesh("Parcel")
+    m.box((1.3, 0.8, 0.55), (0, 0, -0.15), "tan", bevel=0.25)
+    m.sphere(0.45, (0, 0, 0.1), "brown", scale=(1.45, 0.92, 0.55))  # crust top
+    for k in range(3):
+        m.box((0.05, 0.6, 0.05), (-0.35 + k * 0.35, 0, 0.33), "tan", rot=(0, 0, 20), bevel=0.02)  # scoring
+    return _one(m, "everyday")
+
+
+def baguette():
+    m = Mesh("Parcel")
+    m.sphere(0.2, (0, 0, 0), "tan", scale=(1, 6.5, 1))
+    for k in range(5):
+        m.box((0.05, 0.3, 0.04), (0, -0.9 + k * 0.45, 0.18), "brown", rot=(0, 0, 40), bevel=0.01)
+    m.box((0.48, 0.5, 0.9), (0.05, -0.6, -0.15), "cream", rot=(0, 0, 10), bevel=0.02)  # paper bag
+    return _one(m, "everyday")
+
+
+def donuts():
+    m = Mesh("Parcel")
+    m.box((1.4, 1.4, 0.3), (0, 0, -0.2), "pink", bevel=0.04)
+    m.box((1.42, 0.06, 0.6), (0, -0.72, 0.1), "pink", rot=(-30, 0, 0), bevel=0.02)  # open lid
+    for k in range(4):
+        x, y = -0.32 + (k % 2) * 0.64, -0.3 + (k // 2) * 0.62
+        ring = [(x + math.cos(a) * 0.2, y + math.sin(a) * 0.2, -0.02) for a in (j / 14 * math.tau for j in range(15))]
+        m.sweep(ring, 0.1, "tan", segments=8)
+        m.sweep([(px, py, 0.02) for px, py, _ in ring], 0.08, ("pink", "darkbrown", "white", "yellow")[k], segments=8)  # icing
+    return _one(m, "everyday")
+
+
+def burger():
+    m = Mesh("Parcel")
+    m.sphere(0.6, (0, 0, 0.25), "tan", scale=(1, 1, 0.55))  # top bun
+    m.cyl(0.62, 0.12, (0, 0, -0.05), "green", segments=24, bevel=0.04)  # lettuce
+    m.cyl(0.6, 0.18, (0, 0, -0.18), "darkbrown", segments=24, bevel=0.06)  # patty
+    m.box((0.95, 0.95, 0.05), (0, 0, -0.08), "yellow", rot=(0, 0, 45), bevel=0)  # cheese
+    m.cyl(0.58, 0.18, (0, 0, -0.38), "tan", segments=24, bevel=0.07)  # bottom bun
+    for k in range(6):
+        a = k * 1.05
+        m.sphere(0.03, (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.55), "cream", scale=(1, 0.6, 0.4), segments=6, rings=4)  # sesame
+    return _one(m, "everyday")
+
+
+def sushi():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.0, 0.12), (0, 0, -0.3), "black", bevel=0.04)
+    for k in range(4):
+        x = -0.6 + k * 0.4
+        m.cyl(0.16, 0.25, (x, -0.2, -0.1), "black", segments=14, bevel=0.02)  # maki
+        m.cyl(0.13, 0.26, (x, -0.2, -0.1), "white", segments=14, bevel=0)
+        m.cyl(0.05, 0.27, (x, -0.2, -0.1), "orange", segments=8, bevel=0)
+        m.box((0.32, 0.18, 0.12), (x, 0.22, -0.16), "white", bevel=0.05)  # nigiri
+        m.box((0.36, 0.2, 0.06), (x, 0.22, -0.07), "coral" if k % 2 else "orange", bevel=0.03)
+    return _one(m, "everyday")
+
+
+def taco():
+    m = Mesh("Parcel")
+    shell = [(math.cos(a) * 0.55, 0, 0.05 + math.sin(a) * 0.55) for a in (math.pi + k / 14 * math.pi for k in range(15))]
+    for k in range(15):  # close-packed strands make one solid folded shell
+        y = -0.35 + k * 0.05
+        m.sweep([(x, y, z) for x, _, z in shell], 0.045, "yellow", segments=5)
+    m.sphere(0.4, (0, 0, -0.05), "darkbrown", scale=(1.1, 1.0, 0.45))  # filling
+    m.sphere(0.35, (0, 0, 0.12), "green", scale=(1.2, 0.95, 0.3))  # lettuce
+    for k in range(4):
+        m.sphere(0.07, (-0.2 + k * 0.13, 0.05 * (k % 2), 0.22), "red", segments=6, rings=4)
+    return _one(m, "everyday")
+
+
+def hot_dog():
+    m = Mesh("Parcel")
+    m.sphere(0.25, (0, 0, -0.05), "tan", scale=(1, 3.6, 0.7))
+    m.sphere(0.15, (0, 0, 0.1), "red", scale=(1, 6.6, 0.9))  # sausage
+    zig = [(math.sin(k * 1.4) * 0.08, -0.8 + k * 0.1, 0.24) for k in range(17)]
+    m.sweep(zig, 0.03, "yellow", segments=4)  # mustard
+    return _one(m, "everyday")
+
+
+def fruit_basket():
+    m = Mesh("Parcel")
+    m.lathe([(0, -0.45), (0.55, -0.45), (0.8, 0.05), (0.75, 0.05), (0.5, -0.38), (0, -0.38)], (0, 0, 0), "wood", segments=20)
+    for k, (x, y, z, c, r) in enumerate(((0, 0, 0.2, "red", 0.25), (0.35, 0.15, 0.12, "orange", 0.22), (-0.35, 0.1, 0.12, "lime", 0.22), (0.1, -0.35, 0.12, "purple", 0.18), (-0.15, 0.35, 0.15, "yellow", 0.2))):
+        m.sphere(r, (x, y, z), c, segments=12, rings=8)
+    m.sphere(0.12, (0.2, 0.1, 0.4), "yellow", scale=(3, 1, 1), rot=(0, -20, 30), segments=10, rings=6)  # banana
+    arc = [(math.cos(a) * 0.75, 0, 0.05 + math.sin(a) * 0.7) for a in (k / 12 * math.pi for k in range(13))]
+    m.sweep(arc, 0.04, "wood", segments=5)
+    return _one(m, "everyday")
+
+
+def milk_crate():
+    m = Mesh("Parcel")
+    m.box((1.34, 0.94, 0.1), (0, 0, -0.55), "blue", bevel=0.02)  # floor inside the walls: no flush faces
+    for sx in (-1, 1):
+        m.box((0.08, 1.0, 0.6), (sx * 0.66, 0, -0.25), "blue", bevel=0.02)
+        m.box((1.24, 0.08, 0.6), (0, sx * 0.46, -0.25), "blue", bevel=0.02)  # fits between the end walls: no shared faces
+    for k in range(6):
+        x, y = -0.42 + (k % 3) * 0.42, -0.22 + (k // 3) * 0.44
+        m.cyl(0.17, 0.75, (x, y, -0.1), "white", segments=14, bevel=0.03)
+        m.cyl(0.08, 0.2, (x, y, 0.35), "white", segments=10, bevel=0.02)
+        m.cyl(0.09, 0.08, (x, y, 0.47), "red" if k % 2 else "blue", segments=10, bevel=0.02)
+    return _one(m, "everyday")
+
+
+def eggs():
+    m = Mesh("Parcel")
+    m.box((1.4, 0.75, 0.25), (0, 0, -0.2), "cream", bevel=0.06)
+    m.box((1.42, 0.06, 0.45), (0, -0.4, 0.1), "cream", rot=(-40, 0, 0), bevel=0.02)  # open lid
+    for k in range(6):
+        x, y = -0.42 + (k % 3) * 0.42, -0.16 + (k // 3) * 0.32
+        m.lathe([(0, -0.15), (0.12, -0.12), (0.14, 0.0), (0.1, 0.13), (0, 0.18)], (x, y, 0.05), "tan" if k % 2 else "white", segments=14)
+    return _one(m, "everyday")
+
+
+def flowers():
+    m = Mesh("Parcel")
+    m.cyl(0.25, 0.9, (0, 0, -0.55), "pink", segments=16, r2=0.45, bevel=0.02)  # paper wrap
+    for k in range(7):
+        a = k / 7 * math.tau
+        x, y = math.cos(a) * 0.25 * (k > 0), math.sin(a) * 0.25 * (k > 0)
+        m.tube((0, 0, -0.5), (x, y, 0.4), 0.02, "green", segments=4)
+        m.sphere(0.16, (x, y, 0.45), ("red", "yellow", "purple", "white", "orange", "pink", "red")[k], scale=(1, 1, 0.6), segments=10, rings=6)
+        m.sphere(0.06, (x, y, 0.5), "yellow", segments=6, rings=4)
+    m.box((0.4, 0.05, 0.12), (0, 0.33, -0.55), "white", bevel=0.01)  # ribbon
+    return _one(m, "everyday")
+
+
+def candle():
+    m = Mesh("Parcel")
+    m.cyl(0.35, 1.0, (0, 0, -0.2), "cream", segments=20, bevel=0.04)
+    for k in range(3):
+        a = k * 2.1
+        m.sphere(0.06, (math.cos(a) * 0.34, math.sin(a) * 0.34, 0.15), "cream", scale=(1, 1, 2.2), segments=6, rings=4)  # drips
+    m.tube((0, 0, 0.3), (0, 0, 0.42), 0.015, "black", segments=4)
+    m.sphere(0.08, (0, 0, 0.52), "neonorange", scale=(1, 1, 1.8), segments=8, rings=5)
+    m.cyl(0.5, 0.06, (0, 0, -0.72), "chrome", segments=20, bevel=0.02)
+    return _one(m, "everyday")
+
+
+def fan():
+    m = Mesh("Parcel")
+    m.cyl(0.45, 0.12, (0, 0, -0.9), "white", segments=20, bevel=0.04)
+    m.tube((0, 0, -0.85), (0, 0, 0.0), 0.05, "white", segments=6)
+    m.cyl(0.15, 0.3, (0, -0.1, 0.15), "white", rot=(90, 0, 0), segments=14, bevel=0.04)
+    for k in range(3):
+        a = k / 3 * math.tau
+        m.sphere(0.25, (math.cos(a) * 0.3, 0.1, 0.15 + math.sin(a) * 0.3), "skyblue", scale=(1, 0.15, 0.55), rot=(0, -math.degrees(a), 0), segments=10, rings=6)
+    ring = [(math.cos(a) * 0.65, 0.15, 0.15 + math.sin(a) * 0.65) for a in (k / 28 * math.tau for k in range(29))]
+    m.sweep(ring, 0.02, "chrome", segments=4)
+    for k in range(8):
+        a = k / 8 * math.tau
+        m.tube((0, 0.15, 0.15), (math.cos(a) * 0.65, 0.15, 0.15 + math.sin(a) * 0.65), 0.008, "chrome", segments=3)  # guard
+    return _one(m, "everyday")
+
+
+def rubber_duck():
+    m = Mesh("Parcel")
+    m.sphere(0.5, (0, 0, -0.2), "yellow", scale=(1.25, 1, 0.85))
+    m.sphere(0.32, (0.3, 0, 0.35), "yellow")
+    m.sphere(0.14, (0.62, 0, 0.3), "orange", scale=(1.3, 1, 0.5), segments=10, rings=6)
+    for sy in (-1, 1):
+        m.sphere(0.05, (0.48, sy * 0.15, 0.45), "black", segments=6, rings=4)
+    m.sphere(0.2, (-0.6, 0, 0.05), "yellow", scale=(0.8, 0.8, 1.2), rot=(0, 30, 0))  # tail
+    return _one(m, "everyday")
+
+
+def plunger():
+    m = Mesh("Parcel")
+    m.lathe([(0, -0.2), (0.5, -0.4), (0.55, -0.45), (0.45, -0.45), (0.12, -0.05), (0, -0.05)], (0, 0, -0.5), "red", segments=20)
+    m.cyl(0.05, 1.4, (0, 0, 0.25), "wood", segments=8, bevel=0.01)
+    return _one(m, "everyday")
+
+
+def traffic_cone():
+    m = Mesh("Parcel")
+    m.box((1.0, 1.0, 0.1), (0, 0, -0.85), "orange", bevel=0.04)
+    m.cyl(0.42, 1.6, (0, 0, 0.0), "orange", segments=20, r2=0.06, bevel=0)
+    for z, r in ((-0.15, 0.27), (0.3, 0.15)):
+        m.cyl(r + 0.01, 0.18, (0, 0, z), "white", segments=20, r2=r - 0.03, bevel=0)
+    return _one(m, "everyday")
+
+
+def extinguisher():
+    m = Mesh("Parcel")
+    m.cyl(0.3, 1.4, (0, 0, -0.15), "red", segments=20, bevel=0.1)
+    m.sphere(0.3, (0, 0, 0.55), "red", scale=(1, 1, 0.5))
+    m.box((0.3, 0.2, 0.2), (0, 0, 0.75), "black", bevel=0.04)
+    m.box((0.4, 0.08, 0.06), (0.1, 0, 0.9), "chrome", rot=(0, -10, 0), bevel=0.02)  # handle
+    m.sweep([(0.15, 0, 0.75), (0.4, 0, 0.6), (0.45, 0, 0.1), (0.4, 0, -0.3)], 0.04, "black", segments=6)  # hose
+    m.box((0.35, 0.05, 0.45), (0, 0.3, -0.2), "white", bevel=0.02)  # label
+    return _one(m, "everyday")
+
+
 ASSETS = {
     "Parcel_DragonEgg": dragon_egg,
     "Parcel_UFO": ufo,
@@ -1558,4 +1999,44 @@ ASSETS = {
     "Parcel_Easel": easel,
     "Parcel_RoboVac": robovac,
     "Parcel_Ukulele": ukulele,
+    "Parcel_Mug": mug,
+    "Parcel_Books": books,
+    "Parcel_PlantPot": plant_pot,
+    "Parcel_DeskLamp": desk_lamp,
+    "Parcel_ShoeBox": shoe_box,
+    "Parcel_Football": football,
+    "Parcel_Basketball": basketball,
+    "Parcel_Toaster": toaster,
+    "Parcel_Kettle": kettle,
+    "Parcel_Teapot": teapot,
+    "Parcel_Clock": clock,
+    "Parcel_Radio": radio,
+    "Parcel_Phone": phone,
+    "Parcel_Headphones": headphones,
+    "Parcel_Backpack": backpack,
+    "Parcel_Suitcase": suitcase,
+    "Parcel_Umbrella": umbrella,
+    "Parcel_Bucket": bucket,
+    "Parcel_WateringCan": watering_can,
+    "Parcel_Toolbox": toolbox,
+    "Parcel_PaintTin": paint_tin,
+    "Parcel_Lunchbox": lunchbox,
+    "Parcel_Flask": flask,
+    "Parcel_Bread": bread,
+    "Parcel_Baguette": baguette,
+    "Parcel_Donuts": donuts,
+    "Parcel_Burger": burger,
+    "Parcel_Sushi": sushi,
+    "Parcel_Taco": taco,
+    "Parcel_HotDog": hot_dog,
+    "Parcel_FruitBasket": fruit_basket,
+    "Parcel_MilkCrate": milk_crate,
+    "Parcel_Eggs": eggs,
+    "Parcel_Flowers": flowers,
+    "Parcel_Candle": candle,
+    "Parcel_Fan": fan,
+    "Parcel_RubberDuck": rubber_duck,
+    "Parcel_Plunger": plunger,
+    "Parcel_TrafficCone": traffic_cone,
+    "Parcel_Extinguisher": extinguisher,
 }
