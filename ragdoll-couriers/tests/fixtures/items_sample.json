@@ -1,0 +1,61 @@
+{
+ "count": 1260,
+ "items": [
+  {
+   "id": 1,
+   "base": "Pillow",
+   "finish": "Plain",
+   "colour": "Classic",
+   "name": "Pillow"
+  },
+  {
+   "id": 2,
+   "base": "Pillow",
+   "finish": "Plain",
+   "colour": "Red",
+   "name": "Red Pillow"
+  },
+  {
+   "id": 7,
+   "base": "Pillow",
+   "finish": "Plain",
+   "colour": "Pink",
+   "name": "Pink Pillow"
+  },
+  {
+   "id": 8,
+   "base": "Pillow",
+   "finish": "Glossy",
+   "colour": "Classic",
+   "name": "Glossy Pillow"
+  },
+  {
+   "id": 70,
+   "base": "Pillow",
+   "finish": "Rainbow",
+   "colour": "Pink",
+   "name": "Rainbow Pink Pillow"
+  },
+  {
+   "id": 71,
+   "base": "Post",
+   "finish": "Plain",
+   "colour": "Classic",
+   "name": "Post"
+  },
+  {
+   "id": 501,
+   "base": "TV",
+   "finish": "Glossy",
+   "colour": "Green",
+   "name": "Glossy Green TV"
+  },
+  {
+   "id": 1260,
+   "base": "AlienEgg",
+   "finish": "Rainbow",
+   "colour": "Pink",
+   "name": "Rainbow Pink Alien Egg"
+  }
+ ]
+}

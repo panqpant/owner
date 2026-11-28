@@ -173,3 +173,24 @@ With the city built, the server runs in city mode (it falls back to the test roa
 - **Thieves:** a crash that throws your parcel has a 35% chance of a thief grabbing it. They run along the pavements with it over their head, crossing at junctions. Catch them within 30 seconds to get the parcel back plus 15 coins, otherwise the job fails.
 
 All the numbers are in `src/shared/Config.luau` under "Pedestrians". Customers and thieves move by a shared formula (`src/shared/WalkMath.luau`): a path, a speed and a server-clock start time. Every client draws them in the same place, and the server checks hand-overs and catches against the same maths. Test: `lune run tests/walkmath.spec.luau`.
+
+## Deliverables: bases × finishes × colourways
+`items/spec.py` defines the base items (pay, fragility, level, tags), 10 finishes and 7 colourways, and writes `src/shared/ItemSpec.luau`. The game expands that into every item in the same order (`src/shared/Items.luau`), so an item's ID means the same thing everywhere. `tests/items.spec.luau` checks the two agree.
+
+| Rarity | Finishes | Pay |
+|---|---|---|
+| Common | Plain | ×1 |
+| Uncommon | Glossy | ×1.5 |
+| Rare | Neon, Frosted | ×2.5 |
+| Epic | Candy, Camo, Chrome | ×5 |
+| Legendary | Golden, Galaxy | ×12 |
+| Mythic | Rainbow | ×30 |
+
+**Colourways:** Classic, Red, Yellow, Green, Blue, Purple, Pink. They re-hue only the coloured areas.
+
+**Vehicle rules:**
+- **Bulky** and **Cold** items need the Van.
+- **Heavy** and **Live** items need the Cargo Bike or Van.
+- **Precious** (Legendary and Mythic) items need the Van or Rocket Scooter.
+
+**Icons:** `python items/render_icons.py` renders every item at 128 px and packs them into `export/items/sheet_NN.png` (256 per sheet). `--base Teddy` renders one base's 70 variants to check the finishes. It takes about 25 s per base.
