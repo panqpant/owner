@@ -81,9 +81,33 @@ Config.Parcels = {
 	Fridge = { name = "Fridge", pay = 900, fragility = 0.9, tolerance = 24, level = 9, colour = "f4f4f8" },
 	Piano = { name = "Piano", pay = 1400, fragility = 1.3, tolerance = 20, level = 10, colour = "1e1e23" },
 	HotTub = { name = "Hot Tub", pay = 1600, fragility = 0.7, tolerance = 24, level = 12, colour = "8b5a3c" },
-	Chicken = { name = "Chicken", pay = 500, fragility = 0.6, tolerance = 24, level = 8, rare = 0.15, colour = "f4f4f8" },
-	GoldStatue = { name = "Gold Statue", pay = 2000, fragility = 1.2, tolerance = 20, level = 12, rare = 0.1, colour = "ffd23f" },
-	AlienEgg = { name = "Alien Egg", pay = 3000, fragility = 1.8, tolerance = 16, level = 15, rare = 0.08, colour = "8be08b" },
+	Chicken = {
+		name = "Chicken",
+		pay = 500,
+		fragility = 0.6,
+		tolerance = 24,
+		level = 8,
+		rare = 0.15,
+		colour = "f4f4f8",
+	},
+	GoldStatue = {
+		name = "Gold Statue",
+		pay = 2000,
+		fragility = 1.2,
+		tolerance = 20,
+		level = 12,
+		rare = 0.1,
+		colour = "ffd23f",
+	},
+	AlienEgg = {
+		name = "Alien Egg",
+		pay = 3000,
+		fragility = 1.8,
+		tolerance = 16,
+		level = 15,
+		rare = 0.08,
+		colour = "8be08b",
+	},
 	Present = { name = "Present", pay = 150, fragility = 0.9, tolerance = 22, level = 2, month = 12, colour = "e8443a" },
 	Pumpkin = { name = "Pumpkin", pay = 140, fragility = 0.9, tolerance = 24, level = 2, month = 10, colour = "ff9a2e" },
 }
@@ -177,6 +201,20 @@ Config.Upgrades = {
 	brakes = { name = "Brakes", cost = 200, brake = 0.12 },
 	padding = { name = "Padding", cost = 350, protect = 0.08 },
 	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
+}
+
+-- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
+Config.XPBase = 10
+Config.XPPerCoin = 0.2
+Config.LevelXP = 100
+-- Districts open as you level up; jobs (and customers) only come from open ones.
+Config.Districts = {
+	{ name = "Hub", level = 1 },
+	{ name = "Suburbs", level = 1 },
+	{ name = "OldTown", label = "Old Town", level = 3 },
+	{ name = "Docks", level = 6 },
+	{ name = "Downtown", level = 9 },
+	{ name = "Mountain", level = 12 },
 }
 
 -- Pedestrians (city only)

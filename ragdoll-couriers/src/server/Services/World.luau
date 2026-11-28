@@ -236,23 +236,27 @@ local function friendly(building: string?): string
 	return (string.gsub(rest, "(%l)(%u)", "%1 %2"))
 end
 
-local function pickAddress(from: Vector3): BasePart
-	local options = {}
+-- An address in an open district, ideally a sensible distance away.
+local function pickAddress(from: Vector3, open: { [string]: boolean }): BasePart
+	local near, anywhere = {}, {}
 	for _, a in cityAddresses do
-		local d = flatDistance(a.Position, from)
-		if d >= Config.JobMinDistance and d <= Config.JobMaxDistance then
-			table.insert(options, a)
+		if open[a:GetAttribute("District") :: string] then
+			table.insert(anywhere, a)
+			local d = flatDistance(a.Position, from)
+			if d >= Config.JobMinDistance and d <= Config.JobMaxDistance then
+				table.insert(near, a)
+			end
 		end
 	end
-	local list = if #options > 0 then options else cityAddresses
+	local list = if #near > 0 then near elseif #anywhere > 0 then anywhere else cityAddresses
 	return list[math.random(#list)]
 end
 
-local function pickWalk(from: Vector3): WalkMath.Walk
+local function pickWalk(from: Vector3, open: { [string]: boolean }): WalkMath.Walk
 	local options, total = {}, 0
 	for _, w in walks do
 		local d = flatDistance(WalkMath.at(w, w.length / 2), from)
-		if d >= Config.JobMinDistance and d <= Config.JobMaxDistance then
+		if open[w.district] and d >= Config.JobMinDistance and d <= Config.JobMaxDistance then
 			table.insert(options, w)
 			total += w.weight
 		end

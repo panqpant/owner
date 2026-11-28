@@ -71,3 +71,10 @@ All 18 parcels are in `Config.Parcels`: pay, fragility, level needed, rarity and
 - **Legendaries** (Chicken, Gold Statue, Alien Egg) come up rarely. The Present is December-only and the Pumpkin October-only.
 - **Pay** scales with distance, from ×0.6 to ×2 of the parcel's pay at 500 studs. In the city, about 1 board in 3 includes a customer on foot.
 - Test: `lune run tests/offers.spec.luau`.
+
+## Progression
+Every delivery gives XP: 10, plus 1 per 5 coins paid. Level L needs 100 × L^1.4 more XP, so levels get steadily slower.
+- **Levels gate parcels** (`Config.Parcels[].level`), **vehicles** (`Config.Vehicles[].level`) and **districts** (`Config.Districts`): Suburbs from the start, Old Town at 3, Docks at 6, Downtown at 9, Mountain at 12.
+- Jobs and customers only come from open districts.
+- Level-ups show a pop-up naming any new district, and Level is on the leaderboard.
+- Test: `lune run tests/progress.spec.luau`.

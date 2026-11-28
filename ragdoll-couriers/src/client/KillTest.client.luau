@@ -571,12 +571,17 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		if (data.handoffBonus or 0) > 0 then
 			table.insert(lines, "In person +" .. data.handoffBonus)
 		end
+		table.insert(lines, "+" .. (data.xp or 0) .. " XP")
 		showPopup("+" .. data.total .. " COINS", table.concat(lines, "\n"), Color3.fromRGB(255, 220, 80), 3)
 		coinsLabel.Size = UDim2.fromOffset(320, 60)
 		TweenService:Create(coinsLabel, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(260, 46) })
 			:Play()
 	elseif kind == "Lost" then
 		showPopup(data, nil, Color3.fromRGB(255, 90, 90), 2)
+	elseif kind == "LevelUp" then
+		sound(Config.Sounds.deliver, 0.8)
+		local sub = if #data.districts > 0 then "New district: " .. table.concat(data.districts, ", ") .. "!" else nil
+		showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
 	elseif kind == "Bonus" then
 		sound(Config.Sounds.deliver, 1.4)
 		showPopup(data, nil, Color3.fromRGB(255, 220, 80), 1.2)

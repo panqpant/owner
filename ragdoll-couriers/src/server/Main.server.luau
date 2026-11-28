@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Formula = require(Shared.Formula)
 local Handling = require(Shared.Handling)
 local Offers = require(Shared.Offers)
+local Progress = require(Shared.Progress)
 local WalkMath = require(Shared.WalkMath)
 local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
@@ -210,6 +211,7 @@ local function makeOffers(player: Player, state: State)
 	local month = (os.date("!*t") :: any).month
 	local eligible = Offers.eligible(profile.level, spec.boxInner, month)
 	local fromPos = body.Position
+	local open = Progress.districts(profile.level)
 	local offers: { Offer } = {}
 	for k = 1, Config.OffersPerBoard do
 		local parcelId = if profile.deliveries == 0 and k == 1
@@ -221,12 +223,12 @@ local function makeOffers(player: Player, state: State)
 		local offer: Offer = { parcelId = parcelId, kind = "address", to = "", label = "", distance = 0, pay = 0 }
 		if cityMode then
 			if k == Config.OffersPerBoard and #walks > 0 and math.random() < Config.CustomerOfferChance then
-				local walk = pickWalk(fromPos)
+				local walk = pickWalk(fromPos, open)
 				offer.kind, offer.walk = "customer", walk
 				offer.label = "Customer on foot, " .. walk.district
 				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
 			else
-				local address = pickAddress(fromPos)
+				local address = pickAddress(fromPos, open)
 				offer.address = address
 				offer.label = friendly(address:GetAttribute("Building") :: string?)
 					.. ", "
@@ -424,7 +426,26 @@ local function deliver(player: Player, state: State)
 	end
 	Data.addCoins(player, result.total)
 	local profile = Data.get(player)
+	local xp = Progress.xpFor(result.total)
 	if profile then
+		profile.xp += xp
+		local before = profile.level
+		profile.level = Progress.level(profile.xp)
+		if profile.level > before then
+			local unlocked = {}
+			for _, d in Config.Districts do
+				if d.level > before and d.level <= profile.level then
+					table.insert(unlocked, d.label or d.name)
+				end
+			end
+			task.delay(2.5, function() -- after the delivery popup
+				remote:FireClient(player, "LevelUp", { level = profile.level, districts = unlocked })
+			end)
+			local stat = player:FindFirstChild("leaderstats") and (player :: any).leaderstats:FindFirstChild("Level")
+			if stat then
+				stat.Value = profile.level
+			end
+		end
 		profile.deliveries += 1
 		profile.stats.bestCondition = math.max(profile.stats.bestCondition, math.floor(state.condition + 0.5))
 		if job.kind == "customer" then
@@ -441,6 +462,7 @@ local function deliver(player: Player, state: State)
 		cleanBonus = result.cleanBonus,
 		handoffBonus = handoffBonus,
 		total = result.total,
+		xp = xp,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -508,8 +530,14 @@ local function onPlayerAdded(player: Player)
 	coins.Name = "Coins"
 	coins.Parent = stats
 	stats.Parent = player
+	local levelStat = Instance.new("IntValue")
+	levelStat.Name = "Level"
+	levelStat.Value = 1
+	levelStat.Parent = stats
 	task.spawn(function()
-		coins.Value = Data.load(player).coins
+		local profile = Data.load(player)
+		coins.Value = profile.coins
+		levelStat.Value = profile.level
 	end)
 	for _, a in actors do
 		remote:FireClient(player, "Actor", actorData(a))
