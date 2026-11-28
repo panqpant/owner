@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
+local Shop = require(ReplicatedStorage.Shared:WaitForChild("Shop"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
 local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
@@ -489,8 +490,100 @@ local function showBoard(offers: { any })
 	end
 end
 
+-- The garage: vehicles to buy or ride, upgrades to buy. shortcut: plain rows until the UI pass.
+local garageOpen = false
+local garageRows: { Instance } = {}
+local garageButton =
+	button("Garage", Color3.fromRGB(230, 150, 40), UDim2.fromOffset(170, 44), UDim2.new(1, -182, 0, 164))
+local function closeGarage()
+	garageOpen = false
+	for _, b in board do
+		b.Visible = true -- the job board was hidden behind the garage
+	end
+	for _, r in garageRows do
+		r:Destroy()
+	end
+	table.clear(garageRows)
+end
+local function showGarage(profile: any)
+	closeGarage()
+	garageOpen = true
+	for _, b in board do
+		b.Visible = false
+	end
+	local y = 0
+	local function row(label: string, colour: Color3, onTap: (() -> ())?)
+		local b = button(label, colour, UDim2.fromOffset(380, 38), UDim2.new(0.5, -190, 0, 70 + y))
+		y += 42
+		if onTap then
+			b.Activated:Connect(onTap)
+		else
+			b.AutoButtonColor = false
+		end
+		table.insert(garageRows, b)
+	end
+	local grey, green, blue = Color3.fromRGB(90, 90, 110), Color3.fromRGB(60, 170, 90), Color3.fromRGB(60, 110, 210)
+	row(
+		`{profile.coins} coins · Level {profile.level} ({profile.xpInto}/{profile.xpNeed} XP)`,
+		Color3.fromRGB(40, 40, 60),
+		nil
+	)
+	for _, id in Config.VehicleOrder do
+		local v = Config.Vehicles[id]
+		if profile.vehicles[id] then
+			local can, why = Shop.canEquip(profile, id, job ~= nil)
+			row(
+				`{v.name}: {if can then "tap to ride" else why}`,
+				if can then green else grey,
+				if can
+					then function()
+						remote:FireServer("Equip", id)
+					end
+					else nil
+			)
+		else
+			local can, why = Shop.canBuyVehicle(profile, id)
+			row(
+				`{v.name}: buy {v.price}{if can then "" else " (" .. tostring(why) .. ")"}`,
+				if can then blue else grey,
+				if can
+					then function()
+						remote:FireServer("BuyVehicle", id)
+					end
+					else nil
+			)
+		end
+	end
+	for key, u in Config.Upgrades do
+		local can, cost, why = Shop.canBuyUpgrade(profile, key)
+		local lvl = profile.upgrades[key] or 0
+		row(
+			`{u.name} {lvl}/{Config.UpgradeMaxLevel}: {if cost then "upgrade " .. cost else "max"}{if can
+					or not cost
+				then ""
+				else " (" .. tostring(why) .. ")"}`,
+			if can then blue else grey,
+			if can
+				then function()
+					remote:FireServer("BuyUpgrade", key)
+				end
+				else nil
+		)
+	end
+	row("Close", Color3.fromRGB(150, 60, 60), closeGarage)
+end
+garageButton.Activated:Connect(function()
+	if garageOpen then
+		closeGarage()
+	else
+		remote:FireServer("GetProfile")
+	end
+end)
+
 remote.OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "Offers" then
+	if kind == "Profile" then
+		showGarage(data)
+	elseif kind == "Offers" then
 		job = nil
 		if guideBeam then
 			guideBeam.Attachment1 = nil

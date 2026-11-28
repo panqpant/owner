@@ -14,6 +14,7 @@ local Formula = require(Shared.Formula)
 local Handling = require(Shared.Handling)
 local Offers = require(Shared.Offers)
 local Progress = require(Shared.Progress)
+local Shop = require(Shared.Shop)
 local WalkMath = require(Shared.WalkMath)
 local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
@@ -604,12 +605,82 @@ local function onNearMiss(player: Player, state: State)
 	remote:FireClient(player, "Bonus", "Near miss! +" .. Config.NearMissCoins)
 end
 
+-- What the garage screen shows.
+local function sendProfile(player: Player)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	local level, into, need = Progress.level(profile.xp)
+	remote:FireClient(player, "Profile", {
+		coins = profile.coins,
+		level = level,
+		xpInto = into,
+		xpNeed = need,
+		vehicles = profile.vehicles,
+		equipped = profile.equipped,
+		upgrades = profile.upgrades,
+	})
+end
+
+local lastShop: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastShop[player] = nil
+	lastReset[player] = nil
+end)
+local function onShop(player: Player, state: State, kind: string, arg: any)
+	local profile = Data.get(player)
+	if not profile or os.clock() - (lastShop[player] or 0) < 0.3 then
+		return
+	end
+	lastShop[player] = os.clock()
+	if kind == "BuyVehicle" and type(arg) == "string" then
+		if Shop.canBuyVehicle(profile, arg) then
+			Data.addCoins(player, -Config.Vehicles[arg].price)
+			profile.vehicles[arg] = true
+			remote:FireClient(player, "Bonus", Config.Vehicles[arg].name .. " bought!")
+		end
+	elseif kind == "Equip" and type(arg) == "string" then
+		local body = state.vehicle and state.vehicle.PrimaryPart
+		if body and not state.ragdolled and Shop.canEquip(profile, arg, state.job ~= nil) then
+			profile.equipped = arg
+			local at = body.CFrame + Vector3.new(0, 2, 0)
+			local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if look.Magnitude > 0.1 then
+				at = CFrame.lookAt(at.Position, at.Position + look.Unit)
+			end
+			state.vehicle:Destroy()
+			state.vehicle = Vehicles.build(player, arg, at, profile.upgrades)
+			state.lastV = Vector3.zero
+			sitDown(player, state)
+			makeOffers(player, state) -- what fits has changed
+		end
+	elseif kind == "BuyUpgrade" and type(arg) == "string" then
+		local ok, cost = Shop.canBuyUpgrade(profile, arg)
+		if ok then
+			Data.addCoins(player, -(cost :: number))
+			profile.upgrades[arg] += 1
+			local body = state.vehicle and state.vehicle.PrimaryPart
+			if body then
+				body:SetAttribute("Upgrade_" .. arg, profile.upgrades[arg]) -- handling changes straight away
+			end
+		end
+	end
+	sendProfile(player)
+end
+
 remote.OnServerEvent:Connect(function(player, kind, arg)
 	local state = states[player]
 	if not state then
 		return
 	end
-	if kind == "Pick" then
+	if kind == "GetProfile" then
+		sendProfile(player)
+		return
+	elseif kind == "BuyVehicle" or kind == "Equip" or kind == "BuyUpgrade" then
+		onShop(player, state, kind, arg)
+		return
+	elseif kind == "Pick" then
 		local offer = state.offers and state.offers[tonumber(arg) or 0]
 		if offer and not state.job and not state.ragdolled then
 			startJob(player, state, offer)

@@ -78,3 +78,9 @@ Every delivery gives XP: 10, plus 1 per 5 coins paid. Level L needs 100 × L^1.4
 - Jobs and customers only come from open districts.
 - Level-ups show a pop-up naming any new district, and Level is on the leaderboard.
 - Test: `lune run tests/progress.spec.luau`.
+
+## Garage and upgrades
+The **Garage** button lists the five vehicles and five upgrades.
+- **Vehicles:** buying one needs its level and price. Switching only happens between jobs: the vehicle is rebuilt under you and the job board refreshes, since a bigger box fits bigger parcels.
+- **Upgrades:** Engine, Suspension, Brakes, Padding and Cargo Hold go up to level 5 and cost more each level. They apply straight away.
+- The rules are in `src/shared/Shop.luau`. The server enforces them and the client greys out what you can't do yet. Test: `lune run tests/shop.spec.luau`.
