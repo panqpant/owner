@@ -727,6 +727,363 @@ def bagpipes():
     return _one(m, "exotic")
 
 
+# ---------------------------------------------------------------------------- batch 3: special (A)
+
+
+def guitar():
+    m = Mesh("Parcel")
+    m.sphere(0.55, (0, 0, -0.55), "orange", scale=(1, 0.25, 1))
+    m.sphere(0.42, (0, 0, 0.05), "orange", scale=(1, 0.25, 1))
+    m.cyl(0.16, 0.05, (0, 0.13, -0.3), "black", rot=(90, 0, 0), segments=16, bevel=0)  # sound hole
+    m.box((0.18, 0.08, 1.4), (0, 0.04, 0.9), "darkbrown", bevel=0.02)  # neck
+    m.box((0.26, 0.1, 0.35), (0, 0.04, 1.72), "darkbrown", bevel=0.04)  # head
+    m.box((0.4, 0.05, 0.08), (0, 0.15, -0.7), "black", bevel=0.01)  # bridge
+    for k in range(6):
+        m.tube((-0.06 + k * 0.025, 0.12, -0.7), (-0.06 + k * 0.025, 0.1, 1.6), 0.006, "chrome", segments=3)
+    return _one(m, "special")
+
+
+def skateboard():
+    m = Mesh("Parcel")
+    m.box((0.75, 2.6, 0.08), (0, 0, 0.1), "purple", bevel=0.03)
+    for sy in (-1.32, 1.32):
+        m.cyl(0.37, 0.08, (0, sy, 0.18), "purple", segments=16, bevel=0.02)  # rounded, kicked ends
+    m.box((0.7, 2.4, 0.01), (0, 0, 0.145), "black", bevel=0)  # grip tape
+    for sy in (-0.9, 0.9):
+        m.box((0.55, 0.15, 0.12), (0, sy, -0.02), "chrome", bevel=0.03)  # trucks
+        for sx in (-1, 1):
+            m.cyl(0.12, 0.1, (sx * 0.32, sy, -0.12), "yellow", rot=(0, 90, 0), segments=14, bevel=0.03)
+    return _one(m, "special")
+
+
+def surfboard():
+    m = Mesh("Parcel")
+    outline = [(math.sin(t) * 0.55 * (1 - abs(math.cos(t)) ** 3 * 0.0), -math.cos(t) * 2.6) for t in (k / 20 * math.pi for k in range(21))]
+    outline += [(-x, y) for x, y in reversed(outline[1:-1])]
+    m.prism(outline, 0.06, "skyblue", thickness=0.12)
+    m.prism([(x * 0.25, y * 0.96) for x, y in outline], 0.065, "white", thickness=0.01)  # stripe
+    m.box((0.04, 0.3, 0.25), (0, -2.1, -0.15), "navy", bevel=0.02)  # fin
+    return _one(m, "special")
+
+
+def gaming_pc():
+    m = Mesh("Parcel")
+    m.box((0.9, 1.8, 1.9), (0, 0, 0), "black", bevel=0.06)
+    m.box((0.05, 1.6, 1.7), (0.46, 0, 0), "glass", bevel=0.02)  # side window
+    for k, c in enumerate(("neonblue", "magenta", "neongreen")):
+        m.cyl(0.25, 0.05, (0.51, -0.45 + k * 0.45, 0.4), c, rot=(0, 90, 0), segments=16, bevel=0)  # RGB fans, on the window side
+    m.box((0.05, 1.0, 0.35), (0.51, 0.2, -0.45), "neonorange", bevel=0.01)  # graphics card glow
+    m.box((0.6, 0.05, 0.1), (0, 0.92, 0.75), "neonblue", bevel=0.01)
+    return _one(m, "special")
+
+
+def goldfish():
+    m = Mesh("Parcel")
+    m.lathe([(0.25, -0.6), (0.55, -0.45), (0.65, 0.0), (0.55, 0.4), (0.42, 0.55), (0, 0.55)], (0, 0, 0), "glass", segments=28)
+    m.sphere(0.15, (0.05, 0.1, -0.05), "orange", scale=(1.5, 0.7, 1))  # the fish
+    m.cyl(0.12, 0.2, (-0.22, 0.1, -0.05), "orange", rot=(0, 90, 0), segments=3, r2=0.01, bevel=0)
+    m.sphere(0.03, (0.22, 0.2, 0.0), "black", segments=6, rings=4)
+    m.cyl(0.3, 0.05, (0, 0, -0.56), "tan", segments=16, bevel=0)  # gravel
+    return _one(m, "special")
+
+
+def wedding_cake():
+    m = Mesh("Parcel")
+    for k, r in enumerate((0.95, 0.72, 0.5)):
+        z = -0.75 + k * 0.62
+        m.cyl(r, 0.55, (0, 0, z), "white", segments=28, bevel=0.06)
+        for j in range(int(r * 18)):
+            a = j / int(r * 18) * math.tau
+            m.sphere(0.06, (math.cos(a) * r, math.sin(a) * r, z - 0.24), "cream", segments=6, rings=4)  # piping
+        m.cyl(r + 0.01, 0.05, (0, 0, z + 0.1), "pink", segments=28, bevel=0)  # ribbon
+    m.cyl(1.15, 0.08, (0, 0, -1.07), "chrome", segments=28, bevel=0.02)
+    for sx in (-1, 1):  # the couple
+        m.cyl(0.08, 0.35, (sx * 0.12, 0, 0.8), "black" if sx < 0 else "white", segments=10, bevel=0.02)
+        m.sphere(0.07, (sx * 0.12, 0, 1.05), "skin", segments=8, rings=5)
+    return _one(m, "special")
+
+
+def beehive():
+    m = Mesh("Parcel")
+    for k in range(5):
+        r = 0.7 - abs(k - 1.5) * 0.12
+        m.cyl(r, 0.3, (0, 0, -0.6 + k * 0.28), "yellow", segments=20, bevel=0.1)  # skep coils
+    m.sphere(0.35, (0, 0, 0.75), "yellow", scale=(1, 1, 0.6))
+    m.cyl(0.14, 0.08, (0, 0.62, -0.5), "black", rot=(90, 0, 0), segments=12, bevel=0)  # entrance
+    for k in range(5):
+        a = k * 1.3
+        x, y, z = math.cos(a) * 0.9, math.sin(a) * 0.9, -0.2 + k * 0.2
+        m.sphere(0.07, (x, y, z), "yellow", scale=(1.4, 1, 1), segments=8, rings=5)  # bees
+        m.box((0.03, 0.12, 0.03), (x, y, z), "black", bevel=0)
+        m.sphere(0.05, (x, y, z + 0.07), "white", scale=(1, 0.3, 1.3), segments=6, rings=4)
+    m.box((1.6, 1.6, 0.12), (0, 0, -0.82), "wood", bevel=0.03)
+    return _one(m, "special")
+
+
+def bonsai():
+    m = Mesh("Parcel")
+    m.box((1.3, 0.85, 0.35), (0, 0, -0.65), "teal", bevel=0.06)
+    m.box((1.2, 0.75, 0.05), (0, 0, -0.47), "darkbrown", bevel=0)
+    m.sweep([(0, 0, -0.45), (0.15, 0, -0.1), (-0.15, 0, 0.2), (0.1, 0, 0.45)], 0.09, "brown", segments=8)
+    m.sweep([(-0.1, 0, 0.15), (-0.5, 0, 0.3)], 0.05, "brown", segments=6)
+    m.sweep([(0.05, 0, 0.35), (0.45, 0, 0.45)], 0.05, "brown", segments=6)
+    for x, z, r in ((0.1, 0.6, 0.35), (-0.55, 0.38, 0.28), (0.5, 0.52, 0.25)):
+        m.sphere(r, (x, 0, z), "darkgreen", scale=(1.3, 1, 0.55))
+    return _one(m, "special")
+
+
+def lava_lamp():
+    m = Mesh("Parcel")
+    m.cyl(0.35, 0.5, (0, 0, -0.75), "chrome", segments=20, r2=0.2, bevel=0.03)
+    m.lathe([(0.2, -0.5), (0.32, 0.2), (0.15, 0.85), (0, 0.85)], (0, 0, 0), "glass", segments=24)
+    m.cyl(0.16, 0.2, (0, 0, 0.92), "chrome", segments=16, bevel=0.03)
+    for (z, r) in ((-0.3, 0.14), (0.1, 0.1), (0.45, 0.08), (-0.05, 0.07)):
+        m.sphere(r, (0.02, 0, z), "neonorange", scale=(1, 1, 1.4), segments=10, rings=6)
+    return _one(m, "special")
+
+
+def neon_sign():
+    m = Mesh("Parcel")
+    m.box((2.2, 0.1, 1.2), (0, -0.08, 0), "charcoal", bevel=0.04)
+    heart = [(math.sin(t) ** 3 * 0.45, 0.06, (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16 * 0.45) for t in (k / 24 * math.tau for k in range(25))]
+    # seen from the front (+Y), +X is on the viewer's left: so the heart goes at +X and the letters read from +X to -X
+    m.sweep([(x + 0.55, y, z) for x, y, z in heart], 0.04, "magenta", segments=6)
+    m.sweep([(-0.1, 0.06, -0.3), (-0.1, 0.06, 0.3), (-0.35, 0.06, -0.3), (-0.35, 0.06, 0.3)], 0.04, "neonblue", segments=6)  # N
+    m.sweep([(-0.85, 0.06, 0.3), (-0.55, 0.06, 0.3), (-0.55, 0.06, -0.3), (-0.85, 0.06, -0.3)], 0.04, "neonblue", segments=6)  # C
+    m.tube((0, -0.12, 0.6), (0, -0.12, 0.9), 0.02, "steel", segments=4)
+    return _one(m, "special")
+
+
+def trophy():
+    m = Mesh("Parcel")
+    m.box((0.7, 0.7, 0.25), (0, 0, -0.8), "darkbrown", bevel=0.04)
+    m.lathe([(0, -0.67), (0.25, -0.67), (0.08, -0.5), (0.07, -0.15), (0.38, 0.25), (0.42, 0.55), (0, 0.55)], (0, 0, 0), "gold", segments=24)
+    for sx in (-1, 1):
+        m.sweep([(sx * 0.38, 0, 0.45), (sx * 0.6, 0, 0.35), (sx * 0.55, 0, 0.05), (sx * 0.25, 0, 0.0)], 0.04, "gold", segments=6)
+    m.cyl(0.1, 0.03, (0, 0.38, 0.3), "red", rot=(90, 0, 0), segments=12, bevel=0)
+    return _one(m, "special")
+
+
+def microwave():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.2, 1.05), (0, 0, 0), "white", bevel=0.08)
+    m.box((1.15, 0.06, 0.8), (-0.25, 0.6, 0.0), "screen", bevel=0.03)
+    m.box((0.35, 0.06, 0.25), (0.65, 0.6, 0.25), "neongreen", bevel=0.02)  # clock
+    for k in range(4):
+        m.cyl(0.06, 0.05, (0.65, 0.62, 0.0 - k * 0.12), "charcoal", rot=(90, 0, 0), segments=10, bevel=0)
+    m.box((0.06, 0.08, 0.6), (0.38, 0.65, 0.0), "chrome", bevel=0.02)  # handle
+    return _one(m, "special")
+
+
+def typewriter():
+    m = Mesh("Parcel")
+    m.box((1.6, 1.2, 0.5), (0, 0, -0.35), "darkgreen", bevel=0.1)
+    m.wedge((1.5, 0.6, 0.3), (0, 0.35, -0.05), "darkgreen")
+    for row in range(3):
+        for k in range(8 - row):
+            m.cyl(0.06, 0.06, (-0.5 + k * 0.14 + row * 0.07, 0.55 - row * 0.17, -0.08 + row * 0.07), "cream", segments=10, bevel=0.01)
+    m.cyl(0.14, 1.9, (0, -0.35, 0.15), "black", rot=(0, 90, 0), segments=16, bevel=0.02)  # platen
+    m.box((1.0, 0.04, 0.6), (0, -0.4, 0.45), "white", rot=(15, 0, 0), bevel=0)  # paper
+    m.cyl(0.08, 0.15, (-1.0, -0.35, 0.15), "chrome", rot=(0, 90, 0), segments=10, bevel=0.02)
+    return _one(m, "special")
+
+
+def gramophone():
+    m = Mesh("Parcel")
+    m.box((1.1, 1.1, 0.45), (0, 0, -0.75), "wood", bevel=0.05)
+    m.cyl(0.48, 0.04, (0, 0, -0.5), "black", segments=24, bevel=0)  # record
+    m.cyl(0.12, 0.05, (0, 0, -0.48), "red", segments=12, bevel=0)
+    m.sweep([(0.4, -0.35, -0.45), (0.4, -0.35, -0.1), (0.3, -0.1, 0.15)], 0.05, "gold", segments=6)
+    m.lathe([(0.05, 0), (0.12, 0.3), (0.3, 0.6), (0.62, 0.85), (0.6, 0.88), (0, 0.15)], (0.3, -0.1, 0.15), "gold", rot=(-50, 0, 20), segments=24)  # horn
+    m.box((0.12, 0.08, 0.2), (0.55, 0.0, -0.6), "chrome", rot=(0, 90, 0), bevel=0.02)  # crank
+    return _one(m, "special")
+
+
+def camera():
+    m = Mesh("Parcel")
+    m.box((1.4, 0.7, 0.9), (0, 0, 0), "black", bevel=0.12)
+    m.box((1.4, 0.72, 0.25), (0, 0, 0.3), "chrome", bevel=0.06)
+    m.cyl(0.35, 0.45, (0, 0.5, -0.05), "charcoal", rot=(90, 0, 0), segments=24, bevel=0.04)
+    m.cyl(0.26, 0.04, (0, 0.74, -0.05), "glass", rot=(90, 0, 0), segments=20, bevel=0)
+    m.box((0.3, 0.3, 0.2), (0.4, 0, 0.55), "chrome", bevel=0.04)  # flash
+    m.cyl(0.08, 0.08, (-0.45, 0, 0.5), "red", segments=12, bevel=0.02)  # shutter
+    return _one(m, "special")
+
+
+def drone():
+    m = Mesh("Parcel")
+    m.box((0.7, 0.7, 0.25), (0, 0, 0), "white", bevel=0.1)
+    m.sphere(0.12, (0, 0.38, -0.1), "black", segments=10, rings=6)  # camera
+    for k in range(4):
+        a = k / 4 * math.tau + math.pi / 4
+        x, y = math.cos(a) * 0.75, math.sin(a) * 0.75
+        m.tube((x * 0.3, y * 0.3, 0), (x, y, 0.05), 0.05, "charcoal", segments=6)
+        m.cyl(0.08, 0.12, (x, y, 0.1), "charcoal", segments=10, bevel=0)
+        m.box((0.6, 0.06, 0.02), (x, y, 0.18), "black", rot=(0, 0, math.degrees(a) * 1.7), bevel=0)  # props
+    m.sphere(0.04, (0.2, 0.36, 0.05), "neongreen", segments=6, rings=4)
+    return _one(m, "special")
+
+
+def keyboard():
+    m = Mesh("Parcel")
+    m.box((3.0, 0.9, 0.25), (0, 0, 0), "black", bevel=0.06)
+    m.box((2.6, 0.45, 0.06), (0, 0.15, 0.13), "white", bevel=0.01)
+    for k in range(18):
+        if k % 7 not in (2, 6):
+            m.box((0.08, 0.25, 0.05), (-1.22 + k * 0.144 + 0.07, 0.25, 0.18), "black", bevel=0)
+    for k in range(3):
+        m.cyl(0.05, 0.04, (-1.2 + k * 0.15, -0.28, 0.14), "chrome", segments=10, bevel=0)
+    m.box((0.5, 0.05, 0.12), (0.9, -0.25, 0.14), "neonblue", bevel=0.01)
+    return _one(m, "special")
+
+
+def violin():
+    m = Mesh("Parcel")
+    m.sphere(0.38, (0, 0, -0.45), "orange", scale=(1, 0.3, 1.0))
+    m.sphere(0.3, (0, 0, 0.15), "orange", scale=(1, 0.3, 1.0))
+    m.box((0.32, 0.12, 0.35), (0, 0, -0.15), "orange", bevel=0.06)  # waist
+    m.box((0.1, 0.06, 0.8), (0, 0.06, 0.7), "black", bevel=0.02)
+    m.sphere(0.08, (0, 0.04, 1.15), "darkbrown", scale=(1, 1, 1.3), segments=10, rings=6)  # scroll
+    for sx in (-1, 1):
+        m.box((0.03, 0.02, 0.2), (sx * 0.12, 0.12, -0.15), "black", rot=(0, sx * 15, 0), bevel=0)  # f-holes
+    m.tube((0.9, 0.15, -0.9), (-0.6, 0.15, 0.9), 0.015, "darkbrown", segments=4)  # bow
+    return _one(m, "special")
+
+
+def trumpet():
+    m = Mesh("Parcel")
+    m.tube((-0.9, 0, 0), (0.5, 0, 0), 0.06, "gold", segments=10)
+    m.tube((-0.6, 0, -0.25), (0.3, 0, -0.25), 0.06, "gold", segments=10)
+    m.sweep([(0.3, 0, -0.25), (0.45, 0, -0.18), (0.5, 0, 0)], 0.06, "gold", segments=8)
+    m.lathe([(0.06, 0), (0.1, 0.25), (0.2, 0.45), (0.38, 0.55), (0.36, 0.57), (0, 0.1)], (0.5, 0, 0), "gold", rot=(0, 90, 0), segments=24)
+    for k in range(3):
+        m.cyl(0.06, 0.45, (-0.2 + k * 0.14, 0, -0.05), "gold", segments=10, bevel=0.02)  # valves
+        m.cyl(0.07, 0.05, (-0.2 + k * 0.14, 0, 0.2), "chrome", segments=10, bevel=0)
+    m.cyl(0.07, 0.12, (-0.95, 0, 0), "chrome", rot=(0, 90, 0), segments=10, r2=0.04, bevel=0)
+    return _one(m, "special")
+
+
+def accordion():
+    m = Mesh("Parcel")
+    for sx in (-1, 1):
+        m.box((0.3, 0.8, 1.2), (sx * 0.7, 0, 0), "red", bevel=0.06)
+    for k in range(9):
+        m.box((0.1, 0.78, 1.18), (-0.45 + k * 0.11, 0, 0), "white" if k % 2 else "charcoal", bevel=0.02)  # bellows
+    for k in range(8):
+        m.cyl(0.05, 0.04, (0.86, -0.25 + (k % 4) * 0.17, 0.35 - (k // 4) * 0.3), "cream", rot=(0, 90, 0), segments=8, bevel=0)
+    m.box((0.12, 0.6, 1.0), (-0.88, 0, 0), "white", bevel=0.03)  # keys
+    return _one(m, "special")
+
+
+def bean_bag():
+    m = Mesh("Parcel")
+    m.sphere(0.85, (0, 0, -0.25), "orange", scale=(1.1, 1.1, 0.7))
+    m.sphere(0.55, (0, -0.3, 0.3), "orange", scale=(1.1, 0.8, 0.8))
+    m.sphere(0.4, (0, 0.2, 0.0), "orange", scale=(1.3, 1, 0.4))  # the dent you sit in
+    return _one(m, "special")
+
+
+def armchair():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.6, 0.55), (0, 0, -0.55), "teal", bevel=0.18)
+    m.box((1.4, 1.2, 0.3), (0, 0.15, -0.15), "teal", bevel=0.14)  # cushion
+    m.box((1.8, 0.4, 1.4), (0, -0.62, 0.1), "teal", bevel=0.18)  # back
+    for sx in (-1, 1):
+        m.box((0.32, 1.5, 0.8), (sx * 0.78, 0.05, -0.15), "teal", bevel=0.14)
+        for sy in (-1, 1):
+            m.cyl(0.07, 0.25, (sx * 0.75, sy * 0.65, -0.95), "darkbrown", segments=8, bevel=0)
+    return _one(m, "special")
+
+
+def bookshelf():
+    m = Mesh("Parcel")
+    # an open-fronted case from panels (a solid box would hide the books)
+    m.box((1.8, 0.1, 3.0), (0, -0.35, 0), "darkbrown", bevel=0.02)  # back
+    for sx in (-1, 1):
+        m.box((0.1, 0.8, 3.0), (sx * 0.85, 0, 0), "wood", bevel=0.03)
+    for z in (-1.45, 1.45):
+        m.box((1.8, 0.8, 0.1), (0, 0, z), "wood", bevel=0.03)
+    for k in range(4):
+        z = -1.0 + k * 0.7
+        m.box((1.62, 0.7, 0.08), (0, 0.06, z), "wood", bevel=0)
+        x = -0.75
+        for j in range(9 if k < 3 else 0):  # the top shelf is too close to the lid for books
+            w = 0.1 + (j * 7 % 3) * 0.04
+            h = 0.4 + (j * 5 % 4) * 0.05
+            m.box((w, 0.5, h), (x + w / 2, 0.1, z + 0.04 + h / 2), ("red", "blue", "green", "yellow", "purple", "orange")[(j + k) % 6], bevel=0.01)
+            x += w + 0.02
+    return _one(m, "special")
+
+
+def washing_machine():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.7, 2.0), (0, 0, 0), "white", bevel=0.1)
+    m.cyl(0.6, 0.1, (0, 0.85, -0.15), "chrome", rot=(90, 0, 0), segments=28, bevel=0.03)
+    m.cyl(0.48, 0.12, (0, 0.87, -0.15), "glass", rot=(90, 0, 0), segments=28, bevel=0)
+    m.sphere(0.35, (0.05, 0.6, -0.2), "skyblue", scale=(1, 0.4, 0.8))  # washing inside
+    m.box((1.7, 0.06, 0.35), (0, 0.84, 0.75), "lightgrey", bevel=0.03)
+    m.cyl(0.12, 0.06, (0.6, 0.88, 0.75), "charcoal", rot=(90, 0, 0), segments=14, bevel=0)
+    m.box((0.4, 0.04, 0.15), (-0.4, 0.88, 0.75), "neonblue", bevel=0)
+    return _one(m, "special")
+
+
+def rocking_horse():
+    m = Mesh("Parcel")
+    arc = [(0, math.sin(a) * 1.3, -0.85 + (1 - math.cos(a)) * 0.6) for a in (-0.9 + k * 0.1 for k in range(19))]
+    for sx in (-1, 1):
+        m.sweep([(sx * 0.35, y, z) for _, y, z in arc], 0.06, "red", segments=6)  # rockers
+        for sy in (-0.5, 0.5):
+            m.tube((sx * 0.3, sy, -0.75), (sx * 0.15, sy, -0.1), 0.06, "white", segments=6)
+    m.sphere(0.45, (0, 0, 0.1), "white", scale=(0.65, 1.4, 0.65))
+    m.sweep([(0, 0.5, 0.2), (0, 0.75, 0.6)], 0.15, "white", segments=8)
+    m.box((0.28, 0.65, 0.3), (0, 0.95, 0.65), "white", rot=(-25, 0, 0), bevel=0.1)
+    for k in range(5):
+        m.sphere(0.08, (0, 0.6 - k * 0.12, 0.62 - k * 0.08), "darkbrown", segments=6, rings=4)  # mane
+    m.box((0.5, 0.45, 0.06), (0, -0.05, 0.38), "red", bevel=0.02)  # saddle
+    return _one(m, "special")
+
+
+def dollhouse():
+    m = Mesh("Parcel")
+    m.box((1.8, 1.1, 1.5), (0, 0, -0.4), "pink", bevel=0.04)
+    for sy in (-1, 1):  # two roof slopes meeting at the ridge
+        m.box((1.95, 0.82, 0.1), (0, sy * 0.3, 0.62), "red", rot=(-sy * 38, 0, 0), bevel=0.03)  # sloping down outward
+    for sx in (-1, 1):  # triangular gable ends under the roof
+        m.wedge((0.12, 0.5, 0.42), (sx * 0.9, 0.25, 0.56), "pink")  # slopes down toward the front...
+        m.wedge((0.12, 0.5, 0.42), (sx * 0.9, -0.25, 0.56), "pink", rot=(0, 0, 180))  # ...and toward the back
+    for x in (-0.5, 0.5):
+        for z in (-0.6, 0.0):
+            m.box((0.35, 0.06, 0.35), (x, 0.56, z), "skyblue", bevel=0.02)
+            m.box((0.41, 0.05, 0.41), (x, 0.55, z), "white", bevel=0.01)
+    m.box((0.3, 0.06, 0.5), (0, 0.56, -0.9), "darkbrown", bevel=0.02)
+    return _one(m, "special")
+
+
+def ice_cream_tub():
+    m = Mesh("Parcel")
+    m.cyl(0.75, 1.1, (0, 0, -0.2), "white", segments=24, r2=0.65, bevel=0.05)
+    m.cyl(0.77, 0.25, (0, 0, -0.2), "pink", segments=24, bevel=0)  # label band
+    for k, c in enumerate(("pink", "cream", "darkbrown")):
+        a = k / 3 * math.tau
+        m.sphere(0.35, (math.cos(a) * 0.28, math.sin(a) * 0.28, 0.45), c)  # scoops
+    m.sphere(0.12, (0, 0, 0.85), "red", segments=10, rings=6)  # cherry
+    m.cyl(0.04, 0.6, (0.4, 0.2, 0.7), "cream", rot=(20, 15, 0), segments=6, bevel=0)  # wafer
+    return _one(m, "special")
+
+
+def frozen_turkey():
+    m = Mesh("Parcel")
+    m.sphere(0.65, (0, 0, -0.1), "tan", scale=(1.2, 1, 0.75))
+    for sx in (-1, 1):
+        m.sphere(0.25, (sx * 0.5, 0.5, 0.05), "tan", scale=(0.8, 1.5, 0.8), rot=(25, 0, sx * 25))  # drumsticks
+        m.sphere(0.09, (sx * 0.62, 0.9, 0.15), "white", segments=8, rings=5)
+    for k in range(9):  # frost
+        a = k * 0.7
+        m.sphere(0.07, (math.cos(a) * 0.6, math.sin(a) * 0.5, 0.25 + (k % 3) * 0.05), "white", scale=(1, 1, 0.4), segments=6, rings=4)
+    m.box((0.5, 0.05, 0.3), (0, 0.72, -0.25), "skyblue", bevel=0.02)  # label
+    return _one(m, "special")
+
+
 ASSETS = {
     "Parcel_DragonEgg": dragon_egg,
     "Parcel_UFO": ufo,
@@ -776,4 +1133,32 @@ ASSETS = {
     "Parcel_Hoverboard": hoverboard,
     "Parcel_MammothTusk": mammoth_tusk,
     "Parcel_Bagpipes": bagpipes,
+    "Parcel_Guitar": guitar,
+    "Parcel_Skateboard": skateboard,
+    "Parcel_Surfboard": surfboard,
+    "Parcel_GamingPC": gaming_pc,
+    "Parcel_Goldfish": goldfish,
+    "Parcel_WeddingCake": wedding_cake,
+    "Parcel_Beehive": beehive,
+    "Parcel_Bonsai": bonsai,
+    "Parcel_LavaLamp": lava_lamp,
+    "Parcel_NeonSign": neon_sign,
+    "Parcel_Trophy": trophy,
+    "Parcel_Microwave": microwave,
+    "Parcel_Typewriter": typewriter,
+    "Parcel_Gramophone": gramophone,
+    "Parcel_Camera": camera,
+    "Parcel_Drone": drone,
+    "Parcel_Keyboard": keyboard,
+    "Parcel_Violin": violin,
+    "Parcel_Trumpet": trumpet,
+    "Parcel_Accordion": accordion,
+    "Parcel_BeanBag": bean_bag,
+    "Parcel_Armchair": armchair,
+    "Parcel_Bookshelf": bookshelf,
+    "Parcel_WashingMachine": washing_machine,
+    "Parcel_RockingHorse": rocking_horse,
+    "Parcel_Dollhouse": dollhouse,
+    "Parcel_IceCreamTub": ice_cream_tub,
+    "Parcel_FrozenTurkey": frozen_turkey,
 }

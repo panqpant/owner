@@ -1,0 +1,19 @@
+{
+ "triangles": 944,
+ "parts": {
+  "Parcel": {
+   "triangles": 944,
+   "centre": [
+    0.0,
+    0.01,
+    -0.0
+   ]
+  }
+ },
+ "size_studs": [
+  0.68,
+  2.02,
+  0.68
+ ],
+ "tier": "special"
+}
