@@ -2,3 +2,4 @@ previews/*
 !previews/_*.png
 __pycache__/
 *.blend1
+export/items/_cells/
