@@ -1,0 +1,92 @@
+-- The first two minutes for a brand-new player: one short tip at a time, each moved on by what they
+-- actually do (ride, pick a job, follow the beam, get jolted, crash, reach the drop, deliver).
+-- The server sends "Tutorial" on join only to players with no deliveries yet.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
+local player = Players.LocalPlayer
+local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local TIPS = {
+	ride = if touch then "Hold GO to ride, steer with the stick" else "Hold W to ride, steer with A and D",
+	pick = "Pick a job! Fragile ones pay more",
+	follow = "Follow the green beam to the drop-off",
+	jolt = "Ouch! Bumps damage the parcel. Slow down for them",
+	crash = "Crashed! You're back on in a second. Ride next to a dropped parcel to grab it",
+	arrive = "Ride into the green circle to deliver",
+	done = "Delivered! Spend your coins in the Garage, and check the Dex",
+}
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Tutorial"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local banner = Instance.new("TextLabel")
+banner.Size = UDim2.new(0.6, 0, 0, 56)
+banner.Position = UDim2.new(0.2, 0, 0, 170)
+banner.BackgroundColor3 = Color3.fromRGB(27, 28, 33)
+banner.BackgroundTransparency = 0.15
+banner.Font = Enum.Font.FredokaOne
+banner.TextScaled = true
+banner.TextColor3 = Color3.fromRGB(255, 210, 63)
+banner.Visible = false
+banner.Parent = gui
+Instance.new("UICorner", banner).CornerRadius = UDim.new(0, 14)
+local stroke = Instance.new("UIStroke", banner)
+stroke.Thickness = 3
+stroke.Color = Color3.fromRGB(255, 210, 63)
+
+local active = false
+local seen: { [string]: boolean } = {}
+local zone: BasePart? = nil
+
+local function tip(key: string)
+	if not active or seen[key] then
+		return
+	end
+	seen[key] = true
+	banner.Text = TIPS[key]
+	banner.Visible = true
+	banner.Size = UDim2.new(0.5, 0, 0, 40)
+	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.6, 0, 0, 56) }):Play()
+	if key == "done" then
+		task.delay(6, function()
+			banner.Visible = false
+			active = false
+		end)
+	end
+end
+
+remote.OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "Tutorial" then
+		active = true
+		tip("ride")
+	elseif kind == "Offers" then
+		tip("pick")
+	elseif kind == "Job" then
+		zone = data.zone
+		tip("follow")
+	elseif kind == "Hit" then
+		tip("jolt")
+	elseif kind == "Ragdoll" then
+		tip("crash")
+	elseif kind == "Delivered" then
+		tip("done")
+	end
+end)
+
+-- "you're nearly there" needs distance, so it's watched each frame while the tutorial runs
+RunService.Heartbeat:Connect(function()
+	if not active or seen.arrive or not zone or not zone.Parent then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and (root.Position - zone.Position).Magnitude < 60 then
+		tip("arrive")
+	end
+end)

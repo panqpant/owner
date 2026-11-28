@@ -46,17 +46,14 @@ function Daily.challenges(day: number, userId: number): { any }
 	for _ = 1, Daily.PER_DAY do
 		local k = math.floor(random() * #pool) + 1
 		local c = table.remove(pool, k)
-		table.insert(
-			out,
-			{
-				kind = c.kind,
-				target = c.target,
-				reward = c.reward,
-				text = string.format(c.text, c.target),
-				progress = 0,
-				done = false,
-			}
-		)
+		table.insert(out, {
+			kind = c.kind,
+			target = c.target,
+			reward = c.reward,
+			text = string.format(c.text, c.target),
+			progress = 0,
+			done = false,
+		})
 	end
 	return out
 end
