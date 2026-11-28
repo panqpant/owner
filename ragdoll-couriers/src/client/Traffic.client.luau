@@ -7,6 +7,7 @@
 -- front facing -Z). Until then, blocks of the right size stand in.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -27,6 +28,10 @@ type Car = {
 	speed: number,
 	asset: string,
 	paint: Color3, -- fixed per car, so every player sees the same colour
+	index: number,
+	lag: number, -- studs this car has fallen behind its shared position by stopping (see the loop)
+	pos: Vector3?,
+	look: Vector3?,
 	model: Model?,
 	parts: { BasePart },
 	rest: { CFrame },
@@ -45,7 +50,17 @@ for _, loop in Traffic.loops do
 		local paint = Color3.fromHex(if c.a == "Traffic_Taxi" then "ffd23f" else PAINT[(n * 3) % #PAINT + 1])
 		table.insert(
 			cars,
-			{ path = path, offset = c.o, speed = c.v, asset = c.a, paint = paint, parts = {}, rest = {} }
+			{
+				path = path,
+				offset = c.o,
+				speed = c.v,
+				asset = c.a,
+				paint = paint,
+				index = n,
+				lag = 0,
+				parts = {},
+				rest = {},
+			}
 		)
 	end
 end
@@ -141,33 +156,79 @@ end
 local moveParts: { BasePart } = {}
 local moveCFrames: { CFrame } = {}
 
-RunService.Heartbeat:Connect(function()
+-- Traffic gives way: a car stops for a rider or another car close ahead in its lane, then drives up
+-- to CATCH_UP faster until it's back on its shared position, so players stay nearly in sync.
+-- At crossings a car only waits for a lower-numbered car (or one straight ahead, same way): no deadlocks.
+local LOOK_AHEAD, LANE_HALF, CATCH_UP, MAX_LAG = 11, 3.5, 0.3, 240
+local drawn: { Car } = {}
+
+local function blocked(car: Car, riders: { Vector3 }): boolean
+	local pos, look = car.pos :: Vector3, car.look :: Vector3
+	local function inPath(p: Vector3): boolean
+		local d = (p - pos) * Vector3.new(1, 0, 1)
+		local along = d:Dot(look)
+		return along > 1 and along < LOOK_AHEAD and (d - look * along).Magnitude < LANE_HALF
+	end
+	for _, r in riders do
+		if inPath(r) then
+			return true
+		end
+	end
+	for _, other in drawn do
+		if other ~= car and other.pos and inPath(other.pos) then
+			if (other.look :: Vector3):Dot(look) > 0.9 or other.index < car.index then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+RunService.Heartbeat:Connect(function(dt)
 	local now = workspace:GetServerTimeNow()
 	local focus = camera.Focus.Position
 	table.clear(moveParts)
 	table.clear(moveCFrames)
+	table.clear(drawn)
 
+	-- where every nearby car would be (its shared position minus its own lag)
 	for _, car in cars do
-		local s = (car.offset + car.speed * now) % car.path.length
+		local s = (car.offset + car.speed * now - car.lag) % car.path.length
 		local pos = WalkMath.at(car.path, s)
 		if (pos - focus).Magnitude > DRAW_RADIUS then
 			if car.model then
 				car.model:Destroy()
 				car.model = nil
 			end
+			car.pos, car.lag = nil, 0 -- out of sight it's simply back on schedule
 			continue
-		end
-		if not car.model then
-			spawnCar(car)
 		end
 		-- face a couple of studs ahead so corners turn smoothly instead of in steps
 		local ahead = WalkMath.at(car.path, (s + 3) % car.path.length)
 		local look = (ahead - pos) * Vector3.new(1, 0, 1)
-		local cf = if look.Magnitude > 0.01 then CFrame.lookAt(pos, pos + look) else CFrame.new(pos)
-		local velocity = if look.Magnitude > 0.01 then look.Unit * car.speed else Vector3.zero
+		car.pos, car.look = pos, if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		table.insert(drawn, car)
+	end
+
+	local riders = {}
+	for _, p in Players:GetPlayers() do
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			table.insert(riders, root.Position)
+		end
+	end
+
+	for _, car in drawn do
+		local stopped = car.lag < MAX_LAG and blocked(car, riders)
+		car.lag = if stopped then car.lag + car.speed * dt else math.max(0, car.lag - car.speed * CATCH_UP * dt)
+		if not car.model then
+			spawnCar(car)
+		end
+		local pos, look = car.pos :: Vector3, car.look :: Vector3
+		local velocity = if stopped then Vector3.zero else look * car.speed
 		for k, p in car.parts do
 			table.insert(moveParts, p)
-			table.insert(moveCFrames, cf * car.rest[k])
+			table.insert(moveCFrames, CFrame.lookAt(pos, pos + look) * car.rest[k])
 			p.AssemblyLinearVelocity = velocity -- so a hit shoves you along with it
 		end
 	end
