@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemIcons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemIcons"))
 
 local Ui = {}
+Ui.onClick = nil :: (() -> ())? -- set by the client: the click sound
 
 Ui.colour = {
 	cream = Color3.fromRGB(255, 248, 236),
@@ -114,6 +115,9 @@ function Ui.button(parent: Instance, label: string, colour: Color3, size: UDim2,
 	Ui.text({ Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 5), Text = label, Parent = face })
 	face.MouseButton1Down:Connect(function()
 		face.Position = UDim2.fromOffset(0, 4)
+		if Ui.onClick and face.Interactable then
+			Ui.onClick()
+		end
 	end)
 	local function up()
 		face.Position = UDim2.new()

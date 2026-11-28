@@ -701,6 +701,12 @@ local function onPlayerAdded(player: Player)
 		local profile = Data.load(player)
 		coins.Value = profile.coins
 		syncLevel(player, profile)
+		player:SetAttribute("Music", profile.settings.music ~= false)
+		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
+		player:SetAttribute(
+			"Feel",
+			if Config.Presets[profile.settings.feel] then profile.settings.feel else Config.DefaultPreset
+		)
 		Store.refreshPasses(player)
 		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
 		if streak and reward then
@@ -948,6 +954,17 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 				featured = Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
 				streak = profile.streak,
 			})
+		end
+		return
+	elseif kind == "Setting" then
+		-- music / sound effects on or off, saved with the player
+		local profile = Data.get(player)
+		if profile and (arg == "music" or arg == "sfx") then
+			profile.settings[arg] = not profile.settings[arg]
+			player:SetAttribute(if arg == "music" then "Music" else "Sfx", profile.settings[arg])
+		elseif profile and type(arg) == "number" and Config.Presets[arg] then
+			profile.settings.feel = arg -- the handling preset
+			player:SetAttribute("Feel", arg)
 		end
 		return
 	elseif kind == "GetDaily" then

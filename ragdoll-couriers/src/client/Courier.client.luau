@@ -30,6 +30,10 @@ local cleanCombo = 0
 ---------------------------------------------------------------------------- HUD
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
+Ui.onClick = function()
+	Audio.play("click", 1, 0.5)
+end
 local C = Ui.colour
 local make = Ui.make
 
@@ -185,7 +189,7 @@ local garageButton = menuButton("GARAGE", C.orange)
 local storeButton = menuButton("STORE", C.pink)
 local dexButton = menuButton("DEX", C.teal)
 local dailyButton = menuButton("DAILY", C.gold)
-local feelButton = menuButton("FEEL", C.purple)
+local settingsButton = menuButton("SETTINGS", C.purple)
 local resetButton = menuButton("RESET", C.grey)
 jobsSlot.Visible = false
 -- a letter on each round button stands in for an icon
@@ -196,22 +200,23 @@ for b, letter in
 		[storeButton] = "$",
 		[dexButton] = "D",
 		[dailyButton] = "*",
-		[feelButton] = "~",
+		[settingsButton] = "S",
 		[resetButton] = "R",
 	}
 do
 	(b:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = letter
 end
 
-local function setFeelLabel()
-	(feelButton.Parent :: Frame).Parent:FindFirstChildOfClass("TextLabel").Text = "FEEL: " .. string.upper(tune.name)
+-- the handling feel is saved with the player (attribute Feel, set by the server)
+local function applyFeel()
+	local f = player:GetAttribute("Feel")
+	if type(f) == "number" and Config.Presets[f] then
+		presetIndex = f
+		tune = Config.Presets[f]
+	end
 end
-setFeelLabel()
-feelButton.Activated:Connect(function()
-	presetIndex = presetIndex % #Config.Presets + 1
-	tune = Config.Presets[presetIndex]
-	setFeelLabel()
-end)
+applyFeel()
+player:GetAttributeChangedSignal("Feel"):Connect(applyFeel)
 resetButton.Activated:Connect(function()
 	remote:FireServer("Reset")
 end)
@@ -254,6 +259,9 @@ task.spawn(function()
 		-- count up to the new total
 		local from, to = shown, coins.Value
 		shown = to
+		if to > from then
+			Audio.play("coin", 1, 0.45)
+		end
 		local t0 = os.clock()
 		while os.clock() - t0 < 0.6 and shown == to do
 			coinsLabel.Text = commas(from + (to - from) * (os.clock() - t0) / 0.6)
@@ -266,17 +274,6 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------------- juice
-
-local function sound(id: string, speed: number?)
-	local s = make("Sound", { SoundId = id, Volume = 0.8, PlaybackSpeed = speed or 1, Parent = gui })
-	s:Play()
-	s.Ended:Once(function()
-		s:Destroy()
-	end)
-	task.delay(5, function()
-		s:Destroy()
-	end)
-end
 
 local shake = 0
 RunService:BindToRenderStep("CourierShake", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -1132,6 +1129,74 @@ local function showDaily(data: any)
 	end
 end
 
+-- Settings: handling feel, music, sound effects, and a reset for when you're stuck.
+local function showSettings()
+	local s = Ui.screen(root, "SETTINGS", C.purple, backToBoard)
+	local c = Ui.card(s, UDim2.fromOffset(620, 400), UDim2.new(0.5, -310, 0, 110))
+	local function rowLabel(y: number, label: string)
+		Ui.text(
+			{
+				Size = UDim2.fromOffset(220, 34),
+				Position = UDim2.fromOffset(28, y + 10),
+				Text = label,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = c,
+			},
+			true
+		)
+	end
+	rowLabel(24, "Handling")
+	for k, preset in Config.Presets do
+		local b = Ui.button(
+			c,
+			string.upper(preset.name),
+			if k == presetIndex then C.purple else C.grey,
+			UDim2.fromOffset(110, 50),
+			UDim2.fromOffset(250 + (k - 1) * 120, 24)
+		)
+		b.Activated:Connect(function()
+			presetIndex, tune = k, Config.Presets[k] -- straight away; the server saves it
+			remote:FireServer("Setting", k)
+			showSettings()
+		end)
+	end
+	local function toggleRow(y: number, label: string, attribute: string, key: string)
+		rowLabel(y, label)
+		local isOn = player:GetAttribute(attribute) ~= false
+		local b = Ui.button(
+			c,
+			if isOn then "ON" else "OFF",
+			if isOn then C.green else C.grey,
+			UDim2.fromOffset(150, 50),
+			UDim2.fromOffset(250, y)
+		)
+		b.Activated:Connect(function()
+			remote:FireServer("Setting", key)
+			player:GetAttributeChangedSignal(attribute):Wait()
+			showSettings()
+		end)
+	end
+	toggleRow(104, "Music", "Music", "music")
+	toggleRow(184, "Sound effects", "Sfx", "sfx")
+	rowLabel(264, "Stuck?")
+	local reset = Ui.button(c, "RESET VEHICLE (R)", C.orange, UDim2.fromOffset(300, 50), UDim2.fromOffset(250, 264))
+	reset.Activated:Connect(function()
+		Ui.close()
+		remote:FireServer("Reset")
+	end)
+	Ui.text(
+		{
+			Size = UDim2.new(1, -40, 0, 22),
+			Position = UDim2.new(0, 20, 1, -40),
+			Text = "Everything here is saved with your courier.",
+			TextColor3 = Color3.fromRGB(110, 110, 120),
+			Parent = c,
+		},
+		true
+	)
+end
+settingsButton.Activated:Connect(showSettings)
+
 -- The result screen: stars for condition, the pay breakdown, the coins and XP, NEXT JOB.
 local function showResult(data: any)
 	resultOpen = true
@@ -1163,7 +1228,7 @@ local function showResult(data: any)
 			task.delay(0.15 * k, function()
 				if star.Parent then
 					Ui.pop(star)
-					sound(Config.Sounds.deliver, 1 + k * 0.15)
+					Audio.play("star", 1 + k * 0.12)
 				end
 			end)
 		end
@@ -1297,7 +1362,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		end
 	elseif kind == "Hit" then
 		shake = math.min(1, shake + data / 15)
-		sound(Config.Sounds.hit, 1 + math.random() * 0.3)
+		Audio.play("hit", 1 + math.random() * 0.3)
 		if parcelGui then
 			local label = parcelGui:FindFirstChildOfClass("TextLabel") :: TextLabel
 			label.TextColor3 = Color3.fromRGB(255, 40, 40)
@@ -1327,7 +1392,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		)
 		shake = 1
 		camera.FieldOfView = 90
-		sound(Config.Sounds.crash, 0.9 + math.random() * 0.3)
+		Audio.play("crash", 0.9 + math.random() * 0.3, 0.9)
 		showPopup(CRASH_WORDS[math.random(#CRASH_WORDS)], nil, Color3.fromRGB(255, 120, 80), 1.2)
 	elseif kind == "Recover" then
 		for p, was in savedCollide do
@@ -1343,18 +1408,26 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		ragdolled = false
 	elseif kind == "Delivered" then
 		cleanCombo = if data.cleanBonus > 0 then cleanCombo + 1 else 0
-		sound(Config.Sounds.deliver, 1 + math.min(cleanCombo, 8) * 0.08) -- rising pitch on a clean streak
+		Audio.play("deliver", 1 + math.min(cleanCombo, 8) * 0.06) -- rising pitch on a clean streak
 		job = nil
 		showJobCard(nil)
 		showResult(data)
 	elseif kind == "Lost" then
+		if string.find(data, "THIEF", 1, true) then
+			Audio.play("thief")
+		end
 		showPopup(data, nil, Color3.fromRGB(255, 90, 90), 2)
 	elseif kind == "LevelUp" then
-		sound(Config.Sounds.deliver, 0.8)
+		Audio.play("levelup")
 		local sub = if #data.districts > 0 then "New district: " .. table.concat(data.districts, ", ") .. "!" else nil
 		showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
 	elseif kind == "Bonus" then
-		sound(Config.Sounds.deliver, 1.4)
+		Audio.play(
+			if string.find(data, "Near miss", 1, true)
+				then "nearmiss"
+				elseif string.find(data, "BOOST", 1, true) then "boost"
+				else "coin"
+		)
 		showPopup(data, nil, C.gold, 1.2)
 	end
 end)

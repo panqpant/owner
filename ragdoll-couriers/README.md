@@ -67,6 +67,14 @@ outlines, chunky buttons, rarity colours), on a virtual 1280 x 720 screen scaled
 - **Delivered:** stars for condition, the pay breakdown, coins counting up, XP, NEXT JOB.
 Item pictures need the icon sheets uploaded (see *Items*); until then each shows a rarity tile with its initial.
 
+## Sound
+Every sound is our own, synthesised by `art/audio/synth.py` (no samples): click, coin, star, deliver,
+level up, crash, hit, near miss, rocket boost, thief alarm, an engine loop and a 30 s music loop, in
+`art/export/audio/*.ogg`. Upload them (Asset Manager) and paste each id into `Config.Sounds`; until then
+Studio's built-in sounds stand in for the main ones. `src/client/Audio.luau` plays them: every vehicle
+has a 3D engine that rises in pitch and volume with speed (pitch per vehicle in `Config.EnginePitch`).
+Music and effects can be turned off in **Settings** (saved per player, with the handling feel).
+
 ## Saving
 `Services/Data` keeps each player's coins, XP and level, deliveries, vehicles, upgrades, districts, settings, stats, daily-reward state and processed purchase receipts in the DataStore `Couriers_v1`.
 - Session-locked, so two servers never overwrite each other when a player hops.

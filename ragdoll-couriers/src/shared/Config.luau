@@ -252,11 +252,33 @@ Config.ThiefCatchCoins = 15
 Config.JobMinDistance = 250 -- city jobs go somewhere between these (studs, straight line)
 Config.JobMaxDistance = 900
 
--- Sounds. Built-in Studio sounds so nothing needs uploading; swap for better ones later.
+-- Sounds: all synthesised for this game by art/audio/synth.py (art/export/audio/*.ogg). Upload them and
+-- paste each "rbxassetid://..." here. Until then the fallbacks (built into Studio) stand in, or it's silent.
 Config.Sounds = {
+	click = "",
+	coin = "",
+	star = "",
+	deliver = "",
+	levelup = "",
+	crash = "",
+	hit = "",
+	nearmiss = "",
+	boost = "",
+	thief = "",
+	engine = "", -- a seamless loop, pitched with speed
+	music = "", -- a 30 s seamless loop
+}
+Config.SoundFallbacks = {
 	crash = "rbxasset://sounds/uuhhh.mp3",
 	deliver = "rbxasset://sounds/electronicpingshort.wav",
+	coin = "rbxasset://sounds/electronicpingshort.wav",
+	star = "rbxasset://sounds/electronicpingshort.wav",
+	levelup = "rbxasset://sounds/electronicpingshort.wav",
 	hit = "rbxasset://sounds/action_jump_land.mp3",
 }
+Config.MusicVolume = 0.25
+-- Engine pitch per vehicle (x the loop's pitch at rest); it rises with speed up to +EngineRev.
+Config.EnginePitch = { Scooter = 1, EBike = 1.7, CargoBike = 0.85, Van = 0.6, RocketScooter = 1.3 }
+Config.EngineRev = 1.1
 
 return Config
