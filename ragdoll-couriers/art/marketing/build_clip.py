@@ -29,7 +29,8 @@ FRAMES = os.path.join(OUT, "_clip_frames")
 FONT = os.path.join(ART, "fonts", "FredokaOne-Regular.ttf")
 FPS = 24
 TEST = "--test" in sys.argv
-W, H = (360, 640) if TEST else (720, 1280)
+W, H = (360, 640) if TEST else (540, 960)  # rendered at this size: plenty for a phone, ~2x faster...
+OW, OH = (W, H) if TEST else (1080, 1920)  # ...and upscaled before the captions go on, so the text is sharp
 
 # ---------------------------------------------------------------- the stunt (Blender studs; the Hub ramp
 # sits at (0, 0) rising toward -Y, the spawn is at (0, 80), the fountain at (0, -80))
@@ -128,7 +129,7 @@ def build():
     sc.collection.objects.link(target)
     cam_loc, cam_target, lens = (10, START_Y + 16, 6), (0, START_Y, 3), 24
     bt.camera(cam_loc, cam_target, lens, (W, H))
-    sc.cycles.samples = 8 if TEST else 14  # denoised: enough for a phone screen
+    sc.cycles.samples = 8 if TEST else 10  # denoised: enough for a phone screen
     cam = sc.camera
     track = cam.constraints.new("TRACK_TO")
     track.target, track.track_axis, track.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
@@ -206,20 +207,55 @@ def build():
         target.keyframe_insert("location", frame=f)
 
 
+# ---------------------------------------------------------------- speed
+def speed_up():
+    """Only what the camera can see, rendered as cheaply as a phone screen allows (~4x faster):
+    small things far from the Hub are hidden (big buildings and terrain stay for the skyline), the
+    scene is kept between frames, and the light paths are trimmed."""
+    sc = bpy.context.scene
+    size: dict = {}
+
+    def extent(o):
+        if o.instance_type == "COLLECTION" and o.instance_collection:
+            c = o.instance_collection
+            if c.name not in size:
+                size[c.name] = max((max(m.dimensions) for m in c.all_objects if m.type == "MESH"), default=0)
+            return size[c.name]
+        return max(o.dimensions) if o.type == "MESH" else 0
+
+    hidden = 0
+    for o in sc.objects:
+        if o.parent is not None or o.type not in ("MESH", "EMPTY") or o.animation_data:
+            continue
+        if o.type == "MESH" and o.location.length < 1:  # whole-map meshes (terrain, roads) sit at the origin
+            continue
+        far = (Vector((o.location.x, o.location.y)) - Vector((0, -30))).length
+        if far > 260 and extent(o) < 18:
+            o.hide_render = True
+            hidden += 1
+    print("hidden", hidden, "small far-away objects", flush=True)
+    sc.render.use_persistent_data = True
+    c = sc.cycles
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 4, 2, 1, 2
+    c.transparent_max_bounces, c.volume_bounces = 4, 0
+    c.caustics_reflective = c.caustics_refractive = False
+    c.use_adaptive_sampling, c.adaptive_threshold = True, 0.05
+
+
 # ---------------------------------------------------------------- overlays, sound, encode
 def overlay(path, f):
     """The caption, the WIPEOUT popup (the game's own look) and the end card."""
     from PIL import Image, ImageDraw, ImageFont
 
-    img = Image.open(path).convert("RGBA")
+    img = Image.open(path).convert("RGBA").resize((OW, OH), Image.LANCZOS)
     d = ImageDraw.Draw(img)
     t = f / FPS
-    k = W / 720
+    k = OW / 720
 
     def text(s, y, size, fill, stroke=None):
         font = ImageFont.truetype(FONT, int(size * k))
         w = d.textlength(s, font=font)
-        d.text(((W - w) / 2, y * k), s, font=font, fill=fill, stroke_width=int((stroke or size / 9) * k), stroke_fill=(24, 22, 30))
+        d.text(((OW - w) / 2, y * k), s, font=font, fill=fill, stroke_width=int((stroke or size / 9) * k), stroke_fill=(24, 22, 30))
 
     land_t = T_LIP + C_T + (SLOW_TO - SLOW_FROM) * (1 / SLOW - 1)  # when the courier hits the water, in clip time
     end_t = CLIP_SECONDS - 1.4
@@ -234,14 +270,14 @@ def overlay(path, f):
             if t > land_t + 0.5:
                 text("24 m flung · into the fountain  +24", 330, 34, (255, 255, 255))
     else:
-        img = Image.new("RGBA", (W, H), (255, 178, 30, 255))
+        img = Image.new("RGBA", (OW, OH), (255, 178, 30, 255))
         d = ImageDraw.Draw(img)
         logo = Image.open(os.path.join(OUT, "logo.png")).convert("RGBA")
-        lw = int(W * 0.86)
-        logo = logo.resize((lw, int(logo.height * lw / logo.width)))
-        img.alpha_composite(logo, ((W - lw) // 2, int(H * 0.3)))
-        text("Deliver ANYTHING.", int(H * 0.62 / k), 50, (255, 255, 255))
-        text("Free on Roblox", int(H * 0.70 / k), 44, (255, 255, 255))
+        lw = int(OW * 0.86)
+        logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
+        img.alpha_composite(logo, ((OW - lw) // 2, int(OH * 0.3)))
+        text("Deliver ANYTHING.", int(OH * 0.62 / k), 50, (255, 255, 255))
+        text("Free on Roblox", int(OH * 0.70 / k), 44, (255, 255, 255))
     img.convert("RGB").save(path)
 
 
@@ -272,6 +308,7 @@ def audio(out):
 def main():
     os.makedirs(FRAMES, exist_ok=True)
     build()
+    speed_up()
     sc = bpy.context.scene
     frames = [30, 62, 90, 120, 150, 175] if TEST else range(FRAME_COUNT)
     end_frame = int((CLIP_SECONDS - 1.4) * FPS)
