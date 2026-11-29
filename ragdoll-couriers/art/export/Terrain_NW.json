@@ -1,5 +1,5 @@
 {
- "triangles": 14291,
+ "triangles": 14258,
  "parts": {
   "Chunk_0_6": {
    "triangles": 2,
@@ -242,7 +242,7 @@
    ]
   },
   "Chunk_5_6": {
-   "triangles": 105,
+   "triangles": 72,
    "centre": [
     -125.0,
     -0.1,

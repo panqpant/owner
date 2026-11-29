@@ -205,23 +205,29 @@ def plan(seed: int = 7) -> dict:
                 # power poles on the far side, every 80 studs
                 px, py = (x - 22, y) if along_ns else (x, y - 22)
                 place("Street_PowerPole", px, py, 0 if along_ns else 90, district, line=(along_ns, round(x if along_ns else y)))
-            if (i + j) % 2 == 0:
-                lx, ly = side_a if (i + j) % 4 == 0 else side_b
-                lamp_rot = (face_a if (i + j) % 4 == 0 else face_b) + 180  # lamp arm reaches over the road
+            town = district in ("Hub", "Suburbs", "OldTown", "Docks", "Downtown")
+            if town or (i + j) % 2 == 0:  # every 40 studs in town (alternating sides), 80 elsewhere
+                lx, ly = side_a if (i + j) % 2 == 0 else side_b
+                lamp_rot = (face_a if (i + j) % 2 == 0 else face_b) + 180  # lamp arm reaches over the road
                 place("Street_Lamp", lx, ly, lamp_rot, district)
-            if district == "Suburbs" and (i + j) % 2 == 1:
-                place("Street_Tree", *(side_b if (i * 3 + j) % 2 else side_a), rnd.choice((0, 90, 180, 270)), district)
-                if rnd.random() < 0.15:
-                    place("Street_Hydrant", *side_a, face_a, district)
-            elif district == "Downtown" and (i + j) % 2 == 1:
-                place("Street_Tree", *(side_a if i % 2 else side_b), 0, district)
+            if district == "Suburbs":  # a tree every tile, on the side without the lamp
+                # (no rnd here on the new tiles: the shared random sequence must not shift, or every later
+                # random placement moves; the original odd tiles keep their rnd calls)
+                if (i + j) % 2 == 1:
+                    place("Street_Tree", *(side_b if (i * 3 + j) % 2 else side_a), rnd.choice((0, 90, 180, 270)), district)
+                    if rnd.random() < 0.15:
+                        place("Street_Hydrant", *side_a, face_a, district)
+                else:
+                    place("Street_Tree", *side_b, ((i * 7 + j) % 4) * 90, district)
+            elif district == "Downtown":  # a tree every tile, opposite the lamp
+                place("Street_Tree", *(side_b if (i + j) % 2 == 0 else side_a), 0, district)
                 if (i + j) % 4 == 1:
                     place("Street_Bench", *(side_b if i % 2 else side_a), face_b if i % 2 else face_a, district)
             elif district == "OldTown" and (i + j) % 3 == 1:
                 place("Street_Bench", *side_b, face_b, district)
                 place("Street_Bin", *side_a, face_a, district)
-            elif district == "Hub" and (i + j) % 2 == 1:
-                place("Street_Tree", *side_b, 0, district)
+            elif district == "Hub":
+                place("Street_Tree", *(side_b if (i + j) % 2 == 0 else side_a), 0, district)
             elif district == "Outskirts" and rnd.random() < 0.35:
                 place("Mountain_Guardrail" if rnd.random() < 0.3 else "Street_Bush", *side_a, face_a + 90, district)
             # Hazards on the road itself
@@ -466,6 +472,25 @@ def plan(seed: int = 7) -> dict:
         place("Traffic_Car", 95 + k * 10, 160, 180, "Hub", CAR_PAINT[k % len(CAR_PAINT)], parked=True)
     for x in (-25, 25):
         place("Street_Bin", x, 105, 180, "Hub")
+    # Life on the plaza: food stalls either side of the spawn, rival couriers' vans lined up across from
+    # the cars, parcels stacked by the depot doors, flowerbeds and lamps down the boulevard, a bus stop.
+    for sx in (-1, 1):
+        for y in (45, 0):
+            place("OldTown_MarketStall", sx * 40, y, 270 if sx > 0 else 90, "Hub")
+        for k in range(3):
+            place("Docks_Crate", sx * (34 + k * 3.4), 118, (k * 90) % 180, "Hub")
+            if k < 2:
+                place("Docks_Crate", sx * (35.7 + k * 3.4), 118, 90 - (k * 90) % 180, "Hub", z=3.0)
+        for y in (-40, -110, -150):
+            place("Street_FlowerBed", sx * 30, y, 90, "Hub")
+        for y in (30, -20, -60, -100, -140):
+            place("Street_Lamp", sx * 28, y, 90 if sx > 0 else 270, "Hub")
+        place("Street_Bench", sx * 30, -60, 270 if sx > 0 else 90, "Hub")
+    for k in range(6):
+        place("Traffic_Van", -95 - k * 12, 160, 180, "Hub", CAR_PAINT[(k + 3) % len(CAR_PAINT)], parked=True)
+    place("Street_BusStop", 40, 100, 270, "Hub")
+    place("Street_PhoneBox", -40, 105, 180, "Hub")
+    place("Street_Postbox", 32, 120, 180, "Hub")
     from terrain import HUB_PARKS
 
     for cx, cy in HUB_PARKS:  # four small parks (grass under them comes from terrain.py)

@@ -185,9 +185,15 @@ class Terrain:
             return "sand"
         patch = fbm(x / 90, y / 90, 55) > 0.6  # soft worn patches, not a pattern
         if district == "Hub":
+            # lawns, with paving only where people ride and walk: beside the roads, and the central
+            # boulevard from the spawn to the depot (an empty grey plaza was the first thing players saw)
+            boulevard = (abs(x) < 12 and -125 < y < 175) or math.hypot(x, y - 80) < 24 or (abs(x) < 34 and y > 100)
+            ring = abs(math.hypot(x, y + 80) - 32) < 8  # a paved ring round the fountain
             if any(math.hypot(x - px, y - py) < 40 for px, py in HUB_PARKS):
                 return "grass"
-            return "concrete" if patch else "lightgrey"
+            if boulevard or ring or self._road_distance(x, y) < 10 or math.hypot(x, y + 80) < 30:
+                return "concrete" if patch else "lightgrey"
+            return "grass"
         if district == "Downtown" or district == "Docks":
             return "stone" if patch else "concrete"
         if district == "OldTown":
