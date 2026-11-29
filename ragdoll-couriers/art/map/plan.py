@@ -132,11 +132,11 @@ def _sizes() -> dict:
     return out
 
 
-HOUSE_PAINT = ["fff1d6", "ffd6d6", "d6ecff", "e3ffd6", "fff3b0", "ffe0c2", "e8dcff", "f4f4f8", "cfe8e0"]
+HOUSE_PAINT = ["ffe2a8", "ffc2b8", "b8dcff", "cdeeb5", "fff08a", "ffcf9e", "d9c7ff", "f4f4f8", "a8dccb"]  # pastel, but not near-white
 TERRACE_PAINT = ["b9553f", "b9553f", "a4452f", "c86a4e", "efe3c8", "dfe9e2", "c9d6e8", "e8cfa0", "d9b8b0", "f4f4f8"]  # brick reds weighted, then painted fronts
 SHOP_PAINT = ["f6c26b", "8fc1e3", "e98b7d", "b5d99c", "f4f4f8", "d4a5c9"]
 CONTAINER_PAINT = ["e8443a", "3a7bf0", "43b85c", "ff9a2e", "1fb5a8", "8b5cf6", "ffd23f"]
-TOWER_PAINT = ["f4f4f8", "c9ccd4", "3a3d46", "e8d39a", "8a8f9c", "d6ecff", "23306b"]
+TOWER_PAINT = ["f4f4f8", "2f6f73", "3a3d46", "e8d39a", "a34a3a", "b8dcff", "23306b"]  # same count: same layout
 LANDMARKS = {
     "school": (12, 1),  # Suburbs frontage plot facing the east avenue
     "clocktower": (0, 16),  # Old Town courtyard
