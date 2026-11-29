@@ -2,8 +2,9 @@
 cartoon face, thick black outlines on everything, the TV and scooter flying, on a loud starburst. No
 scenery: it has to read at the ~150 px the front page shows it at.
 
-Run:  python marketing/build_poster_icon.py
-Writes export/marketing/icon.png (1024) and previews/_icon_check.png (the icon at front-page sizes).
+Run:  python marketing/build_poster_icon.py           (the icon)
+      python marketing/build_poster_icon.py b c       (alternatives for Roblox's icon A/B test)
+Writes export/marketing/icon.png (or icon_b.png, icon_c.png) and previews/_icon_check*.png (at front-page sizes).
 """
 
 import math
@@ -21,6 +22,7 @@ from mathutils import Vector  # noqa: E402
 
 import build_thumbnails as bt  # noqa: E402  (vehicle / parcel staging helpers)
 import courier as courier_mod  # noqa: E402
+from assets import deliverables  # noqa: E402
 
 OUT = os.path.join(lib.EXPORT, "marketing")
 SIZE = 1024
@@ -123,29 +125,42 @@ def ink(objs, thickness):
         mod.material_offset = len(o.data.materials) - 1
 
 
+# ---------------------------------------------------------------- variants (for Roblox's icon A/B test)
+# a: the icon. b: cool blue (stands out among the orange icons), a fish tank flying. c: purple, a
+# Legendary dragon egg flying (the rare-item hook). Same courier and face in all three: one character.
+VARIANTS = {
+    "a": {"file": "icon.png", "parcel": ("Parcel_Cake", (-3.0, 2.0, 4.6), (-50, 15, 25)), "scooter": "e8443a",
+          "base": (255, 178, 30), "rays": (255, 214, 70), "glow": (255, 250, 220), "edge": (230, 90, 20)},
+    "b": {"file": "icon_b.png", "parcel": ("Parcel_FishTank", (-2.3, 1.2, 4.3), (-12, 8, 22)), "scooter": "e8448c",
+          "base": (40, 140, 255), "rays": (95, 190, 255), "glow": (230, 248, 255), "edge": (20, 55, 170)},
+    "c": {"file": "icon_c.png", "parcel": ("Parcel_DragonEgg", (-3.0, 2.0, 4.6), (-40, 25, 20)), "scooter": "43b85c",
+          "base": (150, 70, 235), "rays": (190, 120, 255), "glow": (255, 235, 255), "edge": (70, 20, 140)},
+}
+
+
 # ---------------------------------------------------------------- background and finish
-def starburst(n, centre):
+def starburst(n, centre, v=VARIANTS["a"]):
     from PIL import Image, ImageDraw, ImageFilter
 
-    img = Image.new("RGB", (n, n), (255, 178, 30))
+    img = Image.new("RGB", (n, n), v["base"])
     d = ImageDraw.Draw(img)
     cx, cy = centre
     rays = 18
     for k in range(rays):
         a0, a1 = (k * 2) * math.pi / rays, (k * 2 + 1) * math.pi / rays
         R = n * 1.5
-        d.polygon([(cx, cy), (cx + math.cos(a0) * R, cy + math.sin(a0) * R), (cx + math.cos(a1) * R, cy + math.sin(a1) * R)], fill=(255, 214, 70))
+        d.polygon([(cx, cy), (cx + math.cos(a0) * R, cy + math.sin(a0) * R), (cx + math.cos(a1) * R, cy + math.sin(a1) * R)], fill=v["rays"])
     glow = Image.new("L", (n, n), 0)
     ImageDraw.Draw(glow).ellipse((cx - n * 0.35, cy - n * 0.35, cx + n * 0.35, cy + n * 0.35), fill=255)
     glow = glow.filter(ImageFilter.GaussianBlur(n // 8))
-    img = Image.composite(Image.new("RGB", (n, n), (255, 250, 220)), img, glow)
+    img = Image.composite(Image.new("RGB", (n, n), v["glow"]), img, glow)
     edge = Image.new("L", (n, n), 0)
     ImageDraw.Draw(edge).ellipse((-n * 0.25, -n * 0.25, n * 1.25, n * 1.25), fill=255)
     edge = edge.filter(ImageFilter.GaussianBlur(n // 10))
-    return Image.composite(img, Image.new("RGB", (n, n), (230, 90, 20)), edge)  # warm vignette
+    return Image.composite(img, Image.new("RGB", (n, n), v["edge"]), edge)  # vignette
 
 
-def finish(render_path, out_path):
+def finish(render_path, out_path, v=VARIANTS["a"]):
     """Starburst behind, a thick dark sticker outline round the whole cut-out, then the render on top."""
     from PIL import Image, ImageFilter
 
@@ -153,7 +168,7 @@ def finish(render_path, out_path):
     n = fg.width
     a = fg.getchannel("A")
     bbox = a.getbbox()
-    bg = starburst(n, ((bbox[0] + bbox[2]) // 2, (bbox[1] + bbox[3]) // 2)).convert("RGBA")
+    bg = starburst(n, ((bbox[0] + bbox[2]) // 2, (bbox[1] + bbox[3]) // 2), v).convert("RGBA")
     rim = a.point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(1.5))
     sticker = Image.new("RGBA", (n, n), INK)
     sticker.putalpha(rim)
@@ -165,7 +180,7 @@ def finish(render_path, out_path):
     bg.convert("RGB").save(out_path)
 
 
-def check_sheet(icon_path):
+def check_sheet(icon_path, name="_icon_check"):
     """The icon at the sizes players actually see it: front-page tile, search result, and full."""
     from PIL import Image
 
@@ -174,10 +189,11 @@ def check_sheet(icon_path):
     out.paste(icon.resize((512, 512), Image.LANCZOS), (20, 20))
     out.paste(icon.resize((150, 150), Image.LANCZOS), (552, 20))
     out.paste(icon.resize((90, 90), Image.LANCZOS), (552 + 180, 20))
-    out.save(os.path.join(lib.PREVIEWS, "_icon_check.png"))
+    out.save(os.path.join(lib.PREVIEWS, name + ".png"))
 
 
-def main():
+def main(key="a"):
+    v = VARIANTS[key]
     os.makedirs(OUT, exist_ok=True)
     lib.reset()
     lib.write_palette()
@@ -190,8 +206,10 @@ def main():
     head.scale = (1.5, 1.5, 1.5)  # cartoon big head: the face is what reads at 150 px
     face_decal(head, face)
     # the camera looks toward -Y, so -X is frame right
-    bt.parcel("Parcel_Cake", (-3.0, 2.0, 4.6), (-50, 15, 25))  # flying past the lens, upper right: bright and funny
-    bt.vehicle("Vehicle_Scooter", (3.2, -3.0, -0.6), (40, -35, 120), "e8443a")  # flipping away, lower left
+    kind, where, turn = v["parcel"]
+    place = bt.parcel if kind in bt.parcels.ASSETS else lambda k, l, r: bt.place(deliverables.ASSETS[k]()[0], l, r, None, k)
+    place(kind, where, turn)  # flying past the lens, upper right: bright and funny
+    bt.vehicle("Vehicle_Scooter", (3.2, -3.0, -0.6), (40, -35, 120), v["scooter"])  # flipping away, lower left
     bpy.context.view_layer.update()
     ink([o for o in sc.objects if o.type == "MESH"], 0.07)
 
@@ -226,11 +244,12 @@ def main():
     raw = os.path.join(tempfile.gettempdir(), "_icon_raw.png")
     sc.render.filepath = raw
     bpy.ops.render.render(write_still=True)
-    out = os.path.join(OUT, "icon.png")
-    finish(raw, out)
-    check_sheet(out)
+    out = os.path.join(OUT, v["file"])
+    finish(raw, out, v)
+    check_sheet(out, "_icon_check" if key == "a" else "_icon_check_" + key)
     print("wrote", out)
 
 
 if __name__ == "__main__":
-    main()
+    for key in sys.argv[1:] or ["a"]:
+        main(key)
