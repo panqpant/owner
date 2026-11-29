@@ -260,7 +260,10 @@ local resetButton = menuButton("RESET", C.grey, "reset", "R")
 jobsSlot.Visible = false
 -- New players see only what they need: the menus appear after the first delivery (a little reveal).
 local function revealMenus(animate: boolean)
-	local open = (player:GetAttribute("Deliveries") or 0) >= 1
+	local deliveries = player:GetAttribute("Deliveries") or 0
+	local open = deliveries >= 1
+	-- the pop is for the first delivery only; a returning player's menus just appear when their save loads
+	animate = animate and deliveries == 1
 	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot, topSlot } do
 		if open and animate and not slot.Visible then
 			task.delay(3, function() -- after the Delivered screen has had its moment

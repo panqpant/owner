@@ -25,10 +25,11 @@ local TIPS = {
 local gui = Instance.new("ScreenGui")
 gui.Name = "Tutorial"
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 10 -- above the HUD and its menus (the job board covers the whole screen)
 gui.Parent = player:WaitForChild("PlayerGui")
 local banner = Instance.new("TextLabel")
 banner.Size = UDim2.new(0.5, 0, 0, 56)
-banner.Position = UDim2.new(0.13, 0, 1, -240) -- bottom: clear of the job board, the HUD and the thumb buttons
+banner.Position = UDim2.new(0.25, 0, 0.2, 0) -- set per tip (see tip): clear of whatever's on screen
 banner.BackgroundColor3 = Color3.fromRGB(255, 248, 236) -- the cream card look of every other screen (Ui.luau)
 banner.BackgroundTransparency = 0
 banner.Font = Enum.Font.FredokaOne
@@ -58,6 +59,8 @@ local function tip(key: string)
 	banner.Visible = true
 	banner.Size = UDim2.new(0.42, 0, 0, 40)
 	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.5, 0, 0, 56) }):Play()
+	-- on the job board, below its cards and NEW JOBS button; while riding, up top under the job card
+	banner.Position = if key == "pick" then UDim2.new(0.25, 0, 0.88, -28) else UDim2.new(0.25, 0, 0.2, 0)
 	if key == "done" then
 		task.delay(6, function()
 			banner.Visible = false
@@ -69,12 +72,14 @@ end
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Tutorial" then
 		active = true
-		tip("ride")
 	elseif kind == "Offers" then
-		tip("pick")
+		tip("pick") -- the board is what they see first
 	elseif kind == "Job" then
 		zone = data.zone
-		tip("follow")
+		tip("ride") -- now they're on the road: how to ride, then where to go
+		task.delay(4, function()
+			tip("follow")
+		end)
 	elseif kind == "Hit" then
 		tip("jolt")
 	elseif kind == "Ragdoll" then

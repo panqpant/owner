@@ -479,7 +479,8 @@ local function crash(player: Player, state: State, velocity: Vector3)
 	if state.parcel and parcelAttached(state) then
 		detachParcel(state)
 		state.parcel.AssemblyLinearVelocity = fling + Vector3.new(math.random(-8, 8), 6, math.random(-8, 8))
-		if cityMode and #walks > 0 and not state.thief and math.random() < Config.ThiefChance then
+		local veteran = (Data.get(player) or { deliveries = 0 }).deliveries >= 3 -- no thieves in someone's first runs
+		if cityMode and #walks > 0 and not state.thief and veteran and math.random() < Config.ThiefChance then
 			task.delay(1.2, function() -- once the parcel has landed
 				local parcel, body = state.parcel, state.vehicle and state.vehicle.PrimaryPart
 				if

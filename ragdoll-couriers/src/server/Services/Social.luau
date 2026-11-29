@@ -110,15 +110,24 @@ function Social.convoy(player: Player): boolean
 end
 
 -- Call after a delivery, for friends' convoy bonus.
+local lastAlert: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastAlert[player] = nil
+end)
+
 function Social.delivered(player: Player)
 	lastDelivered[player] = os.clock()
-	-- tell their friends here: deliver in the next minute and ride in convoy (+25%)
+	-- tell their friends here: deliver in the next minute and ride in convoy (+25%); at most once per
+	-- friend every 3 minutes, so it's a reminder rather than a popup every delivery
 	for friend in friendsOf[player] or {} do
-		remote:FireClient(
-			friend,
-			"Bonus",
-			`{player.DisplayName} delivered! Deliver within {Config.ConvoySeconds}s for CONVOY +25%`
-		)
+		if os.clock() - (lastAlert[friend] or -math.huge) > 180 then
+			lastAlert[friend] = os.clock()
+			remote:FireClient(
+				friend,
+				"Bonus",
+				`{player.DisplayName} delivered! Deliver within {Config.ConvoySeconds}s for CONVOY +25%`
+			)
+		end
 	end
 end
 
