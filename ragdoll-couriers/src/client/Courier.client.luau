@@ -438,16 +438,7 @@ RunService.PreSimulation:Connect(function(dt)
 		tune.accel *= Config.Products.RocketBoost.speed
 	end
 
-	-- spin the wheels with the forward speed
-	local forward = body.AssemblyLinearVelocity:Dot(body.CFrame.LookVector)
-	for _, motor in body:GetChildren() do
-		if motor:IsA("Motor6D") and motor.Part1 then
-			local radius = math.max(0.3, (motor.Part1 :: BasePart).Size.Y / 2)
-			local angle = ((motor:GetAttribute("Angle") or 0) :: number) - forward * dt / radius
-			motor:SetAttribute("Angle", angle % (2 * math.pi))
-			motor.Transform = CFrame.Angles(angle, 0, 0) -- wheels' axles are their X axis
-		end
-	end
+	-- (wheels spin and steer in Rider.client, for every vehicle on screen)
 
 	local mass = body.AssemblyMass
 	local g = workspace.Gravity
