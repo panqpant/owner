@@ -97,6 +97,7 @@ type State = {
 	thief: Actor?,
 	lastPedHit: number,
 	lastNearMiss: number,
+	lastReroll: number?,
 }
 local states: { [Player]: State } = {}
 
@@ -472,6 +473,64 @@ local function today(): number
 	return math.floor(os.time() / 86400)
 end
 
+-- The tag over each courier's head: name, level and title (Config.Titles), and VIP for pass owners.
+local function nameTag(player: Player)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not head or not humanoid then
+		return
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- ours replaces Roblox's
+	local gui = head:FindFirstChild("CourierTag") :: BillboardGui?
+	if not gui then
+		local g = Instance.new("BillboardGui")
+		g.Name = "CourierTag"
+		g.Size = UDim2.fromOffset(220, 58)
+		g.StudsOffset = Vector3.new(0, 2.6, 0)
+		g.MaxDistance = 90
+		g.Parent = head
+		for k, name in { "Name", "Title" } do
+			local label = Instance.new("TextLabel")
+			label.Name = name
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.new(1, 0, 0, if k == 1 then 30 else 24)
+			label.Position = UDim2.fromOffset(0, if k == 1 then 0 else 32)
+			label.Font = Enum.Font.FredokaOne
+			label.TextScaled = true
+			label.TextColor3 = if k == 1 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 210, 63)
+			label.TextStrokeTransparency = 0
+			label.Parent = g
+		end
+		gui = g
+	end
+	local level = player:GetAttribute("Level") or 1
+	local title = Config.Titles[1].title
+	for _, t in Config.Titles do
+		if level >= t.level then
+			title = t.title
+		end
+	end
+	local tag = gui :: BillboardGui
+	local vip = player:GetAttribute("Pass_VIP") == true
+	(tag:FindFirstChild("Name") :: TextLabel).Text = (if vip then "[VIP] " else "") .. player.DisplayName;
+	(tag:FindFirstChild("Name") :: TextLabel).TextColor3 = if vip
+		then Color3.fromRGB(200, 170, 255)
+		else Color3.new(1, 1, 1);
+	(tag:FindFirstChild("Title") :: TextLabel).Text = `Lv {level} · {title}`
+end
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("Head", 10)
+		nameTag(player)
+	end)
+	for _, a in { "Level", "Pass_VIP" } do
+		player:GetAttributeChangedSignal(a):Connect(function()
+			nameTag(player)
+		end)
+	end
+end)
+
 -- Level and XP progress as player attributes, for the HUD's level badge and XP bar.
 local function syncLevel(player: Player, profile: { [string]: any })
 	local level, into, need = Progress.level(profile.xp)
@@ -636,6 +695,12 @@ local function deliver(player: Player, state: State)
 		if job.kind == "customer" then
 			profile.stats.customersServed += 1
 		end
+	end
+	if Config.AnnounceRarities[item.rarity] then
+		remote:FireAllClients(
+			"Announce",
+			{ text = `{player.DisplayName} delivered a {string.upper(item.rarity)} {item.name}!`, rarity = item.rarity }
+		)
 	end
 	remote:FireClient(player, "Delivered", {
 		itemId = job.itemId,
@@ -1017,6 +1082,13 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			player:SetAttribute("Feel", arg)
 		end
 		return
+	elseif kind == "Reroll" then
+		-- "New jobs": a fresh board, at most every Config.RerollSeconds
+		if not state.job and state.offers and os.clock() - (state.lastReroll or -math.huge) >= Config.RerollSeconds then
+			state.lastReroll = os.clock()
+			makeOffers(player, state)
+		end
+		return
 	elseif kind == "Code" then
 		local profile = Data.get(player)
 		if not profile or type(arg) ~= "string" or #arg > 30 then
@@ -1095,6 +1167,27 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 end)
 
 ---------------------------------------------------------------------------- simulation watch
+
+-- Swiping: the first rival (other than the owner) riding close to a dropped parcel, if off cooldown.
+local lastSwipe: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastSwipe[player] = nil
+end)
+local function swiperOf(owner: Player, parcel: BasePart): Player?
+	for other, os_ in states do
+		local body = os_.vehicle and os_.vehicle.PrimaryPart
+		if
+			other ~= owner
+			and body
+			and not os_.ragdolled
+			and os.clock() - (lastSwipe[other] or -math.huge) >= Config.SwipeCooldown
+			and (parcel.Position - body.Position).Magnitude < Config.ReloadDistance
+		then
+			return other
+		end
+	end
+	return nil
+end
 
 local cosTilt = math.cos(math.rad(Config.TiltCrashDegrees))
 
@@ -1202,8 +1295,23 @@ RunService.Heartbeat:Connect(function()
 		end
 		if not parcelAttached(state) and state.detachedAt then
 			local near = (parcel.Position - body.Position).Magnitude < Config.ReloadDistance
+			local swiper = if state.thief then nil else swiperOf(player, parcel)
 			if not state.ragdolled and seat.Occupant and near and pv.Magnitude < 10 then
 				attachParcel(state)
+			elseif swiper then
+				-- a rival rode over it: they pocket a share, it bounces back to you a bit worse for wear
+				lastSwipe[swiper] = now
+				local share = math.max(1, math.floor(job.pay * Config.SwipeShare + 0.5))
+				Data.addCoins(swiper, share)
+				remote:FireClient(swiper, "Bonus", `Swiped {player.DisplayName}'s parcel! +{share}`)
+				state.condition = math.max(0, state.condition - Config.SwipeDamage)
+				parcel:SetAttribute("Condition", math.floor(state.condition + 0.5))
+				remote:FireClient(player, "Lost", `{swiper.DisplayName} swiped your parcel! -{Config.SwipeDamage}%`)
+				if not state.ragdolled then
+					attachParcel(state)
+				else
+					state.detachedAt = now -- they're still flying; it waits for them
+				end
 			elseif now - state.detachedAt > Config.ParcelRetrieveSeconds and not state.ragdolled then
 				state.condition = math.max(0, state.condition - Config.ParcelRetrievePenalty)
 				parcel:SetAttribute("Condition", math.floor(state.condition + 0.5))

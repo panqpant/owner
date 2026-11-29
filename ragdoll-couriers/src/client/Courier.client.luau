@@ -636,10 +636,12 @@ local function backToBoard()
 	end
 end
 
+local lastReroll = -math.huge -- the server enforces Config.RerollSeconds; this just keeps the button honest
 showBoard = function(offers: { any })
 	local s = Ui.screen(root, "PICK A JOB")
-	local width, gap = 300, 30
-	local left = 640 - (3 * width + 2 * gap) / 2
+	local n = #offers -- 3, or 4 with the +1 Job Offer pass
+	local width, gap = if n > 3 then 280 else 300, if n > 3 then 18 else 30
+	local left = 640 - (n * width + (n - 1) * gap) / 2
 	for k, o in offers do
 		local colour = Ui.rarity[o.rarity] or Ui.rarity.Common
 		local locked = o.needs ~= nil and not o.owned
@@ -732,6 +734,22 @@ showBoard = function(offers: { any })
 			end)
 		end
 		Ui.pop(c, 0.2 + k * 0.05)
+	end
+	local cooldown = math.ceil(Config.RerollSeconds - (os.clock() - lastReroll))
+	local reroll = Ui.button(
+		s,
+		if cooldown > 0 then `NEW JOBS IN {cooldown}s` else "NEW JOBS",
+		C.blue,
+		UDim2.fromOffset(260, 54),
+		UDim2.new(0.5, -130, 0, 520)
+	)
+	if cooldown > 0 then
+		Ui.disable(reroll)
+	else
+		reroll.Activated:Connect(function()
+			lastReroll = os.clock()
+			remote:FireServer("Reroll")
+		end)
 	end
 end
 
@@ -1571,6 +1589,23 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			Audio.play("thief")
 		end
 		showPopup(data, nil, Color3.fromRGB(255, 90, 90), 2)
+	elseif kind == "Announce" then
+		-- someone in the server delivered something rare: everyone hears about it
+		local banner =
+			Ui.card(root, UDim2.fromOffset(640, 56), UDim2.new(0.5, -320, 0, 118), Ui.rarity[data.rarity] or C.gold)
+		banner.ZIndex = 15
+		Ui.text({
+			Size = UDim2.new(1, -24, 1, -14),
+			Position = UDim2.fromOffset(12, 7),
+			Text = data.text,
+			Stroke = 3,
+			Parent = banner,
+		})
+		Ui.pop(banner, 0.35)
+		Audio.play("levelup", 1.1, 0.6)
+		task.delay(4.5, function()
+			banner:Destroy()
+		end)
 	elseif kind == "LevelUp" then
 		Audio.play("levelup")
 		local sub = if #data.districts > 0 then "New district: " .. table.concat(data.districts, ", ") .. "!" else nil

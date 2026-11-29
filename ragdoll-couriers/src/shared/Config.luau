@@ -160,6 +160,22 @@ Config.Upgrades = {
 	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
 }
 
+-- Titles shown over each courier's head (with their level), by level reached.
+Config.Titles = {
+	{ level = 1, title = "New Courier" },
+	{ level = 3, title = "Rookie Rider" },
+	{ level = 6, title = "Street Pro" },
+	{ level = 10, title = "Road Veteran" },
+	{ level = 15, title = "Ragdoll Legend" },
+	{ level = 25, title = "Mythic Courier" },
+}
+Config.RerollSeconds = 45 -- "New jobs" on the board, at most this often
+-- Swiping: ride over a rival's dropped parcel to grab a share of its pay; it bounces back to them, a bit damaged.
+Config.SwipeShare = 0.2
+Config.SwipeDamage = 10
+Config.SwipeCooldown = 60 -- per swiper
+Config.AnnounceRarities = { Legendary = true, Mythic = true } -- told to the whole server when delivered
+
 -- Codes players type into Settings (post them on your socials / group). Each works once per player.
 -- Keys are upper case; add or remove any time.
 Config.Codes = {
