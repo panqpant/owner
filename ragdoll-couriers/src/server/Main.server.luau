@@ -279,7 +279,9 @@ local function makeOffers(player: Player, state: State)
 				offer.label = "Customer on foot, " .. walk.district
 				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
 			else
-				local address = pickAddress(fromPos, open)
+				-- a new player's first job (the Pillow) lies beyond the Hub ramp: their first minute has a wipeout
+				local address =
+					pickAddress(fromPos, open, if profile.deliveries == 0 and k == 1 then World.firstRamp else nil)
 				offer.address = address
 				offer.district = address:GetAttribute("District") :: string?
 				offer.label = friendly(address:GetAttribute("Building") :: string?)

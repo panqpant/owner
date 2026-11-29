@@ -237,7 +237,45 @@ local function friendly(building: string?): string
 end
 
 -- An address in an open district, ideally a sensible distance away.
-local function pickAddress(from: Vector3, open: { [string]: boolean }): BasePart
+-- The Hub's practice ramp (the one nearest the spawn): a new player's first job lies beyond it, so the
+-- green light leads them over it and their first minute ends in a big, harmless wipeout.
+local firstRamp: Vector3? = nil
+if citySpawn then
+	local best = math.huge
+	for _, d in (city :: Instance):GetDescendants() do
+		if d.Name == "Ramp" and (d:IsA("Model") or d:IsA("BasePart")) then
+			local at = if d:IsA("Model") then d:GetPivot().Position else (d :: BasePart).Position
+			local gap = flatDistance(at, citySpawn.Position)
+			if gap < best and gap < 200 then
+				best, firstRamp = gap, at
+			end
+		end
+	end
+end
+
+-- An address 250-900 studs away in an open district, at random.
+-- `beyond` (a point, for a new player's first job): instead the nearest address of any district lying
+-- straight on past that point (within ~18 degrees), if there is one; it's also a peek at a later district.
+local function pickAddress(from: Vector3, open: { [string]: boolean }, beyond: Vector3?): BasePart
+	local heading = beyond and ((beyond - from) * Vector3.new(1, 0, 1))
+	if heading and heading.Magnitude > 1 then
+		local best, bestDistance = nil, math.huge
+		for _, a in cityAddresses do
+			local to = (a.Position - from) * Vector3.new(1, 0, 1)
+			local d = to.Magnitude
+			if
+				d >= Config.JobMinDistance
+				and d <= Config.JobMaxDistance
+				and d < bestDistance
+				and to.Unit:Dot(heading.Unit) > 0.95
+			then
+				best, bestDistance = a, d
+			end
+		end
+		if best then
+			return best
+		end
+	end
 	local near, anywhere = {}, {}
 	for _, a in cityAddresses do
 		if open[a:GetAttribute("District") :: string] then
@@ -291,5 +329,6 @@ return {
 	flatDistance = flatDistance,
 	friendly = friendly,
 	pickAddress = pickAddress,
+	firstRamp = firstRamp,
 	pickWalk = pickWalk,
 }
