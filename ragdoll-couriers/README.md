@@ -47,8 +47,10 @@ Every number is in `src/shared/Config.luau`: driving presets, how hard a hit has
   - `Ragdoll`.
   - `Data`: saving.
   - `Profile`: the save format.
+  - `Social`: name tags, friends in the server, convoy timing.
 - `src/shared/`: `Config` (all tuning), `Formula` (pay maths), `WalkMath` and `Walks` (pedestrian paths).
-- `src/client/`: driving, the HUD and every menu (`Courier.client`), the look they share (`Ui`), traffic,
+- `src/client/`: driving, the HUD, job board and result screen (`Courier.client`), the Garage/Store/Dex/Daily/Settings
+  menus (`Menus`), the look they share (`Ui`), sound (`Audio`), particles (`Effects.client`), traffic,
   pedestrians and the first-run tips (`Tutorial.client`).
 
 ## Screens
