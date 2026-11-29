@@ -183,6 +183,7 @@ end
 
 RunService.Heartbeat:Connect(function(dt)
 	local now = workspace:GetServerTimeNow()
+	local lowQuality = Players.LocalPlayer:GetAttribute("LowQuality") == true -- Quality.client: a struggling device
 	local jamStop = workspace:GetAttribute("JamUntil") or 0
 	local jammed = now < jamStop
 	local trafficNow =
@@ -196,7 +197,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, car in cars do
 		local s = (car.offset + car.speed * trafficNow - car.lag) % car.path.length
 		local pos = WalkMath.at(car.path, s)
-		if (pos - focus).Magnitude > DRAW_RADIUS then
+		if (pos - focus).Magnitude > (if lowQuality then DRAW_RADIUS * 0.6 else DRAW_RADIUS) then
 			if car.model then
 				car.model:Destroy()
 				car.model = nil

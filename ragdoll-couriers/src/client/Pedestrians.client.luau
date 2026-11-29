@@ -323,7 +323,7 @@ RunService.Heartbeat:Connect(function(dt)
 	spawnTimer -= dt
 	if spawnTimer <= 0 then
 		spawnTimer = 0.25
-		if #live < MAX_PEDS then
+		if #live < (if player:GetAttribute("LowQuality") then MAX_PEDS // 2 else MAX_PEDS) then -- Quality.client
 			trySpawn(focus)
 		end
 	end

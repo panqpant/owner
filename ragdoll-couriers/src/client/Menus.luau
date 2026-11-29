@@ -708,16 +708,13 @@ function Menus.new(ctx: Context)
 				UDim2.fromOffset(width, 520),
 				UDim2.new(0.5, -(#boards * (width + 10)) / 2 + (k - 1) * (width + 10), 0, 100)
 			)
-			Ui.text(
-				{
-					Size = UDim2.new(1, -20, 0, 36),
-					Position = UDim2.fromOffset(10, 10),
-					Text = b.title,
-					TextColor3 = if k == 1 then C.pink else C.ink,
-					Parent = card,
-				},
-				true
-			)
+			Ui.text({
+				Size = UDim2.new(1, -20, 0, 36),
+				Position = UDim2.fromOffset(10, 10),
+				Text = b.title,
+				TextColor3 = if k == 1 then C.pink else C.ink,
+				Parent = card,
+			}, true)
 			for r, line in b.rows do
 				Ui.text({
 					Size = UDim2.new(1, -24, 0, 34),
