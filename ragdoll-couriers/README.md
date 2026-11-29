@@ -78,6 +78,12 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
 - **Better with friends:** +10% pay per Roblox friend in the same server, up to +30% (`Config.Bonus.friendStep`).
 - **Make it yours:** 10 paint colours in the Garage, some unlocking with level (`Config.Paints`).
 - **Codes:** typed in Settings, once each per player (`Config.Codes`; post new ones on your socials).
+- **Steal hook:** ride over a rival's dropped parcel to swipe 20% of its pay (it bounces back to them a bit damaged).
+- **Show-off:** name tags with level and title (`Config.Titles`), VIP tag; Legendary/Mythic deliveries announced server-wide.
+- **Together:** Convoy bonus (+25%) for delivering within 60 s of a friend.
+- **Events:** Spooky Season (October) and Holiday Rush (December): themed objects 4x as common, paying x2 (`Config.Events`).
+- **Tips while away:** up to 8 hours of tips paid on return (`Config.AwayPerHour`).
+- **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.
 

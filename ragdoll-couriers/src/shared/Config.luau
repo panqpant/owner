@@ -274,7 +274,39 @@ Config.Bonus = {
 	regular = 1.1, -- ...make you a regular there
 	friendStep = 0.1, -- per Roblox friend in the same server...
 	friendMax = 0.3, -- ...up to +30%: bring your friends
+	convoy = 1.25, -- delivering within ConvoySeconds of a friend's delivery: ride together
 }
+Config.ConvoySeconds = 60
+-- Seasonal events (UTC month): their objects turn up EventWeight times as often and pay `mult`.
+Config.EventWeight = 4
+Config.Events = {
+	{
+		name = "Spooky Season",
+		month = 10,
+		mult = 2,
+		items = { "Pumpkin", "Gargoyle", "CrystalBall", "Candle", "TRexSkull", "Sarcophagus" },
+	},
+	{
+		name = "Holiday Rush",
+		month = 12,
+		mult = 2,
+		items = {
+			"Present",
+			"Snowman",
+			"IceSculpture",
+			"SnowGlobe",
+			"FrozenTurkey",
+			"Penguin",
+			"Snowboard",
+			"Firework",
+		},
+	},
+}
+-- Tips that build up while you're away (paid when you come back): per hour, up to AwayHoursMax.
+Config.AwayPerHour = 40 -- plus AwayPerLevel x your level
+Config.AwayPerLevel = 10
+Config.AwayHoursMax = 8
+Config.AwayMinHours = 1
 Config.HistoryLength = 50
 
 -- Pedestrians (city only)

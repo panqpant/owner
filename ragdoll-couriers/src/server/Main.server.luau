@@ -309,6 +309,7 @@ local function makeOffers(player: Player, state: State)
 			owned = o.needs ~= nil and profile.vehicles[o.needs] == true, -- tap switches you into it
 			featured = item.base.id == Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
 			new = profile.collection[tostring(o.itemId)] == nil,
+			event = (Bonuses.event((os.date("!*t") :: any).month, item.base.id) or {}).name,
 		}
 	end
 	remote:FireClient(player, "Offers", board)
@@ -591,6 +592,19 @@ local function friendsHere(player: Player): number
 	end
 	return n
 end
+-- Convoy: a friend delivered recently.
+local lastDelivered: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastDelivered[player] = nil
+end)
+local function convoy(player: Player): boolean
+	for friend in friendsOf[player] or {} do
+		if os.clock() - (lastDelivered[friend] or -math.huge) <= Config.ConvoySeconds then
+			return true
+		end
+	end
+	return false
+end
 
 local function deliver(player: Player, state: State)
 	local job = state.job :: Job
@@ -625,7 +639,10 @@ local function deliver(player: Player, state: State)
 		minute = math.floor(os.time() / 60), -- (math.floor, not //: StyLua 2.6 crashes on // in a table field)
 		districtCount = if profileNow and job.district then profileNow.districtCounts[job.district] or 0 else 0,
 		friends = friendsHere(player),
+		convoy = convoy(player),
+		event = Bonuses.event((os.date("!*t") :: any).month, item.base.id),
 	})
+	lastDelivered[player] = os.clock()
 	result.total = math.floor(result.total * bonus + 0.5)
 	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
 		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
@@ -805,6 +822,14 @@ local function onPlayerAdded(player: Player)
 			if Config.Presets[profile.settings.feel] then profile.settings.feel else Config.DefaultPreset
 		)
 		Store.refreshPasses(player)
+		-- tips that built up while they were away (not for a first visit)
+		local tips = if profile.lastSeen > 0 then Bonuses.awayTips(os.time() - profile.lastSeen, profile.level) else 0
+		if tips > 0 then
+			Data.addCoins(player, tips)
+			task.delay(7, function() -- after the login-streak message
+				remote:FireClient(player, "Bonus", `While you were away, customers left tips: +{tips} coins!`)
+			end)
+		end
 		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
 		if streak and reward then
 			profile.daily = { day = today(), streak = streak }

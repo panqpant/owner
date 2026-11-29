@@ -16,7 +16,8 @@ function Profile.default(): { [string]: any }
 		vehicles = { Scooter = true }, -- owned
 		equipped = "Scooter",
 		paint = "",
-		codes = {}, -- code -> true once redeemed -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
+		codes = {}, -- code -> true once redeemed
+		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played) -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
 		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },
 		districts = { Hub = true, Suburbs = true }, -- unlocked
 		settings = { feel = 2, music = true, sfx = true },

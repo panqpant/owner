@@ -15,6 +15,8 @@ export type Context = {
 	minute: number, -- os.time() // 60, for rush hour
 	districtCount: number, -- deliveries already made to this district
 	friends: number?, -- Roblox friends in the same server
+	convoy: boolean?, -- a friend delivered within Config.ConvoySeconds
+	event: { name: string, mult: number }?, -- a seasonal event this object belongs to
 }
 
 -- Returns the total multiplier and the lines for the popup, e.g. { "New item x1.5" }.
@@ -36,7 +38,31 @@ function Bonuses.compute(c: Context): (number, { string })
 	add("Regular", if c.districtCount >= B.regularAfter then B.regular else 1)
 	local friends = c.friends or 0
 	add(`{friends} friend{if friends == 1 then "" else "s"} here`, 1 + math.min(friends * B.friendStep, B.friendMax))
+	add("Convoy", if c.convoy then B.convoy else 1)
+	if c.event then
+		add(c.event.name, c.event.mult)
+	end
 	return mult, lines
+end
+
+-- The seasonal event running in this month, if any, and whether an object belongs to it.
+function Bonuses.event(month: number, baseId: string?): any?
+	for _, e in Bonuses.config.Events or {} do
+		if e.month == month and (baseId == nil or table.find(e.items, baseId)) then
+			return e
+		end
+	end
+	return nil
+end
+
+-- Coins for the time someone was away (tips), or 0 under Config.AwayMinHours.
+function Bonuses.awayTips(secondsAway: number, level: number): number
+	local C = Bonuses.config
+	local hours = secondsAway / 3600
+	if hours < C.AwayMinHours then
+		return 0
+	end
+	return math.floor(math.min(hours, C.AwayHoursMax) * (C.AwayPerHour + C.AwayPerLevel * level))
 end
 
 function Bonuses.isRushHour(minute: number): boolean

@@ -48,6 +48,12 @@ function Offers.eligible(level: number, month: number): { [string]: { any } }
 	end
 	local Config = Offers.config
 	local byRarity = {}
+	local event
+	for _, e in Config.Events or {} do
+		if e.month == month then
+			event = e
+		end
+	end
 	for _, item in Offers.items.all() do
 		local base = item.base
 		local inSeason = base.month == nil or base.month == month
@@ -59,7 +65,11 @@ function Offers.eligible(level: number, month: number): { [string]: { any } }
 			and Offers.needs(item)
 		then
 			byRarity[item.rarity] = byRarity[item.rarity] or {}
-			table.insert(byRarity[item.rarity], item)
+			-- this month's event objects go in several times: they turn up more often
+			local copies = if event and table.find(event.items, base.id) then Config.EventWeight else 1
+			for _ = 1, copies do
+				table.insert(byRarity[item.rarity], item)
+			end
 		end
 	end
 	cache[key] = byRarity

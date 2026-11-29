@@ -700,6 +700,9 @@ showBoard = function(offers: { any })
 		if o.new then
 			Ui.pill(tags, "NEW", C.teal)
 		end
+		if o.event then
+			Ui.pill(tags, string.upper(string.match(o.event, "^%S+") or o.event) .. " x2", C.red) -- "HOLIDAY x2": short, the row is narrow
+		end
 		local label, btnColour = "TAKE JOB", C.green
 		if o.needs and o.owned then
 			label, btnColour = "TAKE: " .. string.upper(o.needsName), C.blue

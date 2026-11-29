@@ -122,6 +122,7 @@ function Data.save(player: Player, release: boolean?): boolean
 			if lock and lock.server ~= game.JobId and os.time() - (lock.time or 0) < LOCK_SECONDS then
 				return nil -- another server took over (we were stuck): don't overwrite its newer data
 			end
+			profile.lastSeen = os.time()
 			local out = table.clone(profile)
 			out.lock = if release then nil else { server = game.JobId, time = os.time() }
 			return out
