@@ -711,26 +711,37 @@ showBoard = function(offers: { any })
 			Parent = c,
 		})
 		local tags = Ui.row(c, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 280), true)
-		Ui.pill(tags, string.upper(o.rarity), colour)
-		if o.kind == "customer" then
-			Ui.pill(tags, "ON FOOT", C.green)
-		elseif o.fragile then
-			Ui.pill(tags, "FRAGILE", C.orange)
-		end
-		if o.featured then
-			Ui.pill(tags, "x3 TODAY", C.pink)
-		end
-		if o.new then
-			Ui.pill(tags, "NEW", C.teal)
-		end
-		if o.event then
-			Ui.pill(tags, string.upper(string.match(o.event, "^%S+") or o.event) .. " x2", C.red) -- "HOLIDAY x2": short, the row is narrow
+		-- the rarity, then the two tags that matter most (more won't fit a card on a phone)
+		local extra = {}
+		local function tag(text: string, colour3: Color3)
+			if #extra < 2 then
+				table.insert(extra, { text, colour3 })
+			end
 		end
 		if o.express then
-			Ui.pill(tags, "EXPRESS x1.5", C.gold)
+			tag("EXPRESS", C.gold)
 		end
 		if (o.drops or 1) > 1 then
-			Ui.pill(tags, "2 DROPS", C.purple)
+			tag("2 DROPS", C.purple)
+		end
+		if o.event then
+			tag("EVENT x2", C.red) -- short: the widest three tags must fit a 284 px row (measured)
+		end
+		if o.featured then
+			tag("x3 TODAY", C.pink)
+		end
+		if o.kind == "customer" then
+			tag("ON FOOT", C.green)
+		elseif o.fragile then
+			tag("FRAGILE", C.orange)
+		end
+		if o.new then
+			tag("NEW", C.teal)
+		end
+		local size = if #extra == 2 then 18 else 22 -- three tags: 12 px text, widest row 260 of 284 px
+		Ui.pill(tags, string.upper(o.rarity), colour, size)
+		for _, t in extra do
+			Ui.pill(tags, t[1], t[2], size)
 		end
 		local label, btnColour = "TAKE JOB", C.green
 		if o.needs and o.owned then

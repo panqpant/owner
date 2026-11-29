@@ -60,6 +60,8 @@ ICONS = (
         ("menu_daily", "Parcel_AlarmClock", None, None),
         ("menu_settings", "Parcel_Toolbox", None, None),
         ("menu_reset", "Parcel_TrafficCone", None, None),
+        ("menu_top", "Parcel_Trophy", None, None),
+        ("menu_invite", "Parcel_Balloons", None, None),
     ]
 )
 
