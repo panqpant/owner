@@ -17,6 +17,7 @@ export type Context = {
 	friends: number?, -- Roblox friends in the same server
 	convoy: boolean?, -- a friend delivered within Config.ConvoySeconds
 	event: { name: string, mult: number }?, -- a seasonal event this object belongs to
+	tip: boolean?, -- a surprise generous customer (Config.TipChance)
 }
 
 -- Returns the total multiplier and the lines for the popup, e.g. { "New item x1.5" }.
@@ -42,6 +43,7 @@ function Bonuses.compute(c: Context): (number, { string })
 	if c.event then
 		add(c.event.name, c.event.mult)
 	end
+	add("BIG TIP!", if c.tip then Bonuses.config.TipMultiplier else 1)
 	return mult, lines
 end
 
@@ -77,6 +79,11 @@ function Bonuses.stunt(air: number): number
 		return 0
 	end
 	return math.min(S.maxCoins, math.floor(air * S.perSecond))
+end
+
+-- The Dex milestone reached when the collection grows to `count` different items, if any: its coins.
+function Bonuses.dexMilestone(count: number): number?
+	return Bonuses.config.DexMilestones[count]
 end
 
 -- Coins for the time someone was away (tips), or 0 under Config.AwayMinHours.

@@ -120,6 +120,27 @@ function Menus.new(ctx: Context)
 				showGarage(profile)
 			end)
 		end
+		-- promotions: the coin sink that never runs out (a star on your name tag, +10% pay each, for good)
+		local canPromote, promoteCost, promoteWhy = Shop.canPromote(profile)
+		local rank = profile.rank or 0
+		local promoteLabel = if not promoteCost
+			then `★{rank}: TOP RANK`
+			elseif canPromote then `PROMOTE TO ★{rank + 1}: {commas(promoteCost)}`
+			else `★{rank + 1}: {string.upper(tostring(promoteWhy))}`
+		local promote = Ui.button(s, promoteLabel, C.gold, UDim2.fromOffset(300, 60), UDim2.fromOffset(50, 568))
+		if canPromote then
+			promote.Activated:Connect(function()
+				remote:FireServer("Promote")
+			end)
+		else
+			Ui.disable(promote)
+		end
+		Ui.text({
+			Size = UDim2.fromOffset(300, 22),
+			Position = UDim2.fromOffset(50, 634),
+			Text = "Each star: +10% pay, for good",
+			Parent = s,
+		})
 
 		local id = garageSelected :: string
 		local v = Config.Vehicles[id]

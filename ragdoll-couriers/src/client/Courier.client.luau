@@ -1094,7 +1094,8 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		end)
 	elseif kind == "LevelUp" then
 		Audio.play("levelup")
-		local sub = if #data.districts > 0 then "New district: " .. table.concat(data.districts, ", ") .. "!" else nil
+		local sub = (if (data.coins or 0) > 0 then `+{commas(data.coins)} coins` else "")
+			.. (if #data.districts > 0 then "  ·  New district: " .. table.concat(data.districts, ", ") .. "!" else "")
 		showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
 	elseif kind == "Bonus" then
 		Audio.play(

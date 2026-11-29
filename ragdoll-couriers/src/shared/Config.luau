@@ -187,8 +187,33 @@ Config.Titles = {
 	{ level = 6, title = "Street Pro" },
 	{ level = 10, title = "Road Veteran" },
 	{ level = 15, title = "Ragdoll Legend" },
+	{ level = 20, title = "Parcel Pilot" },
 	{ level = 25, title = "Mythic Courier" },
+	{ level = 30, title = "City Icon" },
+	{ level = 40, title = "Delivery Deity" },
+	{ level = 50, title = "The Courier" },
 }
+-- Every level-up pays this x the new level (a reward every level, long after the unlocks run out).
+Config.LevelReward = 100
+-- Promotions: a coin sink that never runs out. Each star costs more than the last and adds pay for good;
+-- it shows on your name tag. (The simulation in the README: everything else is bought within ~2 hours.)
+Config.Promotion = { minLevel = 15, base = 40000, growth = 1.6, payStep = 0.1, max = 20 }
+-- Dex milestones: different items delivered -> coins.
+Config.DexMilestones = {
+	[10] = 500,
+	[25] = 1500,
+	[50] = 3000,
+	[100] = 6000,
+	[250] = 15000,
+	[500] = 30000,
+	[1000] = 60000,
+	[2500] = 120000,
+	[5000] = 250000,
+	[14000] = 1000000,
+}
+-- Surprise tips: now and then a customer is generous (a small random reward on top of the predictable ones).
+Config.TipChance = 0.08
+Config.TipMultiplier = 2
 Config.RerollSeconds = 45 -- "New jobs" on the board, at most this often
 -- Swiping: ride over a rival's dropped parcel to grab a share of its pay; it bounces back to them, a bit damaged.
 Config.SwipeShare = 0.2

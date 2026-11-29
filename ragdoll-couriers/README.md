@@ -98,6 +98,11 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   bonus), and a SHARE IT button after a new best wipeout, sharing a screenshot taken mid-flight (Roblox
   captures). Both hide themselves where the platform doesn't offer them.
 - **First minute:** a new player's first job lies straight on past the Hub ramp, so it ends in a big wipeout.
+- **Long-term goals:** a simulated player (45 s a delivery, buying vehicles as soon as they can) has every vehicle
+  by ~83 min and everything else by ~2-3 h. So: **promotions** (Garage; from level 15, spend coins for a star
+  on your name tag and +10% pay for good; each star costs 1.6x the last, up to 20), **a coin reward every
+  level** (100 x the level) with titles up to level 50, **Dex milestones** (10, 25, 50... different items pay
+  out), and **surprise big tips** (8% of deliveries pay x2). Re-simulated: stars at ~1.5 h, ~2.5 h, ~4.5 h.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.

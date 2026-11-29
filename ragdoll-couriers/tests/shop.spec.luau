@@ -36,4 +36,13 @@ assert(not ok and cost == nil and why == "Maxed", "maxed")
 p.coins = 0
 ok, cost, why = Shop.canBuyUpgrade(p, "brakes")
 assert(not ok and cost == 200 and why == "Need 200", "broke")
+-- promotions: growing costs, level gate, top rank
+assert(
+	Shop.promotionCost(0) == 40000 and Shop.promotionCost(1) == 64000 and Shop.promotionCost(20) == nil,
+	"promotion costs"
+)
+assert(Shop.promotionCost(5) > Shop.promotionCost(4), "each star costs more")
+assert(not Shop.canPromote({ rank = 0, level = 14, coins = 1e9 }), "level 15 first")
+assert(not Shop.canPromote({ rank = 0, level = 20, coins = 39999 }), "not enough coins")
+assert(Shop.canPromote({ rank = 0, level = 20, coins = 40000 }), "can promote")
 print("shop ok")

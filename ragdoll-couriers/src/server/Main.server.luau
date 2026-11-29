@@ -523,8 +523,26 @@ local function today(): number
 end
 
 -- Level and XP progress as player attributes, for the HUD's level badge and XP bar.
-local function syncLevel(player: Player, profile: { [string]: any })
+-- Also pays the level-up reward and shows the LEVEL UP popup for every level gained (from deliveries,
+-- challenges, anything), unless `quiet` (joining: their level was already earned).
+local function syncLevel(player: Player, profile: { [string]: any }, quiet: boolean?)
 	local level, into, need = Progress.level(profile.xp)
+	local before = profile.level
+	if not quiet and level > before then
+		local coins, unlocked = 0, {}
+		for l = before + 1, level do
+			coins += Config.LevelReward * l
+		end
+		for _, d in Config.Districts do
+			if d.level > before and d.level <= level then
+				table.insert(unlocked, d.label or d.name)
+			end
+		end
+		Data.addCoins(player, coins)
+		task.delay(2.5, function() -- after any delivery popup
+			remote:FireClient(player, "LevelUp", { level = level, districts = unlocked, coins = coins })
+		end)
+	end
 	profile.level = level
 	player:SetAttribute("Level", level)
 	player:SetAttribute("XpInto", into)
@@ -603,18 +621,19 @@ local function deliver(player: Player, state: State)
 		friends = Social.friendsHere(player),
 		convoy = Social.convoy(player),
 		event = Bonuses.event((os.date("!*t") :: any).month, item.base.id),
+		tip = math.random() < Config.TipChance,
 	})
 	Social.delivered(player)
 	result.total = math.floor(result.total * bonus + 0.5)
 	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
 		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
 		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
+		* (1 + (if profileNow then profileNow.rank else 0) * Config.Promotion.payStep) -- promotion stars
 	result.total = math.floor(result.total * multiplier + 0.5)
 	Data.addCoins(player, result.total)
 	local profile = Data.get(player)
 	local xp = Progress.xpFor(result.total)
 	if profile then
-		local before = profile.level
 		profile.xp += xp
 		syncLevel(player, profile)
 		profile.deliveries += 1
@@ -623,6 +642,19 @@ local function deliver(player: Player, state: State)
 		entry.n += 1
 		entry.best = math.max(entry.best, math.floor(state.condition + 0.5))
 		profile.collection[key] = entry
+		if entry.n == 1 then -- a new item for the Dex: a milestone?
+			local count = 0
+			for _ in profile.collection do
+				count += 1
+			end
+			local reward = Bonuses.dexMilestone(count)
+			if reward then
+				Data.addCoins(player, reward)
+				task.delay(4, function()
+					remote:FireClient(player, "Bonus", `Dex milestone: {count} items! +{reward} coins`)
+				end)
+			end
+		end
 		profile.streak = if job.crashed then 0 else profile.streak + 1
 		if job.district then
 			profile.districtCounts[job.district] = (profile.districtCounts[job.district] or 0) + 1
@@ -653,18 +685,6 @@ local function deliver(player: Player, state: State)
 		profile.stats.bestCondition = math.max(profile.stats.bestCondition, math.floor(state.condition + 0.5))
 		if job.kind == "customer" then
 			profile.stats.customersServed += 1
-		end
-		-- level-ups, after the challenges (their XP can level you up too)
-		if profile.level > before then
-			local unlocked = {}
-			for _, d in Config.Districts do
-				if d.level > before and d.level <= profile.level then
-					table.insert(unlocked, d.label or d.name)
-				end
-			end
-			task.delay(2.5, function() -- after the delivery popup
-				remote:FireClient(player, "LevelUp", { level = profile.level, districts = unlocked })
-			end)
 		end
 	end
 	if Config.AnnounceRarities[item.rarity] then
@@ -766,8 +786,9 @@ local function onPlayerAdded(player: Player)
 	task.spawn(function()
 		local profile = Data.load(player)
 		coins.Value = profile.coins
-		syncLevel(player, profile)
+		syncLevel(player, profile, true)
 		player:SetAttribute("Deliveries", profile.deliveries)
+		player:SetAttribute("Rank", profile.rank)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
 		player:SetAttribute(
@@ -877,6 +898,7 @@ local function sendProfile(player: Player)
 		vehicles = profile.vehicles,
 		equipped = profile.equipped,
 		paint = profile.paint,
+		rank = profile.rank,
 		upgrades = profile.upgrades,
 		passes = profile.passes,
 	})
@@ -1058,6 +1080,20 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		elseif profile and type(arg) == "number" and Config.Presets[arg] then
 			profile.settings.feel = arg -- the handling preset
 			player:SetAttribute("Feel", arg)
+		end
+		return
+	elseif kind == "Promote" then
+		local profile = Data.get(player)
+		local ok, cost = false, nil
+		if profile then
+			ok, cost = Shop.canPromote(profile)
+		end
+		if profile and ok and cost then
+			Data.addCoins(player, -cost)
+			profile.rank += 1
+			player:SetAttribute("Rank", profile.rank)
+			remote:FireClient(player, "Bonus", `PROMOTED! Star {profile.rank}: +{profile.rank * 10}% pay for good`)
+			sendProfile(player)
 		end
 		return
 	elseif kind == "Reroll" then

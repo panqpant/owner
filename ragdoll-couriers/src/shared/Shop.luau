@@ -47,4 +47,26 @@ function Shop.canBuyUpgrade(profile: any, key: string): (boolean, number?, strin
 	return true, cost, nil
 end
 
+-- Promotions (Config.Promotion): ok, the cost of the next star (nil at max), and why not.
+function Shop.promotionCost(rank: number): number?
+	local P = Shop.config.Promotion
+	if rank >= P.max then
+		return nil
+	end
+	return math.floor(P.base * P.growth ^ rank / 1000 + 0.5) * 1000
+end
+
+function Shop.canPromote(profile: any): (boolean, number?, string?)
+	local P = Shop.config.Promotion
+	local cost = Shop.promotionCost(profile.rank or 0)
+	if not cost then
+		return false, nil, "Top rank"
+	elseif profile.level < P.minLevel then
+		return false, cost, "Level " .. P.minLevel
+	elseif profile.coins < cost then
+		return false, cost, "Need " .. cost
+	end
+	return true, cost, nil
+end
+
 return Shop

@@ -50,15 +50,17 @@ function Social.nameTag(player: Player)
 	(tag:FindFirstChild("Name") :: TextLabel).Text = (if vip then "[VIP] " else "") .. player.DisplayName;
 	(tag:FindFirstChild("Name") :: TextLabel).TextColor3 = if vip
 		then Color3.fromRGB(200, 170, 255)
-		else Color3.new(1, 1, 1);
+		else Color3.new(1, 1, 1)
+	local rank = player:GetAttribute("Rank") or 0
 	(tag:FindFirstChild("Title") :: TextLabel).Text = `Lv {level} · {title}`
+		.. (if rank > 0 then `  ★{rank}` else "")
 end
 Players.PlayerAdded:Connect(function(player)
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Head", 10)
 		Social.nameTag(player)
 	end)
-	for _, a in { "Level", "Pass_VIP" } do
+	for _, a in { "Level", "Pass_VIP", "Rank" } do
 		player:GetAttributeChangedSignal(a):Connect(function()
 			Social.nameTag(player)
 		end)
