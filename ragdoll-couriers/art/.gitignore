@@ -3,3 +3,4 @@ previews/*
 __pycache__/
 *.blend1
 export/items/_cells/
+export/marketing/_clip_frames/

@@ -44,7 +44,7 @@ as Roblox requires. Check the questionnaire's wording on paid random items, and 
 ## Icon (with an A/B test)
 Main icon: `art/export/marketing/icon.png`. Alternatives for Roblox's icon and thumbnail testing
 (Creator Dashboard → your experience → Thumbnails/Icon → Experiments, where your account has it):
-- `icon_b.png`: blue starburst, flying fish tank. Cool colours stand out among the orange icons.
+- `icon_b.png`: blue starburst, a flying cardboard parcel. It says "delivery" at a glance, and cool colours stand out among the orange icons.
 - `icon_c.png`: purple starburst, flying Legendary dragon egg. It plays on the rare-item hook.
 
 All three use the same courier and face, so the game keeps one identity whichever wins. Run each pair for

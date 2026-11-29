@@ -126,12 +126,13 @@ def ink(objs, thickness):
 
 
 # ---------------------------------------------------------------- variants (for Roblox's icon A/B test)
-# a: the icon. b: cool blue (stands out among the orange icons), a fish tank flying. c: purple, a
+# a: the icon. b: cool blue (stands out among the orange icons), a cardboard parcel flying (says
+# "delivery" at a glance). c: purple, a
 # Legendary dragon egg flying (the rare-item hook). Same courier and face in all three: one character.
 VARIANTS = {
     "a": {"file": "icon.png", "parcel": ("Parcel_Cake", (-3.0, 2.0, 4.6), (-50, 15, 25)), "scooter": "e8443a",
           "base": (255, 178, 30), "rays": (255, 214, 70), "glow": (255, 250, 220), "edge": (230, 90, 20)},
-    "b": {"file": "icon_b.png", "parcel": ("Parcel_FishTank", (-2.3, 1.2, 4.3), (-12, 8, 22)), "scooter": "e8448c",
+    "b": {"file": "icon_b.png", "parcel": ("Parcel_Post", (-2.4, 1.4, 4.4), (-25, 15, 30)), "scooter": "e8443a",
           "base": (40, 140, 255), "rays": (95, 190, 255), "glow": (230, 248, 255), "edge": (20, 55, 170)},
     "c": {"file": "icon_c.png", "parcel": ("Parcel_DragonEgg", (-3.0, 2.0, 4.6), (-40, 25, 20)), "scooter": "43b85c",
           "base": (150, 70, 235), "rays": (190, 120, 255), "glow": (255, 235, 255), "edge": (70, 20, 140)},
