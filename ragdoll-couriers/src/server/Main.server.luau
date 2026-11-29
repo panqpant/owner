@@ -70,6 +70,7 @@ type Job = {
 	tainted: boolean?, -- the vehicle moved faster than it can: the job pays nothing
 	wipeoutPaid: boolean?, -- one paid wipeout per job
 	stunts: number?, -- paid jumps so far (Config.Stunt.perJob)
+	express: boolean?, -- an EXPRESS job (Config.Express)
 }
 type Offer = {
 	itemId: number,
@@ -82,6 +83,7 @@ type Offer = {
 	label: string,
 	distance: number,
 	pay: number,
+	express: boolean?, -- tighter deadline, bonus if beaten (Config.Express)
 }
 type State = {
 	vehicle: Model?,
@@ -295,6 +297,12 @@ local function makeOffers(player: Player, state: State)
 			offer.distance = (zones[offer.to].Position - zones[state.lastStop].Position).Magnitude
 		end
 		offer.pay = Offers.pay(item, offer.distance)
+		-- one EXPRESS job now and then (never a new player's first)
+		local anyExpress = false
+		for _, o in offers do
+			anyExpress = anyExpress or o.express == true
+		end
+		offer.express = cityMode and profile.deliveries > 0 and not anyExpress and math.random() < Config.Express.chance
 		table.insert(offers, offer)
 	end
 	state.offers = offers
@@ -317,6 +325,7 @@ local function makeOffers(player: Player, state: State)
 			featured = item.base.id == Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
 			new = profile.collection[tostring(o.itemId)] == nil,
 			event = (Bonuses.event((os.date("!*t") :: any).month, item.base.id) or {}).name,
+			express = o.express,
 		}
 	end
 	remote:FireClient(player, "Offers", board)
@@ -340,6 +349,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		ownZone = false,
 		nearMisses = 0,
 		pay = offer.pay,
+		express = offer.express,
 	}
 	if cityMode then
 		local zone = dropZoneAt("Zone_" .. player.Name, fromPos)
@@ -377,7 +387,8 @@ local function startJob(player: Player, state: State, offer: Offer)
 		kind = job.kind,
 		zone = job.zone,
 		pay = job.pay,
-		par = job.distance / Config.ParSpeed,
+		par = job.distance / Config.ParSpeed * (if job.express then Config.Express.parFactor else 1),
+		express = job.express,
 	})
 end
 
@@ -622,6 +633,7 @@ local function deliver(player: Player, state: State)
 		convoy = Social.convoy(player),
 		event = Bonuses.event((os.date("!*t") :: any).month, item.base.id),
 		tip = math.random() < Config.TipChance,
+		express = job.express == true and seconds <= par * Config.Express.parFactor,
 	})
 	Social.delivered(player)
 	result.total = math.floor(result.total * bonus + 0.5)

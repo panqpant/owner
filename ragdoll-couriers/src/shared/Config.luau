@@ -323,6 +323,9 @@ Config.Bonus = {
 	convoy = 1.25, -- delivering within ConvoySeconds of a friend's delivery: ride together
 }
 Config.ConvoySeconds = 60
+-- EXPRESS jobs (skill): sometimes one job on the board must beat a tighter deadline (par x parFactor);
+-- beat it and the bonus applies. Miss it and it pays as normal.
+Config.Express = { chance = 0.25, parFactor = 0.7, bonus = 1.5 }
 -- Seasonal events (UTC month): their objects turn up EventWeight times as often and pay `mult`.
 Config.EventWeight = 4
 Config.Events = {

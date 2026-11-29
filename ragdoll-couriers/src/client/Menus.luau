@@ -671,6 +671,9 @@ function Menus.new(ctx: Context)
 	end
 
 	return {
+		select = function(vehicle: string) -- the next time the garage opens, it shows this vehicle
+			garageSelected = vehicle
+		end,
 		showGarage = showGarage,
 		showStore = showStore,
 		showDex = showDex,

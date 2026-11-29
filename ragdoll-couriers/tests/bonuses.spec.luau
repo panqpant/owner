@@ -45,6 +45,7 @@ near((Bonuses.compute(with({ friends = 9 }))), 1.3, "friend bonus capped at +30%
 assert(select(2, Bonuses.compute(with({ friends = 1 })))[1] == "1 friend here x1.1", "friend line")
 near((Bonuses.compute(with({ convoy = true }))), 1.25, "convoy")
 near((Bonuses.compute(with({ tip = true }))), 2, "big tip")
+near((Bonuses.compute(with({ express = true }))), 1.5, "express inside the deadline")
 assert(Bonuses.dexMilestone(10) == 500 and Bonuses.dexMilestone(11) == nil, "dex milestones")
 near((Bonuses.compute(with({ event = { name = "Holiday Rush", mult = 2 } }))), 2, "event")
 assert(Bonuses.event(12, "Present") and Bonuses.event(12, "Present").name == "Holiday Rush", "presents in December")

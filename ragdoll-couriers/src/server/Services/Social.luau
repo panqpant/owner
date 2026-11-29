@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local remote = require(script.Parent.Net)
 
 local Social = {}
 
@@ -111,6 +112,14 @@ end
 -- Call after a delivery, for friends' convoy bonus.
 function Social.delivered(player: Player)
 	lastDelivered[player] = os.clock()
+	-- tell their friends here: deliver in the next minute and ride in convoy (+25%)
+	for friend in friendsOf[player] or {} do
+		remote:FireClient(
+			friend,
+			"Bonus",
+			`{player.DisplayName} delivered! Deliver within {Config.ConvoySeconds}s for CONVOY +25%`
+		)
+	end
 end
 
 return Social

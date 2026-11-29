@@ -103,6 +103,15 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   on your name tag and +10% pay for good; each star costs 1.6x the last, up to 20), **a coin reward every
   level** (100 x the level) with titles up to level 50, **Dex milestones** (10, 25, 50... different items pay
   out), and **surprise big tips** (8% of deliveries pay x2). Re-simulated: stars at ~1.5 h, ~2.5 h, ~4.5 h.
+- **EXPRESS jobs (skill):** about one board in four has an EXPRESS job with a deadline of 70% of par; beat it for
+  x1.5 (`Config.Express`). The HUD counts the deadline down.
+- **Convoy alerts:** when you deliver, your friends in the server are told they have 60 s for a convoy bonus.
+- **Notifications:** after a player's first level-up the game asks once to send them Roblox notifications.
+  To actually send any (e.g. "your daily reward is ready"), set up notification strings in the Creator
+  Dashboard (Engagement → Notifications) and send them with Open Cloud's user notifications API from a
+  scheduled job; the opt-in alone just builds the audience.
+- **Locked jobs lead somewhere:** a job that needs a vehicle you don't own has a SEE THE VAN button that opens
+  the Garage on that vehicle.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.

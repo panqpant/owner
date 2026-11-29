@@ -171,6 +171,9 @@ local function showJobCard(data: any?)
 	if data.kind == "customer" then
 		Ui.pill(cardTags, "ON FOOT", C.green, 20)
 	end
+	if data.express then
+		Ui.pill(cardTags, "EXPRESS", C.gold, 20)
+	end
 	Ui.pop(card)
 end
 
@@ -571,7 +574,7 @@ local function updateGuide()
 	pillar.Attachment0, pillar.Attachment1, pillar.Enabled = a1, top, true
 	local left = math.max(0, math.floor((job.par or 0) - (os.clock() - (job.startedAt or os.clock()))))
 	distLabel.Text = math.floor((body.Position - zone.Position).Magnitude / 3.6)
-		.. " m to go  ·  par "
+		.. (if job.express then " m to go  ·  EXPRESS " else " m to go  ·  par ")
 		.. string.format("%d:%02d", left // 60, left % 60)
 end
 
@@ -638,6 +641,8 @@ local function backToBoard()
 end
 
 local lastReroll = -math.huge -- the server enforces Config.RerollSeconds; this just keeps the button honest
+local openGarageOn: (vehicle: string) -> () = function() end -- set once the menus exist (below)
+local askedNotify = false -- Roblox notification opt-in: asked once, after the first level-up
 showBoard = function(offers: { any })
 	local s = Ui.screen(root, "PICK A JOB")
 	local n = #offers -- 3, or 4 with the +1 Job Offer pass
@@ -704,6 +709,9 @@ showBoard = function(offers: { any })
 		if o.event then
 			Ui.pill(tags, string.upper(string.match(o.event, "^%S+") or o.event) .. " x2", C.red) -- "HOLIDAY x2": short, the row is narrow
 		end
+		if o.express then
+			Ui.pill(tags, "EXPRESS x1.5", C.gold)
+		end
 		local label, btnColour = "TAKE JOB", C.green
 		if o.needs and o.owned then
 			label, btnColour = "TAKE: " .. string.upper(o.needsName), C.blue
@@ -723,7 +731,14 @@ showBoard = function(offers: { any })
 			)
 		end
 		if locked then
-			Ui.disable(take, "BUY IN GARAGE")
+			-- not a dead end: straight to the vehicle it needs, in the garage
+			local why = take:FindFirstChildOfClass("TextLabel") :: TextLabel
+			why.Text = "SEE THE " .. string.upper(o.needsName)
+			take.BackgroundColor3 = C.orange;
+			(take.Parent :: Frame).BackgroundColor3 = Ui.darker(C.orange)
+			take.Activated:Connect(function()
+				openGarageOn(o.needs)
+			end)
 			make("Frame", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = C.ink,
@@ -778,6 +793,10 @@ local menus = require(script.Parent:WaitForChild("Menus")).new({
 local showGarage, showStore, showDex, showDaily, showSettings =
 	menus.showGarage, menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
 settingsButton.Activated:Connect(showSettings)
+openGarageOn = function(vehicle: string)
+	menus.select(vehicle)
+	remote:FireServer("GetProfile") -- the garage opens when the profile arrives
+end
 
 -- Growth: invite friends (Roblox's own invite prompt; friends in the server pay +10% each) and share
 -- a screenshot of your best wipeouts (Roblox's capture sharing). Both are pcall-wrapped: where the
@@ -1088,6 +1107,17 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		local sub = (if (data.coins or 0) > 0 then `+{commas(data.coins)} coins` else "")
 			.. (if #data.districts > 0 then "  ·  New district: " .. table.concat(data.districts, ", ") .. "!" else "")
 		showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
+		-- after a win (not on joining) is when players say yes: ask once to send game notifications
+		if not askedNotify then
+			askedNotify = true
+			task.delay(4, function()
+				local service = game:GetService("ExperienceNotificationService")
+				local ok, can = pcall(service.CanPromptOptInAsync, service)
+				if ok and can then
+					pcall(service.PromptOptIn, service)
+				end
+			end)
+		end
 	elseif kind == "Bonus" then
 		Audio.play(
 			if string.find(data, "Near miss", 1, true)

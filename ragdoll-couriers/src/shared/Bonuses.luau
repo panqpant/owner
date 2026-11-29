@@ -18,6 +18,7 @@ export type Context = {
 	convoy: boolean?, -- a friend delivered within Config.ConvoySeconds
 	event: { name: string, mult: number }?, -- a seasonal event this object belongs to
 	tip: boolean?, -- a surprise generous customer (Config.TipChance)
+	express: boolean?, -- an EXPRESS job delivered inside its deadline
 }
 
 -- Returns the total multiplier and the lines for the popup, e.g. { "New item x1.5" }.
@@ -44,6 +45,7 @@ function Bonuses.compute(c: Context): (number, { string })
 		add(c.event.name, c.event.mult)
 	end
 	add("BIG TIP!", if c.tip then Bonuses.config.TipMultiplier else 1)
+	add("EXPRESS", if c.express then Bonuses.config.Express.bonus else 1)
 	return mult, lines
 end
 
