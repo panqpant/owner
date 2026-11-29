@@ -252,6 +252,66 @@ def music():
     return out
 
 
+def music2():
+    """A second track, so a session isn't the same loop: 112 bpm, G major, I-vi-IV-V, laid back, with a
+    swung bass and a plucked arpeggio instead of a lead hook. 16 bars, seamless."""
+    beat = 60 / 112
+    bars = 16
+    n = int(bars * 4 * beat * RATE)
+    out = np.zeros(n)
+    prog = ["G", "E", "C", "D"] * 4
+    roots = {"G": "G2", "E": "E2", "C": "C3", "D": "D3"}
+    minor = {"E"}
+    for bar, chord in enumerate(prog):
+        start = bar * 4 * beat
+        root = note(roots[chord])
+        third = root * (2 ** (3 / 12) if chord in minor else 2 ** (4 / 12))
+        fifth = root * 2 ** (7 / 12)
+        for b in range(4):  # softer kit: kick on 1 and 3, a rim click on 2 and 4
+            at = start + b * beat
+            t = t_(0.2)
+            if b in (0, 2):
+                place(out, sine(120 * np.exp(-t * 25) + 40, t) * env(len(t), 0.001, 0.09) * 0.8, at)
+            else:
+                place(out, lowpass2(highpass(noise(len(t)), 1500), 6000) * env(len(t), 0.001, 0.025) * 0.25, at)
+        for k, swing in enumerate((0, 0.62, 1, 1.62, 2, 2.62, 3, 3.62)):  # swung eighths
+            t = t_(beat * 0.45)
+            f = root * (2 if k % 2 else 1)
+            place(out, lowpass(tri(f, t), 700) * env(len(t), 0.004, 0.2) * 0.45, start + swing * beat)
+        arp = [root * 4, third * 4, fifth * 4, third * 4]  # plucked, two octaves up
+        for k in range(8):
+            t = t_(beat * 0.5)
+            f = arp[k % 4] * (2 if bar % 4 == 3 and k >= 4 else 1)
+            pluck = lowpass2(square(f, t, 0.3) * 0.5 + tri(f, t) * 0.5, 2800) * env(len(t), 0.002, 0.12)
+            place(out, pluck * 0.14, start + k * beat / 2)
+        t = t_(4 * beat)
+        place(out, sum(tri(f * 2, t) for f in (root, third, fifth)) / 3 * env(len(t), 0.1, None, 0.3) * 0.07, start)
+    return out
+
+
+def ambience():
+    """City background, 20 s seamless loop: traffic rumble that swells and fades, birds, the odd far-off horn."""
+    seconds = 20.0
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    swell = 0.6 + 0.4 * np.sin(2 * np.pi * t / seconds) ** 2  # whole cycles: loops cleanly
+    out = lowpass2(noise(n), 260) * swell * 1.6
+    for k in range(9):  # birds: little rising chirps
+        at = (k * 2.17 + 0.6) % (seconds - 0.5)
+        for c in range(2 + k % 3):
+            ct = t_(0.07)
+            f = 3200 + 900 * ct / 0.07 + 400 * (k % 3)
+            place(out, sine(f, ct) * env(len(ct), 0.004, 0.025) * 0.06, at + c * 0.11)
+    for at, (a, b) in ((7.3, ("D4", "F4")), (15.8, ("C4", "E4"))):  # two distant horns
+        ht = t_(0.5)
+        horn = (square(note(a), ht, 0.5) + square(note(b), ht, 0.5)) * env(len(ht), 0.02, None, 0.1)
+        place(out, lowpass2(horn, 900) * 0.05, at)
+    fade = int(0.05 * RATE)  # the tail is blended into the start and dropped: no click at the loop point
+    looped = out[:-fade].copy()
+    looped[:fade] = out[:fade] * np.linspace(0, 1, fade) + out[-fade:] * np.linspace(1, 0, fade)
+    return looped
+
+
 SOUNDS = {
     "click": (click, 0.7),
     "coin": (coin, 0.8),
@@ -265,6 +325,8 @@ SOUNDS = {
     "thief": (thief, 0.4),  # a square wave is loud for its peak
     "engine": (engine, 0.8),
     "music": (music, 0.8),
+    "music2": (music2, 0.8),
+    "ambience": (ambience, 0.6),
 }
 
 

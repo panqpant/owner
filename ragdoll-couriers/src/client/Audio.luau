@@ -45,10 +45,37 @@ function Audio.play(name: string, speed: number?, volume: number?)
 	end)
 end
 
--- music
+-- music (each session picks one of the tracks that are uploaded) and the city ambience under it
+local track = if math.random() < 0.5 and id("music2") then "music2" else "music"
 local music: Sound? = nil
+local ambience: Sound? = nil
+local function updateAmbience()
+	local soundId = id("ambience")
+	if not soundId then
+		return
+	end
+	if not ambience then
+		local a = Instance.new("Sound")
+		a.Name = "Ambience"
+		a.SoundId = soundId
+		a.Looped = true
+		a.Volume = 0.2
+		a.Parent = SoundService
+		ambience = a
+	end
+	local a = ambience :: Sound
+	if on("Sfx") then
+		if not a.IsPlaying then
+			a:Play()
+		end
+	else
+		a:Stop()
+	end
+end
+player:GetAttributeChangedSignal("Sfx"):Connect(updateAmbience)
+task.defer(updateAmbience)
 local function updateMusic()
-	local soundId = id("music")
+	local soundId = id(track)
 	if not soundId then
 		return
 	end

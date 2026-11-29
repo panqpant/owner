@@ -417,6 +417,8 @@ Config.Sounds = {
 	thief = "",
 	engine = "", -- a seamless loop, pitched with speed
 	music = "", -- a 30 s seamless loop
+	music2 = "", -- a second track (each session picks one)
+	ambience = "", -- city background, 20 s loop, under everything
 }
 Config.SoundFallbacks = {
 	crash = "rbxasset://sounds/uuhhh.mp3",
