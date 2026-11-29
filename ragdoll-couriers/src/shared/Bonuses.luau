@@ -88,6 +88,13 @@ function Bonuses.dexMilestone(count: number): number?
 	return Bonuses.config.DexMilestones[count]
 end
 
+-- Weekend Double XP: Saturday and Sunday (UTC). A reason to come back at the weekend, every weekend,
+-- with nothing to set up. XP only: coins stay as they are, so the economy doesn't inflate.
+function Bonuses.weekend(time: number): boolean
+	local day = (os.date("!*t", time) :: any).wday -- 1 = Sunday, 7 = Saturday
+	return day == 1 or day == 7
+end
+
 -- Coins for the time someone was away (tips), or 0 under Config.AwayMinHours.
 function Bonuses.awayTips(secondsAway: number, level: number): number
 	local C = Bonuses.config

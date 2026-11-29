@@ -1061,6 +1061,24 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		end
 		ragdolled = false
 	elseif kind == "Delivered" then
+		-- coins fly from the middle of the screen into the coin counter
+		for k = 1, math.clamp(math.floor(data.total / 40) + 4, 4, 14) do
+			local start = UDim2.new(0.5, math.random(-140, 140), 0.45, math.random(-60, 60))
+			local coin = Ui.coin(root, 30, start)
+			coin.ZIndex = 30
+			local tween = TweenService:Create(
+				coin,
+				TweenInfo.new(0.55 + k * 0.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = UDim2.fromOffset(25, 24), Size = UDim2.fromOffset(22, 22) }
+			)
+			task.delay(0.35 + k * 0.04, function()
+				tween:Play()
+			end)
+			tween.Completed:Once(function()
+				coin:Destroy()
+				Ui.pop(coinPill, 0.12)
+			end)
+		end
 		cleanCombo = if data.cleanBonus > 0 then cleanCombo + 1 else 0
 		Audio.play("deliver", 1 + math.min(cleanCombo, 8) * 0.06) -- rising pitch on a clean streak
 		job = nil

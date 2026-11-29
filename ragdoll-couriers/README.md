@@ -112,6 +112,10 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   scheduled job; the opt-in alone just builds the audience.
 - **Locked jobs lead somewhere:** a job that needs a vehicle you don't own has a SEE THE VAN button that opens
   the Garage on that vehicle.
+- **Weekend Double XP** every Saturday and Sunday (UTC), automatic; XP only, so coins don't inflate.
+- **Day-7 jackpot:** every 7th day of a login streak pays x3 (`Daily.reward`); the Daily screen shows it coming.
+- **Coins fly into the counter** after every delivery.
+- **F3 in Studio:** FPS, ping, memory, parts, traffic and pedestrian counts (never in the published game).
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.

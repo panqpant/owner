@@ -46,6 +46,8 @@ assert(select(2, Bonuses.compute(with({ friends = 1 })))[1] == "1 friend here x1
 near((Bonuses.compute(with({ convoy = true }))), 1.25, "convoy")
 near((Bonuses.compute(with({ tip = true }))), 2, "big tip")
 near((Bonuses.compute(with({ express = true }))), 1.5, "express inside the deadline")
+assert(Bonuses.weekend(1764374400) and Bonuses.weekend(1764460800), "Sat 29 and Sun 30 Nov 2025 are the weekend")
+assert(not Bonuses.weekend(1764547200), "Mon 1 Dec 2025 isn't")
 assert(Bonuses.dexMilestone(10) == 500 and Bonuses.dexMilestone(11) == nil, "dex milestones")
 near((Bonuses.compute(with({ event = { name = "Holiday Rush", mult = 2 } }))), 2, "event")
 assert(Bonuses.event(12, "Present") and Bonuses.event(12, "Present").name == "Holiday Rush", "presents in December")

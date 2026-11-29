@@ -16,14 +16,19 @@ Daily.KINDS = {
 Daily.PER_DAY = 3
 Daily.XP = 50 -- per challenge completed
 
--- The login reward: 100 coins a day, +100 per day of streak, up to 700 from day 7.
+-- The login reward for day `streak` of a streak: 100 coins a day, +100 per day, up to 700, and every
+-- 7th day a jackpot (x3): something worth not breaking the streak for.
+function Daily.reward(streak: number): number
+	return 100 * math.min(streak, 7) * (if streak % 7 == 0 then 3 else 1)
+end
+
 -- Returns the new streak and the coins, or nil if today's is already claimed.
 function Daily.login(lastDay: number, streak: number, today: number): (number?, number?)
 	if today <= lastDay then
 		return nil, nil
 	end
 	local newStreak = if today == lastDay + 1 then streak + 1 else 1
-	return newStreak, 100 * math.min(newStreak, 7)
+	return newStreak, Daily.reward(newStreak)
 end
 
 -- A small deterministic generator (Roblox's Random isn't available to the Lune tests).

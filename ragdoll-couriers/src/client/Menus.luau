@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local UiIcons = require(Shared:WaitForChild("UiIcons"))
+local Daily = require(Shared:WaitForChild("Daily"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local C = Ui.colour
 local make = Ui.make
@@ -561,7 +562,8 @@ function Menus.new(ctx: Context)
 		Ui.text({ -- a reason to come back tomorrow
 			Size = UDim2.new(1, -30, 0, 22),
 			Position = UDim2.fromOffset(15, 56),
-			Text = `Come back tomorrow: +{commas(100 * math.min(data.streak + 1, 7))} coins`,
+			Text = `Come back tomorrow: +{commas(Daily.reward(data.streak + 1))} coins`
+				.. (if (data.streak + 1) % 7 == 0 then " (JACKPOT!)" else ""),
 			Parent = top,
 		})
 		for k, c in data.challenges do

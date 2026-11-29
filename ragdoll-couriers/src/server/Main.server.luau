@@ -644,7 +644,7 @@ local function deliver(player: Player, state: State)
 	result.total = math.floor(result.total * multiplier + 0.5)
 	Data.addCoins(player, result.total)
 	local profile = Data.get(player)
-	local xp = Progress.xpFor(result.total)
+	local xp = Progress.xpFor(result.total) * (if Bonuses.weekend(os.time()) then 2 else 1) -- Weekend Double XP
 	if profile then
 		profile.xp += xp
 		syncLevel(player, profile)
@@ -814,6 +814,11 @@ local function onPlayerAdded(player: Player)
 			Data.addCoins(player, tips)
 			task.delay(7, function() -- after the login-streak message
 				remote:FireClient(player, "Bonus", `While you were away, customers left tips: +{tips} coins!`)
+			end)
+		end
+		if Bonuses.weekend(os.time()) then
+			task.delay(10, function()
+				remote:FireClient(player, "Bonus", "WEEKEND: Double XP on every delivery!")
 			end)
 		end
 		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
