@@ -98,11 +98,23 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   bonus), and a SHARE IT button after a new best wipeout, sharing a screenshot taken mid-flight (Roblox
   captures). Both hide themselves where the platform doesn't offer them.
 - **First minute:** a new player's first job lies straight on past the Hub ramp, so it ends in a big wipeout.
-- **Long-term goals:** a simulated player (45 s a delivery, buying vehicles as soon as they can) has every vehicle
-  by ~83 min and everything else by ~2-3 h. So: **promotions** (Garage; from level 15, spend coins for a star
-  on your name tag and +10% pay for good; each star costs 1.6x the last, up to 20), **a coin reward every
-  level** (100 x the level) with titles up to level 50, **Dex milestones** (10, 25, 50... different items pay
-  out), and **surprise big tips** (8% of deliveries pay x2). Re-simulated: stars at ~1.5 h, ~2.5 h, ~4.5 h.
+- **Long-term goals:** **promotions** (Garage; from level 15, spend coins for a star on your name tag and +10%
+  pay for good; each star costs 1.6x the last, up to 20), **a coin reward every level** (100 x the level) with
+  titles up to level 50, **Dex milestones** (10, 25, 50... different items), **set rewards** (all 70 variants of an
+  object: 20,000, announced), and **surprise big tips** (8% of deliveries pay x2).
+- **Economy, simulated** (`lune run tests/economy.sim.luau [month]`: every income source, 45 s a delivery):
+  E-Bike ~6 min, Cargo Bike ~12 min, upgrades through the mid-game, Van ~58 min, Rocket Scooter ~75 min,
+  promotion stars at ~1.5 h, ~2 h, ~3 h, ~4 h; deliveries are 87% of income. Re-run it after changing prices.
+- **Weekly:** two weekly quests (8x a daily challenge, 6x the reward) and a THIS WEEK leaderboard that starts
+  empty every Monday; the TOP menu shows it with the all-time boards.
+- **Server goal (co-op):** everyone's deliveries count toward one target (10 per player); reach it within the
+  20-minute round and everyone gets +500 (once per round). HUD bar.
+- **Records:** biggest payout and longest clean streak show as NEW RECORD on the Delivered screen.
+- **Two-drop jobs** (~1 board in 7): two addresses on one run, +20%.
+- **Events:** Valentine's Rush (Feb), Easter Hunt (Apr), Summer Splash (Jul-Aug), Spooky Season (Oct), Holiday
+  Rush (Dec).
+- **Settings:** Screen shake off also removes the speed zoom (motion sickness).
+- **Adaptive quality:** a device under ~28 FPS draws traffic closer in and fewer pedestrians (Quality.client).
 - **EXPRESS jobs (skill):** about one board in four has an EXPRESS job with a deadline of 70% of par; beat it for
   x1.5 (`Config.Express`). The HUD counts the deadline down.
 - **Convoy alerts:** when you deliver, your friends in the server are told they have 60 s for a convoy bonus.

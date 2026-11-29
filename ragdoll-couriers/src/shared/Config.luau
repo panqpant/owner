@@ -95,7 +95,7 @@ Config.Vehicles = {
 	},
 	EBike = {
 		name = "E-Bike",
-		price = 1500,
+		price = 3000,
 		level = 3,
 		speed = 1.1,
 		accel = 1.25,
@@ -108,7 +108,7 @@ Config.Vehicles = {
 	},
 	CargoBike = {
 		name = "Cargo Bike",
-		price = 4000,
+		price = 6000,
 		level = 6,
 		speed = 0.85,
 		accel = 0.8,
@@ -121,7 +121,7 @@ Config.Vehicles = {
 	},
 	Van = {
 		name = "Van",
-		price = 12000,
+		price = 18000,
 		level = 10,
 		speed = 1.05,
 		accel = 0.75,
@@ -134,7 +134,7 @@ Config.Vehicles = {
 	},
 	RocketScooter = {
 		name = "Rocket Scooter",
-		price = 30000,
+		price = 55000,
 		level = 15,
 		speed = 1.35,
 		accel = 1.55,
@@ -247,7 +247,7 @@ Config.Paints = {
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
 Config.XPBase = 20 -- quick early levels: level 2 after about two deliveries (a small win early on)
 Config.XPPerCoin = 0.2
-Config.LevelXP = 60
+Config.LevelXP = 75 -- re-simulated with every income source: E-Bike ~10 min, Rocket ~80 min
 -- Districts open as you level up; jobs (and customers) only come from open ones.
 Config.Districts = {
 	{ name = "Hub", level = 1 },
@@ -327,7 +327,8 @@ Config.ConvoySeconds = 60
 Config.SetReward = 20000
 -- Server goal (co-op): everyone here works toward one delivery count; reach it in time and everyone
 -- present gets the reward. The target grows with the number of players.
-Config.Coop = { minutes = 20, perPlayer = 6, min = 12, reward = 500 }
+-- One reward per round at most (a busy server restarting the goal on success paid ~6,000/h each).
+Config.Coop = { minutes = 20, perPlayer = 10, min = 15, reward = 500 }
 -- EXPRESS jobs (skill): sometimes one job on the board must beat a tighter deadline (par x parFactor);
 -- beat it and the bonus applies. Miss it and it pays as normal.
 Config.Express = { chance = 0.25, parFactor = 0.7, bonus = 1.5 }

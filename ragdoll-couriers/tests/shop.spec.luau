@@ -15,8 +15,8 @@ local ok, why = Shop.canBuyVehicle(p, "EBike")
 assert(not ok and why == "Level 3", "level gate first: " .. tostring(why))
 p.level = 3
 ok, why = Shop.canBuyVehicle(p, "EBike")
-assert(not ok and why == "Need 1500", "then coins: " .. tostring(why))
-p.coins = 1500
+assert(not ok and why == "Need 3000", "then coins: " .. tostring(why))
+p.coins = 3000
 assert(Shop.canBuyVehicle(p, "EBike"), "affordable")
 assert(not Shop.canBuyVehicle(p, "Scooter"), "already owned")
 assert(not Shop.canBuyVehicle(p, "Hoverboard"), "unknown vehicle")

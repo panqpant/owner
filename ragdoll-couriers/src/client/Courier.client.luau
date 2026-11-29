@@ -118,7 +118,9 @@ task.spawn(function()
 		local count, target = workspace:GetAttribute("CoopCount") or 0, workspace:GetAttribute("CoopTarget") or 1
 		local left = math.max(0, math.floor((workspace:GetAttribute("CoopEnds") or 0) - workspace:GetServerTimeNow()))
 		coopFill.Size = UDim2.fromScale(math.clamp(count / target, 0, 1), 1)
-		coopLabel.Text = `SERVER GOAL {count}/{target}  ·  {left // 60}:{string.format("%02d", left % 60)}`
+		coopLabel.Text = if workspace:GetAttribute("CoopDone")
+			then `SERVER GOAL DONE!  Next in {left // 60}:{string.format("%02d", left % 60)}`
+			else `SERVER GOAL {count}/{target}  ·  {left // 60}:{string.format("%02d", left % 60)}`
 		task.wait(0.5)
 	end
 end)

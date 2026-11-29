@@ -621,14 +621,19 @@ end
 -- Server goal (co-op, Config.Coop): one delivery count for everyone; reach it before time runs out and
 -- everyone here is paid. Published as workspace attributes for the HUD.
 local function newCoopRound()
+	workspace:SetAttribute("CoopDone", false)
 	workspace:SetAttribute("CoopCount", 0)
 	workspace:SetAttribute("CoopTarget", math.max(Config.Coop.min, Config.Coop.perPlayer * #Players:GetPlayers()))
 	workspace:SetAttribute("CoopEnds", workspace:GetServerTimeNow() + Config.Coop.minutes * 60)
 end
 local function coopDelivered()
+	if workspace:GetAttribute("CoopDone") then
+		return -- reached this round: the next goal starts when the timer runs out
+	end
 	local count = (workspace:GetAttribute("CoopCount") or 0) + 1
 	workspace:SetAttribute("CoopCount", count)
 	if count >= (workspace:GetAttribute("CoopTarget") or math.huge) then
+		workspace:SetAttribute("CoopDone", true)
 		for _, p in Players:GetPlayers() do
 			Data.addCoins(p, Config.Coop.reward)
 		end
@@ -636,7 +641,6 @@ local function coopDelivered()
 			text = `SERVER GOAL REACHED! Everyone gets +{Config.Coop.reward}`,
 			rarity = "Epic",
 		})
-		newCoopRound()
 	end
 end
 newCoopRound()
@@ -644,7 +648,7 @@ task.spawn(function()
 	while true do
 		task.wait(5)
 		if workspace:GetServerTimeNow() > (workspace:GetAttribute("CoopEnds") or 0) then
-			newCoopRound() -- missed it: a fresh goal, sized for whoever's here now
+			newCoopRound() -- a fresh goal, sized for whoever's here now
 		end
 	end
 end)

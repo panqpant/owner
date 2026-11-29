@@ -12,16 +12,16 @@ end
 
 eq(Progress.xpFor(0), 20, "a botched delivery still teaches you something")
 eq(Progress.xpFor(300), 80, "300 coins")
-eq(Progress.needed(1), 60, "level 1 -> 2")
-eq(Progress.level(Progress.xpFor(60) * 2), 2, "two Pillow deliveries reach level 2")
+eq(Progress.needed(1), 75, "level 1 -> 2")
+eq(Progress.level(Progress.xpFor(60) * 3), 2, "three Pillow deliveries reach level 2")
 
 local level, into, need = Progress.level(0)
 eq(level, 1, "start at 1")
 eq(into, 0, "no xp yet")
-eq(need, 60, "need 60")
+eq(need, 75, "need 75")
 level, into = Progress.level(150)
 eq(level, 2, "150 xp is level 2")
-eq(into, 90, "90 into level 2")
+eq(into, 75, "75 into level 2")
 
 -- each level needs more than the last
 for l = 1, 30 do
