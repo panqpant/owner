@@ -374,6 +374,34 @@ local function seated(): boolean
 	return humanoid ~= nil and seat ~= nil and humanoid.SeatPart == seat
 end
 
+-- Chase camera, the gentle way: Roblox's own camera stays in charge, but while you drive forwards and
+-- haven't touched the camera for a moment, it swings round behind the vehicle. Drag to look around as usual.
+local lastManual = 0
+UserInputService.InputChanged:Connect(function(input, processed)
+	local dragging = input.UserInputType == Enum.UserInputType.MouseMovement
+		and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	if dragging or (input.UserInputType == Enum.UserInputType.Touch and not processed) then
+		lastManual = os.clock()
+	end
+end)
+RunService:BindToRenderStep("CourierChase", Enum.RenderPriority.Camera.Value + 2, function(dt)
+	local _, body = myVehicle()
+	if not body or ragdolled or not seated() or os.clock() - lastManual < 1.5 then
+		return
+	end
+	local forward = body.AssemblyLinearVelocity:Dot(body.CFrame.LookVector)
+	local focus = camera.Focus.Position
+	local offset = (camera.CFrame.Position - focus) * Vector3.new(1, 0, 1)
+	local behind = -body.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if forward < 8 or offset.Magnitude < 1 or behind.Magnitude < 0.1 then
+		return -- slow, reversing, first person, or pointing straight up
+	end
+	local from, to = offset.Unit, behind.Unit
+	local angle = math.atan2(from:Cross(to).Y, from:Dot(to)) -- signed turn about world up
+	local step = angle * math.min(1, dt * 2.5 * math.clamp(forward / 40, 0.3, 1))
+	camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * camera.CFrame
+end)
+
 -- Jumping out of the seat by accident ruins a run on a phone, so block it while riding.
 ContextActionService:BindActionAtPriority("CourierNoJump", function()
 	return if seated() and not ragdolled then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass

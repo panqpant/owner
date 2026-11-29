@@ -54,6 +54,8 @@ Every number is in `src/shared/Config.luau`: driving presets, how hard a hit has
 ## Screens
 Built in code from `src/client/Ui.luau` to match the mock-ups in `art/export/ui/` (cream cards, thick
 outlines, chunky buttons, rarity colours), on a virtual 1280 x 720 screen scaled to fit phones and PCs.
+- **Camera:** Roblox's own camera, plus a gentle chase: driving forwards without touching the camera for 1.5 s
+  swings it round behind the vehicle (in `Courier.client`, "CourierChase"). Drag to look around as normal.
 - **HUD:** coins (counts up), level badge and XP bar, the job card (item, destination, condition bar,
   distance, par countdown), round menu buttons on the right, GO / STOP thumb buttons on touch screens.
 - **Job board:** three rarity cards. A vehicle-locked job says which vehicle it needs: *switches to Van*
