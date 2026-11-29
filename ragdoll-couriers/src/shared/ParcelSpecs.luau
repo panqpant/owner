@@ -153,7 +153,7 @@ return {
 	Rollerskates = Vector3.new(1.27, 1.11, 1.02),
 	RubberDuck = Vector3.new(1.58, 1.29, 1.0),
 	SandBucket = Vector3.new(1.26, 1.26, 1.0),
-	Sarcophagus = Vector3.new(1.5, 1.79, 4.4),
+	Sarcophagus = Vector3.new(1.54, 1.79, 4.44),
 	SatelliteDish = Vector3.new(2.4, 2.32, 1.63),
 	Saxophone = Vector3.new(1.42, 2.19, 0.64),
 	SharkTank = Vector3.new(3.6, 1.92, 1.8),

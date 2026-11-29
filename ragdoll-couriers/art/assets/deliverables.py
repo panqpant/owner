@@ -56,22 +56,83 @@ def ufo():
 
 
 def sarcophagus():
+    """A pharaoh's coffin: lapis chest on a gold plinth, gold lid with a mask, striped nemes, bead collar,
+    crook and flail, outspread wings and a column of hieroglyphs."""
     m = Mesh("Parcel")
     outline = [(-0.55, -2.2), (0.55, -2.2), (0.75, 1.2), (0.62, 2.2), (-0.62, 2.2), (-0.75, 1.2)]
-    m.prism(outline, 0.55, "gold", thickness=1.1)
-    m.prism([(x * 0.86, y * 0.95) for x, y in outline], 0.6, "blue", thickness=0.1)  # lid inlay
-    m.box((1.35, 0.9, 0.3), (0, 1.62, 0.66), "blue", bevel=0.1)  # headdress (nemes)
-    for k in range(6):
-        m.box((1.37, 0.07, 0.31), (0, 1.25 + k * 0.15, 0.665), "gold", bevel=0)  # its stripes
-    m.box((1.0, 1.3, 0.25), (0, 0.1, 0.62), "gold", bevel=0.1)  # body raised under the lid
-    m.sphere(0.5, (0, 1.65, 0.9), "gold", scale=(0.95, 1.0, 0.6))  # the face
+
+    def grow(pts, f):
+        return [(x * f, y * (1 + (f - 1) * 0.3)) for x, y in pts]
+
+    m.prism(grow(outline, 1.03), -0.42, "gold", thickness=0.13)  # plinth
+    m.prism(outline, 0.24, "blue", thickness=0.68)  # lapis chest
+    m.prism(grow(outline, 1.03), 0.31, "gold", thickness=0.09)  # trim where the lid meets it
+    m.prism(grow(outline, 0.98), 0.6, "gold", thickness=0.33)  # lid
+    body = [(-0.42, -2.08), (0.42, -2.08), (0.6, 1.0), (0.48, 1.9), (-0.48, 1.9), (-0.6, 1.0)]
+    m.prism(body, 0.76, "gold", thickness=0.2)  # the mummy shape raised on the lid
+
+    # head: striped nemes behind and beside the gold mask
+    m.sphere(0.6, (0, 1.7, 0.78), "blue", scale=(1.0, 0.82, 0.32))  # nemes cap, low so the mask stands proud
     for sx in (-1, 1):
-        m.sphere(0.09, (sx * 0.18, 1.85, 1.15), "black", scale=(1.7, 1, 0.6), segments=8, rings=5)  # eyes
-        m.box((0.32, 0.05, 0.06), (sx * 0.18, 1.83, 1.19), "blue", rot=(0, sx * 8, 0), bevel=0.01)  # kohl lines
-        m.box((0.22, 1.0, 0.16), (sx * 0.2, 0.55, 0.7), "gold", rot=(0, 0, sx * 32), bevel=0.06)  # crossed arms
-    m.box((0.14, 0.3, 0.12), (0, 1.38, 0.8), "blue", bevel=0.03)  # beard
-    for k in range(4):
-        m.box((0.9, 0.08, 0.05), (0, -0.3 - k * 0.4, 0.62), "red", bevel=0)  # hieroglyph bands
+        m.box((0.24, 0.62, 0.12), (sx * 0.47, 1.2, 0.84), "blue", rot=(0, 0, -sx * 6), bevel=0.03)  # lappets
+        for k in range(4):
+            m.box((0.255, 0.05, 0.03), (sx * 0.47 - sx * 0.01 * k, 0.98 + k * 0.14, 0.905), "gold", rot=(0, 0, -sx * 6), bevel=0)
+    m.sweep([(math.cos(a) * 0.4, 1.62 + math.sin(a) * 0.32, 0.9 + 0.06 * math.sin(a)) for a in (math.radians(d) for d in range(10, 171, 10))], 0.045, "gold", segments=8)  # headband
+    m.sphere(0.38, (0, 1.5, 0.98), "gold", scale=(0.9, 1.0, 0.62))  # the mask
+    for sx in (-1, 1):
+        m.sphere(0.07, (sx * 0.13, 1.6, 1.19), "white", scale=(1.6, 1, 0.5), segments=10, rings=6)  # eyes
+        m.sphere(0.04, (sx * 0.13, 1.6, 1.215), "black", scale=(1, 1, 0.5), segments=8, rings=5)
+        m.box((0.24, 0.035, 0.03), (sx * 0.15, 1.69, 1.19), "blue", rot=(0, 0, sx * 6), bevel=0)  # brows
+        m.box((0.12, 0.03, 0.03), (sx * 0.24, 1.57, 1.17), "blue", rot=(0, 0, -sx * 10), bevel=0)  # kohl flicks
+    m.box((0.06, 0.12, 0.06), (0, 1.47, 1.21), "gold", bevel=0.02)  # nose
+    m.box((0.14, 0.03, 0.03), (0, 1.36, 1.19), "red", bevel=0)  # lips
+    m.box((0.1, 0.26, 0.1), (0, 1.1, 1.0), "blue", bevel=0.03)  # beard
+    m.sphere(0.07, (0, 2.0, 1.02), "gold", segments=10, rings=6)  # cobra on the brow
+    m.sphere(0.04, (0, 2.04, 1.08), "red", segments=8, rings=5)
+
+    # bead collar: three bands of an arc under the chin
+    for k, (r0, r1, col) in enumerate(((0.36, 0.47, "red"), (0.48, 0.58, "blue"), (0.59, 0.68, "gold"))):
+        arc = [math.radians(a) for a in range(200, 341, 10)]
+        pts = [(math.cos(a) * r1, 1.42 + math.sin(a) * r1 * 0.75) for a in arc] + [(math.cos(a) * r0, 1.42 + math.sin(a) * r0 * 0.75) for a in reversed(arc)]
+        m.prism(pts, 0.85 + k * 0.012, col, thickness=0.12)
+
+    # crook and flail, crossed on the chest, held by two gold hands
+    m.tube((-0.3, 0.42, 0.84), (0.2, 0.92, 0.86), 0.06, "blue", segments=10)  # crook
+    m.sweep([(0.2, 0.92, 0.86), (0.25, 1.0, 0.87), (0.33, 1.0, 0.87), (0.35, 0.92, 0.87)], 0.06, "blue", segments=10)
+    m.tube((0.3, 0.42, 0.84), (-0.2, 0.92, 0.86), 0.06, "gold", segments=10)  # flail
+    for k in range(3):
+        m.tube((-0.2, 0.92, 0.87), (-0.36 + k * 0.1, 0.72, 0.88), 0.035, "gold", segments=6)
+    for sx in (-1, 1):
+        m.sphere(0.12, (sx * 0.11, 0.68, 0.9), "gold", scale=(1.2, 0.9, 0.6), segments=12, rings=7)  # hands
+
+    # outspread wings across the legs: red, blue, then gold feather tips
+    for k, (col, droop) in enumerate((("red", 0.0), ("blue", 0.16), ("gold", 0.32))):
+        for sx in (-1, 1):
+            pts = [(0, 0.2 - droop), (sx * 0.6, 0.35 - droop), (sx * 0.6, 0.18 - droop), (0, -0.02 - droop)]
+            if sx < 0:
+                pts = pts[::-1]
+            m.prism(pts, 0.8 + k * 0.006, col, thickness=0.06)
+
+    # a column of hieroglyphs down the legs
+    m.prism([(-0.14, -0.4), (0.14, -0.4), (0.14, -1.85), (-0.14, -1.85)], 0.8, "blue", thickness=0.06)
+    for k in range(5):
+        y = -0.6 - k * 0.27
+        if k % 3 == 0:  # ankh
+            m.sweep([(0, y + 0.02, 0.82), (-0.05, y + 0.08, 0.82), (0, y + 0.13, 0.82), (0.05, y + 0.08, 0.82), (0, y + 0.02, 0.82)], 0.018, "gold", segments=6)
+            m.box((0.12, 0.025, 0.03), (0, y, 0.82), "gold", bevel=0)
+            m.box((0.025, 0.1, 0.03), (0, y - 0.06, 0.82), "gold", bevel=0)
+        elif k % 3 == 1:  # eye
+            m.sphere(0.05, (0, y, 0.82), "gold", scale=(1.6, 0.8, 0.4), segments=8, rings=5)
+            m.box((0.03, 0.08, 0.03), (0.03, y - 0.07, 0.82), "gold", rot=(0, 0, 20), bevel=0)
+        else:  # bird
+            m.sphere(0.05, (0, y, 0.82), "gold", scale=(0.8, 1.3, 0.4), segments=8, rings=5)
+            m.sphere(0.03, (0, y + 0.08, 0.82), "gold", scale=(1, 1, 0.5), segments=8, rings=5)
+    m.sphere(0.32, (0, -1.98, 0.8), "gold", scale=(1.05, 0.45, 0.4))  # feet
+
+    # gold bands round the chest's sides
+    for y in (-1.5, -0.5, 0.5):
+        half = 0.55 + (0.75 - 0.55) * (y + 2.2) / 3.4 + 0.015
+        m.box((half * 2, 0.08, 0.5), (0, y, -0.05), "gold", bevel=0)
     return _one(m, "legendary")
 
 

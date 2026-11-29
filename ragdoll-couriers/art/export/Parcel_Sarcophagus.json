@@ -1,8 +1,8 @@
 {
- "triangles": 1036,
+ "triangles": 3882,
  "parts": {
   "Parcel": {
-   "triangles": 1036,
+   "triangles": 3882,
    "centre": [
     0.0,
     0.345,
@@ -11,9 +11,9 @@
   }
  },
  "size_studs": [
-  1.5,
+  1.54,
   1.79,
-  4.4
+  4.44
  ],
  "tier": "legendary"
 }
