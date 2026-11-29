@@ -1,6 +1,7 @@
 # Ragdoll Couriers: kill test
 
 **First time in Studio? Follow [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).**
+**What top Roblox developers advise, checked item by item: [ADVICE_CHECKLIST.md](ADVICE_CHECKLIST.md).**
 
 The week-1 test from the plan (`docs/`): does riding a wobbly scooter with a fragile parcel feel fun on a
 phone? If not, we switch to Flip It before building anything else.
@@ -109,6 +110,10 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   promotion stars at ~1.5 h, ~2 h, ~3 h, ~4 h; deliveries are 87% of income. Re-run it after changing prices.
 - **Weekly:** two weekly quests (8x a daily challenge, 6x the reward) and a THIS WEEK leaderboard that starts
   empty every Monday; the TOP menu shows it with the all-time boards.
+- **Courier Season (monthly):** a free 10-tier track everyone is in (`src/shared/Season.luau`). 1 point per
+  delivery, 3 per daily challenge, 10 per weekly quest; 25 points a tier. Tiers pay 250 x tier coins; tier 10
+  pays 5,000 and that month's paint (`Config.SeasonPaints`), which can only be earned that month and stays in
+  the Garage for good. Shown on the Daily screen with the days left. No rest week between seasons (yet).
 - **Server goal (co-op):** everyone's deliveries count toward one target (10 per player); reach it within the
   20-minute round and everyone gets +500 (once per round). HUD bar.
 - **Records:** biggest payout and longest clean streak show as NEW RECORD on the Delivered screen.

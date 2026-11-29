@@ -21,6 +21,7 @@ local ParcelSpecs = require(Shared.ParcelSpecs)
 local Items = require(Shared.Items)
 local Bonuses = require(Shared.Bonuses)
 local Daily = require(Shared.Daily)
+local Season = require(Shared.Season)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -599,6 +600,26 @@ local function freshChallenges(player: Player, profile: { [string]: any })
 	end
 end
 
+-- The Courier Season (src/shared/Season.luau): points from the core loop; each tier pays as it's reached.
+local function seasonNow(): (number, { [string]: any })
+	local d = os.date("!*t") :: any
+	return Season.id(d.year, d.month), d
+end
+local function seasonPoints(player: Player, profile: { [string]: any }, amount: number)
+	local id, d = seasonNow()
+	for _, tier in Season.add(profile.season, id, amount) do
+		local coins = Season.coins(tier)
+		Data.addCoins(player, coins)
+		local paint = Config.SeasonPaints[d.month]
+		if tier == Season.TIERS and not table.find(profile.seasonPaints, paint.hex) then
+			table.insert(profile.seasonPaints, paint.hex)
+			remote:FireClient(player, "Bonus", `SEASON COMPLETE! +{coins} and the {paint.name} paint (Garage)`)
+		else
+			remote:FireClient(player, "Bonus", `Season tier {tier}! +{coins} coins`)
+		end
+	end
+end
+
 local function challenge(player: Player, kind: string, amount: number, absolute: boolean?)
 	local profile = Data.get(player)
 	if not profile then
@@ -610,12 +631,14 @@ local function challenge(player: Player, kind: string, amount: number, absolute:
 		profile.xp += Daily.XP
 		syncLevel(player, profile)
 		remote:FireClient(player, "Bonus", `Challenge done: {c.text}! +{c.reward}`)
+		seasonPoints(player, profile, Season.DAILY)
 	end
 	for _, c in Daily.bump(profile.weekly.list, kind, amount, absolute) do
 		Data.addCoins(player, c.reward)
 		profile.xp += Daily.WEEKLY_XP
 		syncLevel(player, profile)
 		remote:FireClient(player, "Bonus", `WEEKLY QUEST DONE: {c.text}! +{c.reward}`)
+		seasonPoints(player, profile, Season.WEEKLY)
 	end
 end
 
@@ -771,6 +794,7 @@ local function deliver(player: Player, state: State)
 			table.remove(profile.history)
 		end
 		challenge(player, "deliver", 1)
+		seasonPoints(player, profile, Season.DELIVERY)
 		challenge(player, "coins", result.total)
 		challenge(player, "streak", profile.streak, true)
 		if
@@ -1019,6 +1043,7 @@ local function sendProfile(player: Player)
 		vehicles = profile.vehicles,
 		equipped = profile.equipped,
 		paint = profile.paint,
+		seasonPaints = profile.seasonPaints,
 		rank = profile.rank,
 		upgrades = profile.upgrades,
 		passes = profile.passes,
@@ -1254,15 +1279,32 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			sendProfile(player)
 		end
 		return
+	elseif kind == "SeasonPaint" then
+		-- a Courier Season paint they've earned
+		local profile = Data.get(player)
+		if profile and type(arg) == "string" and table.find(profile.seasonPaints, arg) then
+			profile.paint = arg
+			if state.vehicle then
+				Vehicles.repaint(state.vehicle, profile.equipped, arg)
+			end
+			sendProfile(player)
+		end
+		return
 	elseif kind == "GetDaily" then
 		local profile = Data.get(player)
 		if profile then
 			freshChallenges(player, profile)
-			remote:FireClient(
-				player,
-				"Daily",
-				{ streak = profile.daily.streak, challenges = profile.challenges.list, weekly = profile.weekly.list }
-			)
+			local id, d = seasonNow()
+			remote:FireClient(player, "Daily", {
+				streak = profile.daily.streak,
+				challenges = profile.challenges.list,
+				weekly = profile.weekly.list,
+				season = {
+					points = if profile.season.id == id then profile.season.points else 0,
+					paint = Config.SeasonPaints[d.month],
+					daysLeft = Season.daysLeft(d.year, d.month, d.day),
+				},
+			})
 		end
 		return
 	elseif kind == "GetBoards" then

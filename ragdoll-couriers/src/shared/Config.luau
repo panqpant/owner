@@ -243,6 +243,21 @@ Config.Paints = {
 	{ name = "Midnight", hex = "23252e", level = 8 },
 	{ name = "Gold", hex = "d4a017", level = 12 },
 }
+-- The Courier Season's final reward (src/shared/Season.luau): one paint per month, only earnable that month.
+Config.SeasonPaints = {
+	{ name = "Frost", hex = "9fd8f0" }, -- January
+	{ name = "Sweetheart", hex = "ff6f91" },
+	{ name = "Shamrock", hex = "1e9e5a" },
+	{ name = "Blossom", hex = "f7b6d2" },
+	{ name = "Meadow", hex = "a6d95b" },
+	{ name = "Sunset", hex = "ff8a3d" },
+	{ name = "Lagoon", hex = "19b5b0" },
+	{ name = "Mango", hex = "ffb020" },
+	{ name = "Conker", hex = "8a4b2a" },
+	{ name = "Pumpkin", hex = "f06a12" },
+	{ name = "Ember", hex = "c2362b" },
+	{ name = "Holly", hex = "0f6b3a" }, -- December
+}
 
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
 Config.XPBase = 20 -- quick early levels: level 2 after about two deliveries (a small win early on)

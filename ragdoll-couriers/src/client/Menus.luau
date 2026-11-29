@@ -9,6 +9,7 @@ local Items = require(Shared:WaitForChild("Items"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local UiIcons = require(Shared:WaitForChild("UiIcons"))
 local Daily = require(Shared:WaitForChild("Daily"))
+local Season = require(Shared:WaitForChild("Season"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local C = Ui.colour
 local make = Ui.make
@@ -208,13 +209,22 @@ function Menus.new(ctx: Context)
 			TextColor3 = Color3.fromRGB(110, 110, 120),
 			Parent = panel,
 		}, true)
-		-- paint: one swatch per Config.Paints colour; locked ones show the level they open at
+		-- paint: one swatch per Config.Paints colour (locked ones show the level they open at), then any
+		-- Courier Season paints they've earned
+		local swatches = {}
 		for k, paint in Config.Paints do
+			table.insert(swatches, { hex = paint.hex, level = paint.level, send = { "Paint", k } })
+		end
+		for _, hex in profile.seasonPaints or {} do
+			table.insert(swatches, { hex = hex, level = 1, send = { "SeasonPaint", hex } })
+		end
+		local step = math.min(28.5, 283.5 / #swatches)
+		for k, paint in swatches do
 			local on = (profile.paint or "") == paint.hex
 			local open = profile.level >= paint.level
 			local sw = make("TextButton", {
-				Size = UDim2.fromOffset(25, 25),
-				Position = UDim2.new(1, -310 + (k - 1) * 28.5, 0, 194),
+				Size = UDim2.fromOffset(step - 3.5, step - 3.5),
+				Position = UDim2.new(1, -310 + (k - 1) * step, 0, 194),
 				BackgroundColor3 = if paint.hex == "" then C.cream else Color3.fromHex(paint.hex),
 				Text = if paint.hex == "" then "F" elseif open then "" else tostring(paint.level),
 				Font = Enum.Font.FredokaOne,
@@ -227,7 +237,7 @@ function Menus.new(ctx: Context)
 				sw.BackgroundTransparency = 0.55 -- faded until unlocked
 			else
 				sw.Activated:Connect(function()
-					remote:FireServer("Paint", k)
+					remote:FireServer(table.unpack(paint.send))
 				end)
 			end
 		end
@@ -605,6 +615,28 @@ function Menus.new(ctx: Context)
 				Ui.bar(card, UDim2.new(1, -40, 0, 30), UDim2.fromOffset(20, 62), if c.done then C.green else C.blue)
 			fill.Size = UDim2.fromScale(math.clamp(c.progress / c.target, 0, 1), 1)
 			label.Text = if c.done then "DONE!" else `{commas(c.progress)} / {commas(c.target)}`
+		end
+		-- the Courier Season, under the weekly quests: tier, progress to the next, the final paint
+		local season = data.season
+		if season then
+			local tier = Season.tier(season.points)
+			local card = Ui.card(s, UDim2.fromOffset(590, 110), UDim2.new(0.5, 15, 0, 488))
+			Ui.text({
+				Size = UDim2.new(1, -40, 0, 32),
+				Position = UDim2.fromOffset(20, 14),
+				Text = `SEASON TIER {tier}/{Season.TIERS} · {season.daysLeft} DAYS LEFT`,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = card,
+			}, true)
+			local fill, label = Ui.bar(card, UDim2.new(1, -40, 0, 30), UDim2.fromOffset(20, 62), C.blue)
+			if tier >= Season.TIERS then
+				fill.Size = UDim2.fromScale(1, 1)
+				label.Text = `COMPLETE! {season.paint.name} paint is yours`
+			else
+				local into = season.points - tier * Season.POINTS
+				fill.Size = UDim2.fromScale(into / Season.POINTS, 1)
+				label.Text = `{into} / {Season.POINTS} · final prize: {season.paint.name} paint`
+			end
 		end
 	end
 

@@ -15,10 +15,12 @@ function Profile.default(): { [string]: any }
 		deliveries = 0,
 		vehicles = { Scooter = true }, -- owned
 		equipped = "Scooter",
-		paint = "",
+		paint = "", -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
+		seasonPaints = {}, -- hexes of Config.SeasonPaints earned (they stay once earned)
+		season = { id = 0, points = 0, tier = 0 }, -- this month's Courier Season (Season.add)
 		rank = 0, -- promotions bought (Config.Promotion): +10% pay each
 		codes = {}, -- code -> true once redeemed
-		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played) -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
+		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played)
 		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },
 		districts = { Hub = true, Suburbs = true }, -- unlocked
 		settings = { feel = 2, music = true, sfx = true, motion = true },

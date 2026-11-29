@@ -44,11 +44,15 @@ Upload in the Asset Manager (bulk import works); paste each id as `"rbxassetid:/
 - [ ] Title, description, genre (Simulation → Vehicle Sim), maturity questionnaire: copy from `art/marketing/STORE_PAGE.md`.
 - [ ] Icon: `art/export/marketing/icon.png`; add `icon_b.png` and `icon_c.png` as an icon test if your account has it.
 - [ ] Thumbnails: the order in `STORE_PAGE.md` for now; swap in real screenshots from step 3 as soon as you have them.
+      Use 2-5 clearly different ones, all active (thumbnail personalization), nothing important along the bottom
+      edge, and change them only with an update (see `ADVICE_CHECKLIST.md` §5).
+- [ ] Make a Roblox Group (and a Discord if you like) and link it from the game page: where feedback comes from.
 - [ ] Notifications (later): Engagement → Notifications, to message the players who opted in.
 
 ## 6. Launch
 - [ ] Publish. Holiday Rush runs all December, so the earlier the better.
 - [ ] Post the codes `LAUNCH` and `RAGDOLL` (or change them in `Config.Codes`).
 - [ ] TikTok: real crash clips, 2–3 a day for two weeks.
+- [ ] Ship something small every 1-2 weeks (plan in `ADVICE_CHECKLIST.md` §4).
 - [ ] After a few days, check Dashboard → Analytics: how many players come back the next day. Under about 1 in 5:
       tell me where they quit, before spending on ads.
