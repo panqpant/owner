@@ -571,6 +571,7 @@ local function deliver(player: Player, state: State)
 			end)
 		end
 		profile.deliveries += 1
+		player:SetAttribute("Deliveries", profile.deliveries) -- the HUD reveals the menus after the first
 		local entry = profile.collection[key] or { n = 0, best = 0 }
 		entry.n += 1
 		entry.best = math.max(entry.best, math.floor(state.condition + 0.5))
@@ -702,6 +703,7 @@ local function onPlayerAdded(player: Player)
 		local profile = Data.load(player)
 		coins.Value = profile.coins
 		syncLevel(player, profile)
+		player:SetAttribute("Deliveries", profile.deliveries)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
 		player:SetAttribute(

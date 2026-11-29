@@ -84,7 +84,40 @@ local function commas(n: number): string
 	end
 end
 
+-- The next thing you're working towards (a vehicle or a district), always on screen.
+local function nextUnlock(level: number): (number?, string?)
+	local at, names = math.huge, {}
+	local function consider(l: number, name: string)
+		if l > level and l <= at then
+			if l < at then
+				at, names = l, {}
+			end
+			table.insert(names, name)
+		end
+	end
+	for _, id in Config.VehicleOrder do
+		consider(Config.Vehicles[id].level, Config.Vehicles[id].name)
+	end
+	for _, d in Config.Districts do
+		consider(d.level, d.label or d.name)
+	end
+	if at == math.huge then
+		return nil, nil
+	end
+	return at, table.concat(names, " + ")
+end
+local nextChip = Ui.text({
+	Size = UDim2.fromOffset(300, 22),
+	Position = UDim2.fromOffset(18, 122),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = C.gold,
+	Parent = root,
+})
+
 local function showLevel()
+	local at, what = nextUnlock(player:GetAttribute("Level") or 1)
+	nextChip.Text = if at then `NEXT: {string.upper(what :: string)} AT LEVEL {at}` else "EVERYTHING UNLOCKED!"
 	local into = player:GetAttribute("XpInto") or 0
 	local need = player:GetAttribute("XpNeed") or 1
 	levelLabel.Text = tostring(player:GetAttribute("Level") or 1)
@@ -185,13 +218,29 @@ local function menuButton(label: string, colour: Color3): (TextButton, Frame)
 	return face, slot
 end
 local jobsButton, jobsSlot = menuButton("JOBS", C.green)
-local garageButton = menuButton("GARAGE", C.orange)
-local storeButton = menuButton("STORE", C.pink)
-local dexButton = menuButton("DEX", C.teal)
-local dailyButton = menuButton("DAILY", C.gold)
+local garageButton, garageSlot = menuButton("GARAGE", C.orange)
+local storeButton, storeSlot = menuButton("STORE", C.pink)
+local dexButton, dexSlot = menuButton("DEX", C.teal)
+local dailyButton, dailySlot = menuButton("DAILY", C.gold)
 local settingsButton = menuButton("SETTINGS", C.purple)
 local resetButton = menuButton("RESET", C.grey)
 jobsSlot.Visible = false
+-- New players see only what they need: the menus appear after the first delivery (a little reveal).
+local function revealMenus(animate: boolean)
+	local open = (player:GetAttribute("Deliveries") or 0) >= 1
+	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot } do
+		if open and animate and not slot.Visible then
+			task.delay(3, function() -- after the Delivered screen has had its moment
+				Ui.pop(slot, 0.4)
+			end)
+		end
+		slot.Visible = open
+	end
+end
+revealMenus(false)
+player:GetAttributeChangedSignal("Deliveries"):Connect(function()
+	revealMenus(true)
+end)
 -- a letter on each round button stands in for an icon
 for b, letter in
 	{
@@ -1097,12 +1146,18 @@ end
 -- Daily: the login streak and today's three challenges, with progress bars.
 local function showDaily(data: any)
 	local s = Ui.screen(root, "DAILY", C.gold, backToBoard)
-	local top = Ui.card(s, UDim2.fromOffset(600, 80), UDim2.new(0.5, -300, 0, 100), C.gold)
+	local top = Ui.card(s, UDim2.fromOffset(600, 92), UDim2.new(0.5, -300, 0, 96), C.gold)
 	Ui.text({
-		Size = UDim2.new(1, -30, 0, 50),
-		Position = UDim2.fromOffset(15, 15),
+		Size = UDim2.new(1, -30, 0, 44),
+		Position = UDim2.fromOffset(15, 8),
 		Text = `DAY {data.streak} LOGIN STREAK`,
 		Stroke = 3,
+		Parent = top,
+	})
+	Ui.text({ -- a reason to come back tomorrow
+		Size = UDim2.new(1, -30, 0, 22),
+		Position = UDim2.fromOffset(15, 56),
+		Text = `Come back tomorrow: +{commas(100 * math.min(data.streak + 1, 7))} coins`,
 		Parent = top,
 	})
 	for k, c in data.challenges do
@@ -1303,6 +1358,15 @@ local function showResult(data: any)
 	local need = player:GetAttribute("XpNeed") or 1
 	fill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("XpInto") or 0) / need, 0, 1), 1)
 	label.Text = "+" .. (data.xp or 0) .. " XP"
+	local at, what = nextUnlock(player:GetAttribute("Level") or 1)
+	if at then
+		Ui.text({
+			Size = UDim2.new(1, -60, 0, 24),
+			Position = UDim2.new(0, 30, 0, y + 108),
+			Text = `Next: {what} at level {at}`,
+			Parent = c,
+		}, true)
+	end
 	local nextJob = Ui.button(c, "NEXT JOB", C.green, UDim2.fromOffset(260, 60), UDim2.new(0.5, -130, 1, -80))
 	nextJob.Activated:Connect(Ui.close)
 	Ui.pop(c)

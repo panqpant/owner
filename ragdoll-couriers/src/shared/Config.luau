@@ -161,9 +161,9 @@ Config.Upgrades = {
 }
 
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
-Config.XPBase = 10
+Config.XPBase = 20 -- quick early levels: level 2 after about two deliveries (a small win early on)
 Config.XPPerCoin = 0.2
-Config.LevelXP = 100
+Config.LevelXP = 60
 -- Districts open as you level up; jobs (and customers) only come from open ones.
 Config.Districts = {
 	{ name = "Hub", level = 1 },

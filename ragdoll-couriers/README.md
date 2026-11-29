@@ -67,6 +67,15 @@ outlines, chunky buttons, rarity colours), on a virtual 1280 x 720 screen scaled
 - **Delivered:** stars for condition, the pay breakdown, coins counting up, XP, NEXT JOB.
 Item pictures need the icon sheets uploaded (see *Items*); until then each shows a rarity tile with its initial.
 
+## Keeping players
+- **A goal from the first second:** the HUD always shows the next unlock ("NEXT: E-BIKE + OLD TOWN AT LEVEL 3"),
+  and so does the Delivered screen.
+- **Small wins early:** level 2 comes after about two deliveries (`Config.XPBase`, `Config.LevelXP`).
+- **Introduced gradually:** Garage, Store, Dex and Daily appear after the first delivery; districts and vehicles
+  unlock by level.
+- **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
+  x3 item change every day.
+
 ## Sound
 Every sound is our own, synthesised by `art/audio/synth.py` (no samples): click, coin, star, deliver,
 level up, crash, hit, near miss, rocket boost, thief alarm, an engine loop and a 30 s music loop, in
