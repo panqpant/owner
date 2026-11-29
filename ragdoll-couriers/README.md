@@ -75,6 +75,9 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
 - **Small wins early:** level 2 comes after about two deliveries (`Config.XPBase`, `Config.LevelXP`).
 - **Introduced gradually:** Garage, Store, Dex and Daily appear after the first delivery; districts and vehicles
   unlock by level.
+- **Better with friends:** +10% pay per Roblox friend in the same server, up to +30% (`Config.Bonus.friendStep`).
+- **Make it yours:** 10 paint colours in the Garage, some unlocking with level (`Config.Paints`).
+- **Codes:** typed in Settings, once each per player (`Config.Codes`; post new ones on your socials).
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.
 

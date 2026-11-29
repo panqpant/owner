@@ -160,6 +160,28 @@ Config.Upgrades = {
 	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
 }
 
+-- Codes players type into Settings (post them on your socials / group). Each works once per player.
+-- Keys are upper case; add or remove any time.
+Config.Codes = {
+	LAUNCH = { coins = 500 },
+	RAGDOLL = { coins = 250 },
+}
+
+-- Vehicle paint (the garage's colour swatches). "" is each vehicle's own factory colour.
+-- Some unlock with level: something to show off, and something to work towards.
+Config.Paints = {
+	{ name = "Factory", hex = "", level = 1 },
+	{ name = "Cherry", hex = "e8443a", level = 1 },
+	{ name = "Sky", hex = "3a7bf0", level = 1 },
+	{ name = "Lime", hex = "43b85c", level = 1 },
+	{ name = "Sunshine", hex = "ffd23f", level = 1 },
+	{ name = "Bubblegum", hex = "e8448c", level = 2 },
+	{ name = "Grape", hex = "8b5cf6", level = 4 },
+	{ name = "Snow", hex = "f4f4f8", level = 6 },
+	{ name = "Midnight", hex = "23252e", level = 8 },
+	{ name = "Gold", hex = "d4a017", level = 12 },
+}
+
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
 Config.XPBase = 20 -- quick early levels: level 2 after about two deliveries (a small win early on)
 Config.XPPerCoin = 0.2
@@ -234,6 +256,8 @@ Config.Bonus = {
 	rushDistrict = "Downtown",
 	regularAfter = 25, -- deliveries to one district...
 	regular = 1.1, -- ...make you a regular there
+	friendStep = 0.1, -- per Roblox friend in the same server...
+	friendMax = 0.3, -- ...up to +30%: bring your friends
 }
 Config.HistoryLength = 50
 

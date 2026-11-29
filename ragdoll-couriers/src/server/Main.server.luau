@@ -505,6 +505,34 @@ local function challenge(player: Player, kind: string, amount: number, absolute:
 	end
 end
 
+-- Friends in the same server pay more (Config.Bonus.friendStep): checked once when someone joins.
+local friendsOf: { [Player]: { [Player]: boolean } } = {}
+Players.PlayerAdded:Connect(function(player)
+	friendsOf[player] = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			local ok, yes = pcall(player.IsFriendsWith, player, other.UserId)
+			if ok and yes and friendsOf[other] then
+				friendsOf[player][other] = true
+				friendsOf[other][player] = true
+			end
+		end
+	end
+end)
+Players.PlayerRemoving:Connect(function(player)
+	friendsOf[player] = nil
+	for _, set in friendsOf do
+		set[player] = nil
+	end
+end)
+local function friendsHere(player: Player): number
+	local n = 0
+	for _ in friendsOf[player] or {} do
+		n += 1
+	end
+	return n
+end
+
 local function deliver(player: Player, state: State)
 	local job = state.job :: Job
 	local item = Items.get(job.itemId) :: Items.Item
@@ -537,6 +565,7 @@ local function deliver(player: Player, state: State)
 		district = job.district,
 		minute = math.floor(os.time() / 60), -- (math.floor, not //: StyLua 2.6 crashes on // in a table field)
 		districtCount = if profileNow and job.district then profileNow.districtCounts[job.district] or 0 else 0,
+		friends = friendsHere(player),
 	})
 	result.total = math.floor(result.total * bonus + 0.5)
 	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
@@ -680,7 +709,7 @@ local function onCharacter(player: Player, character: Model)
 		end)
 	end
 	local profile = Data.get(player) :: { [string]: any }
-	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades)
+	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades, profile.paint)
 	state.lastPos = nil -- respawned somewhere else: not a teleport hack
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
@@ -804,6 +833,7 @@ local function sendProfile(player: Player)
 		xpNeed = need,
 		vehicles = profile.vehicles,
 		equipped = profile.equipped,
+		paint = profile.paint,
 		upgrades = profile.upgrades,
 		passes = profile.passes,
 	})
@@ -893,7 +923,7 @@ local function switchVehicle(player: Player, state: State, name: string): boolea
 		at = CFrame.lookAt(at.Position, at.Position + look.Unit)
 	end
 	(state.vehicle :: Model):Destroy()
-	state.vehicle = Vehicles.build(player, name, at, profile.upgrades)
+	state.vehicle = Vehicles.build(player, name, at, profile.upgrades, profile.paint)
 	state.lastV = Vector3.zero
 	state.lastPos = nil -- the new vehicle starts a fresh speed check
 	sitDown(player, state)
@@ -985,6 +1015,35 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		elseif profile and type(arg) == "number" and Config.Presets[arg] then
 			profile.settings.feel = arg -- the handling preset
 			player:SetAttribute("Feel", arg)
+		end
+		return
+	elseif kind == "Code" then
+		local profile = Data.get(player)
+		if not profile or type(arg) ~= "string" or #arg > 30 then
+			return
+		end
+		local code = string.upper((string.gsub(arg, "%s", "")))
+		local reward = Config.Codes[code]
+		if not reward then
+			remote:FireClient(player, "Lost", "That code doesn't exist")
+		elseif profile.codes[code] then
+			remote:FireClient(player, "Lost", "You've already used that code")
+		else
+			profile.codes[code] = true
+			Data.addCoins(player, reward.coins)
+			remote:FireClient(player, "Bonus", `Code {code}: +{reward.coins} coins!`)
+		end
+		return
+	elseif kind == "Paint" then
+		-- a colour from Config.Paints, if their level has unlocked it
+		local profile = Data.get(player)
+		local paint = Config.Paints[tonumber(arg) or 0]
+		if profile and paint and profile.level >= paint.level then
+			profile.paint = paint.hex
+			if state.vehicle then
+				Vehicles.repaint(state.vehicle, profile.equipped, paint.hex)
+			end
+			sendProfile(player)
 		end
 		return
 	elseif kind == "GetDaily" then

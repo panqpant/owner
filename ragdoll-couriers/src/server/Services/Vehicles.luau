@@ -20,10 +20,24 @@ end
 -- Paint colour per vehicle for the stand-in blocks and the imported Paint parts.
 local PAINT = { Scooter = "e8443a", EBike = "3a7bf0", CargoBike = "43b85c", Van = "ff9a2e", RocketScooter = "8b5cf6" }
 
-local function build(owner: Player, name: string, at: CFrame, upgrades: { [string]: number }?): Model
+local function colourOf(name: string, hex: string?): Color3
+	return Color3.fromHex(if hex and hex ~= "" then hex else PAINT[name] or PAINT.Scooter)
+end
+
+-- Recolours a built vehicle (its Paint parts, or the stand-in shell).
+local function repaint(model: Model, name: string, hex: string?)
+	local colour = colourOf(name, hex)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and (string.sub(p.Name, 1, 5) == "Paint" or p.Name == "Shell") then
+			p.Color = colour
+		end
+	end
+end
+
+local function build(owner: Player, name: string, at: CFrame, upgrades: { [string]: number }?, paintHex: string?): Model
 	local spec = Specs[name] or Specs.Scooter
 	name = if Specs[name] then name else "Scooter"
-	local paint = Color3.fromHex(PAINT[name])
+	local paint = colourOf(name, paintHex)
 	local model = Instance.new("Model")
 	model.Name = owner.Name
 	local root = at * CFrame.new(spec.bodyCentre)
@@ -157,4 +171,5 @@ end
 
 return {
 	build = build,
+	repaint = repaint,
 }

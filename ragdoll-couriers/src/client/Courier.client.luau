@@ -895,6 +895,29 @@ local function showGarage(profile: any)
 		TextColor3 = Color3.fromRGB(110, 110, 120),
 		Parent = panel,
 	}, true)
+	-- paint: one swatch per Config.Paints colour; locked ones show the level they open at
+	for k, paint in Config.Paints do
+		local on = (profile.paint or "") == paint.hex
+		local open = profile.level >= paint.level
+		local sw = make("TextButton", {
+			Size = UDim2.fromOffset(25, 25),
+			Position = UDim2.new(1, -310 + (k - 1) * 28.5, 0, 194),
+			BackgroundColor3 = if paint.hex == "" then C.cream else Color3.fromHex(paint.hex),
+			Text = if paint.hex == "" then "F" elseif open then "" else tostring(paint.level),
+			Font = Enum.Font.FredokaOne,
+			TextScaled = true,
+			TextColor3 = if paint.hex == "" then C.ink else Color3.new(1, 1, 1),
+			AutoButtonColor = open,
+			Parent = panel,
+		}, { Ui.corner(7), Ui.outline(if on then 4 else 2, if on then C.gold else C.ink) })
+		if not open then
+			sw.BackgroundTransparency = 0.55 -- faded until unlocked
+		else
+			sw.Activated:Connect(function()
+				remote:FireServer("Paint", k)
+			end)
+		end
+	end
 	-- upgrades
 	for k, key in UPGRADE_ORDER do
 		local u = Config.Upgrades[key]
@@ -1240,7 +1263,7 @@ end
 -- Settings: handling feel, music, sound effects, and a reset for when you're stuck.
 local function showSettings()
 	local s = Ui.screen(root, "SETTINGS", C.purple, backToBoard)
-	local c = Ui.card(s, UDim2.fromOffset(620, 400), UDim2.new(0.5, -310, 0, 110))
+	local c = Ui.card(s, UDim2.fromOffset(620, 470), UDim2.new(0.5, -310, 0, 100))
 	local function rowLabel(y: number, label: string)
 		Ui.text({
 			Size = UDim2.fromOffset(220, 34),
@@ -1288,6 +1311,26 @@ local function showSettings()
 	reset.Activated:Connect(function()
 		Ui.close()
 		remote:FireServer("Reset")
+	end)
+	rowLabel(340, "Codes")
+	local box = make("TextBox", {
+		Size = UDim2.fromOffset(190, 46),
+		Position = UDim2.fromOffset(250, 342),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		PlaceholderText = "Enter a code",
+		Text = "",
+		Font = Enum.Font.FredokaOne,
+		TextSize = 22,
+		TextColor3 = C.ink,
+		ClearTextOnFocus = false,
+		Parent = c,
+	}, { Ui.corner(12), Ui.outline(3) })
+	local redeem = Ui.button(c, "REDEEM", C.green, UDim2.fromOffset(140, 50), UDim2.fromOffset(450, 340))
+	redeem.Activated:Connect(function()
+		if box.Text ~= "" then
+			remote:FireServer("Code", box.Text)
+			box.Text = ""
+		end
 	end)
 	Ui.text({
 		Size = UDim2.new(1, -40, 0, 22),

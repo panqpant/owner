@@ -14,6 +14,7 @@ export type Context = {
 	district: string?,
 	minute: number, -- os.time() // 60, for rush hour
 	districtCount: number, -- deliveries already made to this district
+	friends: number?, -- Roblox friends in the same server
 }
 
 -- Returns the total multiplier and the lines for the popup, e.g. { "New item x1.5" }.
@@ -33,6 +34,8 @@ function Bonuses.compute(c: Context): (number, { string })
 	add("Featured", if c.featured then B.featured else 1)
 	add("Rush hour", if c.district == B.rushDistrict and Bonuses.isRushHour(c.minute) then B.rushHour else 1)
 	add("Regular", if c.districtCount >= B.regularAfter then B.regular else 1)
+	local friends = c.friends or 0
+	add(`{friends} friend{if friends == 1 then "" else "s"} here`, 1 + math.min(friends * B.friendStep, B.friendMax))
 	return mult, lines
 end
 
