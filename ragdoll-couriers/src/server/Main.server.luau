@@ -553,12 +553,25 @@ local function challenge(player: Player, kind: string, amount: number, absolute:
 	end
 end
 
+local failJob: (player: Player, state: State, reason: string) -> () -- defined below; deliver can reject
+
 local function deliver(player: Player, state: State)
 	local job = state.job :: Job
 	local item = Items.get(job.itemId) :: Items.Item
 	local seconds = os.clock() - job.startedAt
 	local par = job.distance / Config.ParSpeed
 	local profileNow = Data.get(player)
+	-- Anti-cheat, first: faster than the fastest possible ride, or tainted by the speed sampling. A
+	-- rejected delivery counts for nothing (no coins, XP, challenges, collection or history).
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
+		* Config.Products.RocketBoost.speed -- allow for a boost
+	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
+	if seconds < fastest or job.tainted then
+		warn(player.Name, "impossible delivery (too fast, or the vehicle teleported); rejected")
+		failJob(player, state, "Delivery rejected")
+		return
+	end
 	local condition = state.condition
 	if profileNow and profileNow.insured then
 		condition = math.max(condition, Config.Products.Insurance.floor)
@@ -595,33 +608,13 @@ local function deliver(player: Player, state: State)
 		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
 		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
 	result.total = math.floor(result.total * multiplier + 0.5)
-	-- Last line of the anti-cheat: faster than the fastest possible ride, or tainted by the speed sampling.
-	local body = state.vehicle and state.vehicle.PrimaryPart
-	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
-		* Config.Products.RocketBoost.speed -- allow for a boost
-	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
-	if seconds < fastest or job.tainted then
-		warn(player.Name, "impossible delivery (too fast, or the vehicle teleported); no pay")
-		result.total = 0
-	end
 	Data.addCoins(player, result.total)
 	local profile = Data.get(player)
 	local xp = Progress.xpFor(result.total)
 	if profile then
-		profile.xp += xp
 		local before = profile.level
+		profile.xp += xp
 		syncLevel(player, profile)
-		if profile.level > before then
-			local unlocked = {}
-			for _, d in Config.Districts do
-				if d.level > before and d.level <= profile.level then
-					table.insert(unlocked, d.label or d.name)
-				end
-			end
-			task.delay(2.5, function() -- after the delivery popup
-				remote:FireClient(player, "LevelUp", { level = profile.level, districts = unlocked })
-			end)
-		end
 		profile.deliveries += 1
 		player:SetAttribute("Deliveries", profile.deliveries) -- the HUD reveals the menus after the first
 		local entry = profile.collection[key] or { n = 0, best = 0 }
@@ -659,6 +652,18 @@ local function deliver(player: Player, state: State)
 		if job.kind == "customer" then
 			profile.stats.customersServed += 1
 		end
+		-- level-ups, after the challenges (their XP can level you up too)
+		if profile.level > before then
+			local unlocked = {}
+			for _, d in Config.Districts do
+				if d.level > before and d.level <= profile.level then
+					table.insert(unlocked, d.label or d.name)
+				end
+			end
+			task.delay(2.5, function() -- after the delivery popup
+				remote:FireClient(player, "LevelUp", { level = profile.level, districts = unlocked })
+			end)
+		end
 	end
 	if Config.AnnounceRarities[item.rarity] then
 		remote:FireAllClients(
@@ -686,8 +691,7 @@ local function deliver(player: Player, state: State)
 	makeOffers(player, state)
 end
 
-local function failJob(player: Player, state: State, reason: string)
-	local job = state.job :: Job
+failJob = function(player: Player, state: State, reason: string)
 	remote:FireClient(player, "Lost", reason)
 	local profile = Data.get(player)
 	if profile then
