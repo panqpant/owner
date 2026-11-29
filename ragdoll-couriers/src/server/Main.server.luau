@@ -818,6 +818,23 @@ Store.handlers.RocketBoost = function(player: Player): boolean
 	return true
 end
 
+-- Traffic Jam: every car stops for a while. Clients run traffic on the server clock minus the time
+-- it has spent jammed (WalkMath.jamTime), so they all stop and restart together.
+Store.handlers.TrafficJam = function(player: Player): boolean
+	local now = workspace:GetServerTimeNow()
+	local start = workspace:GetAttribute("JamStart") or 0
+	local stop = workspace:GetAttribute("JamUntil") or 0
+	if now < stop then
+		workspace:SetAttribute("JamUntil", stop + Config.Products.TrafficJam.seconds) -- buying during a jam extends it
+	else
+		workspace:SetAttribute("JamLost", (workspace:GetAttribute("JamLost") or 0) + (stop - start)) -- bank the last jam
+		workspace:SetAttribute("JamStart", now)
+		workspace:SetAttribute("JamUntil", now + Config.Products.TrafficJam.seconds)
+	end
+	remote:FireAllClients("Bonus", player.DisplayName .. " caused a TRAFFIC JAM!")
+	return true
+end
+
 Store.handlers.Banana = function(player: Player): boolean
 	local state = states[player]
 	local body = state and state.vehicle and state.vehicle.PrimaryPart

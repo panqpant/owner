@@ -36,7 +36,10 @@ assert(needs("Piano") == "Van", "piano needs the van")
 assert(needs("FishTank") == "CargoBike", "fish tank: live, fits the cargo bike")
 assert(needs("DragonEgg", "Golden") == "Van", "a golden dragon egg is precious and won't fit the rocket")
 assert(needs("Crown", "Golden") == "Van", "the cheapest carrier for a golden crown is the van...")
-assert(Offers.canCarry(Items.find("Crown", "Golden", "Classic"), "RocketScooter"), "...but the rocket scooter takes it too")
+assert(
+	Offers.canCarry(Items.find("Crown", "Golden", "Classic"), "RocketScooter"),
+	"...but the rocket scooter takes it too"
+)
 assert(not Offers.canCarry(Items.find("Crown", "Golden", "Classic"), "Scooter"), "not a plain scooter")
 
 -- level gates

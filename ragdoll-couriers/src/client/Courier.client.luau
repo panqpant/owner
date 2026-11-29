@@ -1134,16 +1134,13 @@ local function showSettings()
 	local s = Ui.screen(root, "SETTINGS", C.purple, backToBoard)
 	local c = Ui.card(s, UDim2.fromOffset(620, 400), UDim2.new(0.5, -310, 0, 110))
 	local function rowLabel(y: number, label: string)
-		Ui.text(
-			{
-				Size = UDim2.fromOffset(220, 34),
-				Position = UDim2.fromOffset(28, y + 10),
-				Text = label,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = c,
-			},
-			true
-		)
+		Ui.text({
+			Size = UDim2.fromOffset(220, 34),
+			Position = UDim2.fromOffset(28, y + 10),
+			Text = label,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = c,
+		}, true)
 	end
 	rowLabel(24, "Handling")
 	for k, preset in Config.Presets do
@@ -1184,16 +1181,13 @@ local function showSettings()
 		Ui.close()
 		remote:FireServer("Reset")
 	end)
-	Ui.text(
-		{
-			Size = UDim2.new(1, -40, 0, 22),
-			Position = UDim2.new(0, 20, 1, -40),
-			Text = "Everything here is saved with your courier.",
-			TextColor3 = Color3.fromRGB(110, 110, 120),
-			Parent = c,
-		},
-		true
-	)
+	Ui.text({
+		Size = UDim2.new(1, -40, 0, 22),
+		Position = UDim2.new(0, 20, 1, -40),
+		Text = "Everything here is saved with your courier.",
+		TextColor3 = Color3.fromRGB(110, 110, 120),
+		Parent = c,
+	}, true)
 end
 settingsButton.Activated:Connect(showSettings)
 

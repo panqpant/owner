@@ -183,6 +183,10 @@ end
 
 RunService.Heartbeat:Connect(function(dt)
 	local now = workspace:GetServerTimeNow()
+	local jamStop = workspace:GetAttribute("JamUntil") or 0
+	local jammed = now < jamStop
+	local trafficNow =
+		WalkMath.jamTime(now, workspace:GetAttribute("JamLost") or 0, workspace:GetAttribute("JamStart") or 0, jamStop)
 	local focus = camera.Focus.Position
 	table.clear(moveParts)
 	table.clear(moveCFrames)
@@ -190,7 +194,7 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- where every nearby car would be (its shared position minus its own lag)
 	for _, car in cars do
-		local s = (car.offset + car.speed * now - car.lag) % car.path.length
+		local s = (car.offset + car.speed * trafficNow - car.lag) % car.path.length
 		local pos = WalkMath.at(car.path, s)
 		if (pos - focus).Magnitude > DRAW_RADIUS then
 			if car.model then
@@ -217,13 +221,13 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 
 	for _, car in drawn do
-		local stopped = car.lag < MAX_LAG and blocked(car, riders)
+		local stopped = not jammed and car.lag < MAX_LAG and blocked(car, riders) -- a jammed car isn't moving anyway
 		car.lag = if stopped then car.lag + car.speed * dt else math.max(0, car.lag - car.speed * CATCH_UP * dt)
 		if not car.model then
 			spawnCar(car)
 		end
 		local pos, look = car.pos :: Vector3, car.look :: Vector3
-		local velocity = if stopped then Vector3.zero else look * car.speed
+		local velocity = if stopped or jammed then Vector3.zero else look * car.speed
 		for k, p in car.parts do
 			table.insert(moveParts, p)
 			table.insert(moveCFrames, CFrame.lookAt(pos, pos + look) * car.rest[k])

@@ -11,7 +11,10 @@ assert(#all == sample.count, `item count: game {#all}, renderer {sample.count}`)
 for _, want in sample.items do
 	local got = all[want.id]
 	assert(got.name == want.name, `item {want.id}: game "{got.name}", renderer "{want.name}"`)
-	assert(got.base.id == want.base and got.finish.id == want.finish and got.colour.id == want.colour, `item {want.id} parts`)
+	assert(
+		got.base.id == want.base and got.finish.id == want.finish and got.colour.id == want.colour,
+		`item {want.id} parts`
+	)
 	assert(got.rarity == want.rarity, `item {want.id} rarity: game {got.rarity}, renderer {want.rarity}`)
 end
 

@@ -59,4 +59,10 @@ function WalkMath.pingPong(length: number, s0: number, dir: number, speed: numbe
 	return 2 * length - u, -dir
 end
 
+-- Traffic's clock: server time minus every second the city has spent jammed (the Traffic Jam product).
+-- `lost` is the total of finished jams; the current or last one ran from `start` to `stop`.
+function WalkMath.jamTime(now: number, lost: number, start: number, stop: number): number
+	return now - lost - math.clamp(now - start, 0, math.max(0, stop - start))
+end
+
 return WalkMath

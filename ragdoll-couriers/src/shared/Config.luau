@@ -204,7 +204,12 @@ Config.Products = {
 		coins = 2000,
 	},
 	Crate = { id = 0, name = "Mystery Crate", blurb = "A random prize: odds below." },
-	TrafficJam = { id = 0, name = "Traffic Jam", blurb = "Coming with moving traffic.", disabled = true },
+	TrafficJam = {
+		id = 0,
+		name = "Traffic Jam",
+		blurb = "Every car in town stops dead for 30 seconds. Weave through the gridlock!",
+		seconds = 30,
+	},
 }
 -- Mystery Crate prizes and their odds (Roblox requires the odds of paid random items to be shown).
 Config.CrateOdds = {

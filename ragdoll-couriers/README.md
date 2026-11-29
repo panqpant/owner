@@ -125,9 +125,10 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 | | Insurance | Next delivery pays at least 75% condition |
 | | Lucky 15 | Double coins for 15 minutes |
 | | Banana Peel | Crashes the next rival to ride over it |
+| | Traffic Jam | Every car in the city stops for 30 s, for everyone (announced to the server); synced through the traffic clock |
 | | Starter Pack | Coins, plus the E-Bike the first time |
 | | Mystery Crate | Odds are shown in the store, as Roblox requires |
-| | Traffic Jam | Off sale until there's moving traffic |
+
 
 - **Purchase safety:** each purchase is granted exactly once. Receipt IDs are kept in the save, and Roblox is only told "granted" after the save succeeds.
 - **Passes bought elsewhere** are picked up on join.

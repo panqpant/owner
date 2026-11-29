@@ -24,6 +24,12 @@ s, d = WalkMath.pingPong(10, 3, -1, 2, 2.5)
 near(s, 2, "bounced off the start")
 near(d, 1, "heading out")
 
+-- traffic jam clock: frozen during a jam, then runs on from where it stopped
+near(WalkMath.jamTime(100, 0, 0, 0), 100, "never jammed")
+near(WalkMath.jamTime(105, 0, 100, 130), 100, "mid-jam: stopped at the start")
+near(WalkMath.jamTime(140, 0, 100, 130), 110, "after: minus the 30 s jam")
+near(WalkMath.jamTime(200, 30, 150, 180), 140, "second jam: earlier jam banked in lost")
+
 -- a zero-length walk stays put
 s = WalkMath.pingPong(0, 0, 1, 5, 9)
 near(s, 0, "zero length")

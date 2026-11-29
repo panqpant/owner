@@ -39,7 +39,10 @@ end
 assert(differs, "they change from day to day")
 
 -- progress
-local list = { { kind = "deliver", target = 3, progress = 0, done = false }, { kind = "streak", target = 3, progress = 0, done = false } }
+local list = {
+	{ kind = "deliver", target = 3, progress = 0, done = false },
+	{ kind = "streak", target = 3, progress = 0, done = false },
+}
 eq(#Daily.bump(list, "deliver", 2), 0, "not yet")
 local done = Daily.bump(list, "deliver", 5)
 eq(#done, 1, "completes")

@@ -9,7 +9,16 @@ Bonuses.config = luau.load(fs.readFile("src/shared/Config.luau"), { environment 
 local function near(a, b, what)
 	assert(math.abs(a - b) < 1e-9, `{what}: expected {b}, got {a}`)
 end
-local base = { firstTime = false, condition = 80, streak = 0, setComplete = false, featured = false, district = "Suburbs", minute = 15, districtCount = 0 }
+local base = {
+	firstTime = false,
+	condition = 80,
+	streak = 0,
+	setComplete = false,
+	featured = false,
+	district = "Suburbs",
+	minute = 15,
+	districtCount = 0,
+}
 local function with(t)
 	local c = table.clone(base)
 	for k, v in t do
