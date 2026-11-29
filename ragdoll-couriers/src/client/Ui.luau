@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemIcons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemIcons"))
+local UiIcons = require(ReplicatedStorage.Shared:WaitForChild("UiIcons"))
 
 local Ui = {}
 Ui.onClick = nil :: (() -> ())? -- set by the client: the click sound
@@ -259,6 +260,32 @@ function Ui.itemIcon(
 		Text = if hidden then "?" else string.upper(string.sub(name, 1, 1)),
 		Parent = tile,
 	})
+	return tile
+end
+
+-- A UI picture (src/shared/UiIcons.luau), or until it's uploaded a coloured tile with `letter`
+-- (or nothing, if no letter is given).
+function Ui.icon(parent: Instance, name: string?, size: UDim2, pos: UDim2, letter: string?, colour: Color3?): GuiObject?
+	local id = UiIcons.get(name)
+	if id then
+		return make("ImageLabel", {
+			Size = size,
+			Position = pos,
+			BackgroundTransparency = 1,
+			Image = id,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = parent,
+		})
+	end
+	if not letter then
+		return nil
+	end
+	local tile = make("Frame", { Size = size, Position = pos, BackgroundColor3 = colour or C.grey, Parent = parent }, {
+		Ui.corner(12),
+		Ui.outline(2),
+		make("UIAspectRatioConstraint", {}),
+	})
+	Ui.text({ Size = UDim2.fromScale(0.7, 0.7), Position = UDim2.fromScale(0.15, 0.15), Text = letter, Parent = tile })
 	return tile
 end
 

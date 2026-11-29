@@ -17,9 +17,9 @@ import lib  # noqa: E402  (imports bpy)
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-from assets import items, landmarks, parcels, vehicles, world  # noqa: E402
+from assets import deliverables, items, landmarks, parcels, vehicles, world  # noqa: E402
 
-KIT = {**world.ASSETS, **landmarks.ASSETS, **vehicles.ASSETS, **parcels.ASSETS, **items.ASSETS}
+KIT = {**world.ASSETS, **landmarks.ASSETS, **vehicles.ASSETS, **parcels.ASSETS, **items.ASSETS, **deliverables.ASSETS}
 OUT = os.path.join(lib.EXPORT, "icons")
 FONT = os.path.join(ART, "fonts", "FredokaOne-Regular.ttf")
 
@@ -40,6 +40,7 @@ ICONS = (
         ("pass_vip", "Item_Crown", "VIP", "8b5cf6"),
         ("pass_autoroute", "Item_RoutePin", None, None),
         ("pass_garage_slot", "Vehicle_Scooter", "+1", "3a7bf0"),
+        ("pass_extra_offer", "Parcel_Post", "+1", "3a7bf0"),
         ("product_cash_small", "Item_CoinsSmall", "S", "ffb02e"),
         ("product_cash_medium", "Item_CoinsMedium", "M", "ffb02e"),
         ("product_cash_large", "Item_CoinsLarge", "L", "ffb02e"),
@@ -51,6 +52,14 @@ ICONS = (
         ("product_traffic_jam", "Traffic_Car", "JAM", "e8443a"),
         ("product_starter_pack", "Item_StarterPack", None, None),
         ("product_crate", "Item_Crate", None, None),
+        # the HUD's round menu buttons (src/shared/UiIcons.luau)
+        ("menu_jobs", "Parcel_Post", None, None),
+        ("menu_garage", "Vehicle_Scooter", None, None),
+        ("menu_store", "Item_CoinsMedium", None, None),
+        ("menu_dex", "Parcel_Books", None, None),
+        ("menu_daily", "Parcel_AlarmClock", None, None),
+        ("menu_settings", "Parcel_Toolbox", None, None),
+        ("menu_reset", "Parcel_TrafficCone", None, None),
     ]
 )
 
@@ -122,7 +131,7 @@ def badge(path, text, colour):
     img.save(path)
 
 
-def sheet(names):
+def sheet(names, file="_icons"):
     from PIL import Image, ImageDraw
 
     cols, cell = 9, 180
@@ -134,7 +143,7 @@ def sheet(names):
         x, y = (k % cols) * cell, (k // cols) * (cell + 18)
         out.paste(im, (x + 5, y + 5), im)
         d.text((x + 4, y + cell + 2), n, fill=(225, 225, 230))
-    out.save(os.path.join(lib.PREVIEWS, "_icons.png"))
+    out.save(os.path.join(lib.PREVIEWS, file + ".png"))
 
 
 def main(only=()):
@@ -161,6 +170,8 @@ def main(only=()):
         print("icon", name)
     if not only:
         sheet(done)
+    elif done:
+        sheet(done, "_icons_new")
 
 
 if __name__ == "__main__":

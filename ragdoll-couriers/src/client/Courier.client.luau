@@ -31,6 +31,7 @@ local cleanCombo = 0
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local UiIcons = require(ReplicatedStorage.Shared:WaitForChild("UiIcons"))
 Ui.onClick = function()
 	Audio.play("click", 1, 0.5)
 end
@@ -205,25 +206,28 @@ local menu = make("Frame", {
 })
 make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
 local menuCount = 0
-local function menuButton(label: string, colour: Color3): (TextButton, Frame)
+local function menuButton(label: string, colour: Color3, icon: string, letter: string): (TextButton, Frame)
 	menuCount += 1
 	local slot = make(
 		"Frame",
 		{ Size = UDim2.fromOffset(80, 78), BackgroundTransparency = 1, LayoutOrder = menuCount, Parent = menu }
 	)
-	local face, holder = Ui.button(slot, "", colour, UDim2.fromOffset(58, 58), UDim2.fromOffset(11, 0))
+	local face, holder = Ui.button(slot, letter, colour, UDim2.fromOffset(58, 58), UDim2.fromOffset(11, 0))
 	holder:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 29);
 	(face:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 29)
+	if Ui.icon(face, "menu_" .. icon, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.1, 0.06)) then
+		(face:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false -- the picture replaces the letter
+	end
 	Ui.text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 58), Text = label, Parent = slot })
 	return face, slot
 end
-local jobsButton, jobsSlot = menuButton("JOBS", C.green)
-local garageButton, garageSlot = menuButton("GARAGE", C.orange)
-local storeButton, storeSlot = menuButton("STORE", C.pink)
-local dexButton, dexSlot = menuButton("DEX", C.teal)
-local dailyButton, dailySlot = menuButton("DAILY", C.gold)
-local settingsButton = menuButton("SETTINGS", C.purple)
-local resetButton = menuButton("RESET", C.grey)
+local jobsButton, jobsSlot = menuButton("JOBS", C.green, "jobs", "!")
+local garageButton, garageSlot = menuButton("GARAGE", C.orange, "garage", "G")
+local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
+local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D")
+local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
+local settingsButton = menuButton("SETTINGS", C.purple, "settings", "S")
+local resetButton = menuButton("RESET", C.grey, "reset", "R")
 jobsSlot.Visible = false
 -- New players see only what they need: the menus appear after the first delivery (a little reveal).
 local function revealMenus(animate: boolean)
@@ -241,21 +245,6 @@ revealMenus(false)
 player:GetAttributeChangedSignal("Deliveries"):Connect(function()
 	revealMenus(true)
 end)
--- a letter on each round button stands in for an icon
-for b, letter in
-	{
-		[jobsButton] = "!",
-		[garageButton] = "G",
-		[storeButton] = "$",
-		[dexButton] = "D",
-		[dailyButton] = "*",
-		[settingsButton] = "S",
-		[resetButton] = "R",
-	}
-do
-	(b:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = letter
-end
-
 -- the handling feel is saved with the player (attribute Feel, set by the server)
 local function applyFeel()
 	local f = player:GetAttribute("Feel")
@@ -810,14 +799,22 @@ local function showGarage(profile: any)
 			AutoButtonColor = true,
 			Parent = s,
 		}, { Ui.corner(14), Ui.outline(if on then 5 else 3, if on then C.gold else C.ink) })
+		Ui.icon(
+			row,
+			"vehicle_" .. string.lower(id),
+			UDim2.fromOffset(64, 64),
+			UDim2.fromOffset(8, 8),
+			string.sub(v.name, 1, 1),
+			C.orange
+		)
 		Ui.text({
-			Size = UDim2.new(1, -24, 0, 32),
-			Position = UDim2.fromOffset(16, 8),
+			Size = UDim2.new(1, -96, 0, 32),
+			Position = UDim2.fromOffset(84, 8),
 			Text = v.name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = row,
 		}, true)
-		local tags = Ui.row(row, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(14, 44))
+		local tags = Ui.row(row, UDim2.new(1, -96, 0, 26), UDim2.fromOffset(82, 44))
 		if id == profile.equipped then
 			Ui.pill(tags, "RIDING", C.green, 24)
 		elseif profile.vehicles[id] then
@@ -903,9 +900,10 @@ local function showGarage(profile: any)
 		local u = Config.Upgrades[key]
 		local y = 236 + (k - 1) * 58
 		local lvl = profile.upgrades[key] or 0
+		Ui.icon(panel, "upgrade_" .. key, UDim2.fromOffset(42, 42), UDim2.fromOffset(20, y + 2)) -- no tile: the name says it
 		Ui.text({
-			Size = UDim2.fromOffset(200, 30),
-			Position = UDim2.fromOffset(24, y + 8),
+			Size = UDim2.fromOffset(160, 30),
+			Position = UDim2.fromOffset(68, y + 8),
 			Text = u.name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = panel,
@@ -967,17 +965,43 @@ local function showStore(cat: any)
 			Parent = s,
 		})
 	end
+	-- cards in a scrolling grid: there can be more than fit on one screen
+	local grid = make("ScrollingFrame", {
+		Size = UDim2.fromOffset(1200, 520),
+		Position = UDim2.new(0.5, -600, 0, 142),
+		BackgroundTransparency = 1,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		ScrollBarThickness = 10,
+		ScrollBarImageColor3 = C.gold,
+		Parent = s,
+	})
+	make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(270, 250),
+		CellPadding = UDim2.fromOffset(20, 18),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
+	make("UIPadding", { PaddingTop = UDim.new(0, 6), Parent = grid })
 	for k, p in list do
-		local col, rowN = (k - 1) % 4, (k - 1) // 4
-		local c =
-			Ui.card(s, UDim2.fromOffset(270, 200), UDim2.fromOffset(640 - 2 * 290 + 10 + col * 290, 150 + rowN * 220))
+		local c = Ui.card(grid, UDim2.fromOffset(270, 250))
+		c.LayoutOrder = k
+		Ui.icon(
+			c,
+			UiIcons.store[p.key],
+			UDim2.fromOffset(90, 90),
+			UDim2.new(0.5, -45, 0, 8),
+			string.upper(string.sub(p.name, 1, 1)),
+			if storeTab == "passes" then C.purple else C.pink
+		)
 		Ui.text(
-			{ Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 18), Text = p.name, Parent = c },
+			{ Size = UDim2.new(1, -20, 0, 32), Position = UDim2.fromOffset(10, 102), Text = p.name, Parent = c },
 			true
 		)
 		Ui.text({
-			Size = UDim2.new(1, -24, 0, 44),
-			Position = UDim2.fromOffset(12, 58),
+			Size = UDim2.new(1, -24, 0, 40),
+			Position = UDim2.fromOffset(12, 136),
 			Text = p.blurb,
 			TextColor3 = Color3.fromRGB(100, 100, 110),
 			Parent = c,
