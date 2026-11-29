@@ -727,6 +727,9 @@ showBoard = function(offers: { any })
 		if o.express then
 			Ui.pill(tags, "EXPRESS x1.5", C.gold)
 		end
+		if (o.drops or 1) > 1 then
+			Ui.pill(tags, "2 DROPS", C.purple)
+		end
 		local label, btnColour = "TAKE JOB", C.green
 		if o.needs and o.owned then
 			label, btnColour = "TAKE: " .. string.upper(o.needsName), C.blue

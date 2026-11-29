@@ -331,6 +331,8 @@ Config.Coop = { minutes = 20, perPlayer = 6, min = 12, reward = 500 }
 -- EXPRESS jobs (skill): sometimes one job on the board must beat a tighter deadline (par x parFactor);
 -- beat it and the bonus applies. Miss it and it pays as normal.
 Config.Express = { chance = 0.25, parFactor = 0.7, bonus = 1.5 }
+-- Two-drop jobs: two addresses on one run (the light moves on after the first). Pay for the whole route, +20%.
+Config.TwoDrop = { chance = 0.15, bonus = 1.2 }
 -- Seasonal events (UTC month): their objects turn up EventWeight times as often and pay `mult`.
 Config.EventWeight = 4
 Config.Events = {

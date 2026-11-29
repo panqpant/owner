@@ -71,6 +71,7 @@ type Job = {
 	wipeoutPaid: boolean?, -- one paid wipeout per job
 	stunts: number?, -- paid jumps so far (Config.Stunt.perJob)
 	express: boolean?, -- an EXPRESS job (Config.Express)
+	nextStop: BasePart?, -- a two-drop job's second address, until the first drop is done
 }
 type Offer = {
 	itemId: number,
@@ -84,6 +85,7 @@ type Offer = {
 	distance: number,
 	pay: number,
 	express: boolean?, -- tighter deadline, bonus if beaten (Config.Express)
+	address2: BasePart?, -- a two-drop job's second address (Config.TwoDrop)
 }
 type State = {
 	vehicle: Model?,
@@ -290,13 +292,30 @@ local function makeOffers(player: Player, state: State)
 					.. ", "
 					.. tostring(address:GetAttribute("District") or "City")
 				offer.distance = flatDistance(address.Position, fromPos)
+				-- now and then a two-drop run: on to a second address from the first (never a first job)
+				local anyTwo = false
+				for _, o in offers do
+					anyTwo = anyTwo or o.address2 ~= nil
+				end
+				if profile.deliveries > 0 and not anyTwo and math.random() < Config.TwoDrop.chance then
+					local second = pickAddress(address.Position, open)
+					if second ~= address then
+						offer.address2 = second
+						offer.label = "2 drops: "
+							.. offer.label
+							.. ", then "
+							.. friendly(second:GetAttribute("Building") :: string?)
+						offer.distance += flatDistance(second.Position, address.Position)
+					end
+				end
 			end
 		else
 			offer.to = if state.lastStop == "depot" then "house" else "depot"
 			offer.label = if offer.to == "house" then "House" else "Depot"
 			offer.distance = (zones[offer.to].Position - zones[state.lastStop].Position).Magnitude
 		end
-		offer.pay = Offers.pay(item, offer.distance)
+		offer.pay =
+			math.floor(Offers.pay(item, offer.distance) * (if offer.address2 then Config.TwoDrop.bonus else 1) + 0.5)
 		-- one EXPRESS job now and then (never a new player's first)
 		local anyExpress = false
 		for _, o in offers do
@@ -326,6 +345,7 @@ local function makeOffers(player: Player, state: State)
 			new = profile.collection[tostring(o.itemId)] == nil,
 			event = (Bonuses.event((os.date("!*t") :: any).month, item.base.id) or {}).name,
 			express = o.express,
+			drops = if o.address2 then 2 else 1,
 		}
 	end
 	remote:FireClient(player, "Offers", board)
@@ -368,6 +388,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 			zone.CFrame = zoneCFrame(actorPos(job.customer :: Actor))
 		else
 			zone.CFrame = zoneCFrame((offer.address :: BasePart).Position)
+			job.nextStop = offer.address2
 		end
 		job.to = offer.kind
 	else
@@ -1491,7 +1512,13 @@ RunService.Heartbeat:Connect(function()
 			and flatDistance(body.Position, job.zone.Position) < 12
 			and not state.ragdolled
 		then
-			deliver(player, state)
+			if job.nextStop then -- a two-drop run: first stop done, the light moves on
+				job.zone.CFrame = zoneCFrame(job.nextStop.Position)
+				job.nextStop = nil
+				remote:FireClient(player, "Bonus", "Drop 1 done! On to the second address")
+			else
+				deliver(player, state)
+			end
 		end
 	end
 end)
