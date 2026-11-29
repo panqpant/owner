@@ -83,15 +83,17 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
 - **Better with friends:** +10% pay per Roblox friend in the same server, up to +30% (`Config.Bonus.friendStep`).
 - **Make it yours:** 10 paint colours in the Garage, some unlocking with level (`Config.Paints`).
 - **Codes:** typed in Settings, once each per player (`Config.Codes`; post new ones on your socials).
-- **Steal hook:** ride over a rival's dropped parcel to swipe 20% of its pay (it bounces back to them a bit damaged).
+- **Steal hook:** ride over a rival's dropped parcel to swipe 20% of its pay, up to 100 coins (it bounces back to
+  them a bit damaged).
 - **Show-off:** name tags with level and title (`Config.Titles`), VIP tag; Legendary/Mythic deliveries announced server-wide.
 - **Together:** Convoy bonus (+25%) for delivering within 60 s of a friend.
 - **Events:** Spooky Season (October) and Holiday Rush (December): themed objects 4x as common, paying x2 (`Config.Events`).
 - **Tips while away:** up to 8 hours of tips paid on return (`Config.AwayPerHour`).
-- **Wipeouts:** every crash is measured (how far and how high you flew). With a parcel aboard it pays up to 40
-  coins; the biggest wipeout is a stat and a leaderboard. The camera follows the flying rider.
-- **Stunts (kept small):** 1 s+ of clean airtime with a parcel aboard pays up to 12 coins, once per 10 s, only if
-  you land upright (`Config.Stunt`). No flips or combos: it's a delivery game with style, not a stunt game.
+- **Wipeouts:** every crash is measured (how far and how high you flew). One wipeout per job pays, up to 40
+  coins and never more than a quarter of the job's pay; the biggest wipeout is a stat and a leaderboard
+  (a "landing" further than 150 m is treated as a glitch or cheat). The camera follows the flying rider.
+- **Stunts (kept small):** 1 s+ of clean airtime with a parcel aboard pays up to 12 coins, once per 10 s and at
+  most 3 times per job, only if you land upright (`Config.Stunt`). No flips or combos: it's a delivery game with style, not a stunt game.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.
@@ -108,6 +110,8 @@ Music and effects can be turned off in **Settings** (saved per player, with the 
 `Services/Data` keeps each player's coins, XP and level, deliveries, vehicles, upgrades, districts, settings, stats, daily-reward state and processed purchase receipts in the DataStore `Couriers_v1`.
 - Session-locked, so two servers never overwrite each other when a player hops.
 - Retried on errors, autosaved every 2 minutes, and saved on leave and on shutdown.
+- If a save can't be loaded, that player plays on a stand-in that is never saved (and never posted to the
+  leaderboards), so a DataStore outage can't wipe anyone's progress. The lock rule is `Profile.lockOk` (tested).
 - To save while testing in Studio, turn on **Game Settings → Security → Enable Studio Access to API Services**. Without it, progress lasts for the session only, with one warning.
 - New fields added to `Services/Profile.luau` appear in old saves automatically. Test: `lune run tests/profile.spec.luau`.
 
