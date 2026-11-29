@@ -55,16 +55,19 @@ function Bonuses.event(month: number, baseId: string?): any?
 	return nil
 end
 
--- A wipeout from how far (flat) and how high a rider flew, in studs: its size in metres, and its coins
--- (0 if it doesn't count, or if they weren't carrying anything).
-function Bonuses.wipeout(distance: number, height: number, onJob: boolean): (number, number)
+-- A wipeout from how far (flat) and how high a rider flew, in studs: its size in metres, and its coins.
+-- `jobPay` is the pay of the job they were on (nil: no job, no coins); coins are capped at a share of it.
+function Bonuses.wipeout(distance: number, height: number, jobPay: number?): (number, number)
 	local W = Bonuses.config.Wipeout
 	local metres = math.min(math.floor(distance / 3.6), W.maxMetres)
 	local up = math.min(math.max(0, math.floor(height / 3.6)), W.maxMetres)
 	if metres < W.minMetres then
 		return metres, 0
 	end
-	return metres, if onJob then math.min(W.maxCoins, metres * W.perMetre + up * W.perHeightMetre) else 0
+	if not jobPay then
+		return metres, 0
+	end
+	return metres, math.min(W.maxCoins, math.floor(jobPay * W.jobShare), metres * W.perMetre + up * W.perHeightMetre)
 end
 
 -- Coins for a clean jump of `air` seconds (0 under the minimum).

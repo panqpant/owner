@@ -167,6 +167,7 @@ Config.Wipeout = {
 	perHeightMetre = 2, -- ...and per metre of height reached
 	minMetres = 4, -- smaller tumbles don't count
 	maxCoins = 40,
+	jobShare = 0.25, -- and never more than this share of the job's pay; one paid wipeout per job
 	maxMetres = 150, -- anything further is a glitch (or a cheat), not a record
 }
 -- Stunts: clean airtime while carrying a parcel. Deliberately small: a bit of style, not a stunt game.
@@ -176,6 +177,7 @@ Config.Stunt = {
 	maxCoins = 12,
 	cooldown = 10, -- seconds between paid jumps
 	landClean = 0.6, -- still upright this long after landing
+	perJob = 3, -- paid jumps per job: a bonus on a delivery, never a way to earn on its own
 }
 
 -- Titles shown over each courier's head (with their level), by level reached.
@@ -192,6 +194,7 @@ Config.RerollSeconds = 45 -- "New jobs" on the board, at most this often
 Config.SwipeShare = 0.2
 Config.SwipeDamage = 10
 Config.SwipeCooldown = 60 -- per swiper
+Config.SwipeMax = 100 -- coins: 20% of a 3,600-coin Sarcophagus would be 720
 Config.AnnounceRarities = { Legendary = true, Mythic = true } -- told to the whole server when delivered
 
 -- Codes players type into Settings (post them on your socials / group). Each works once per player.

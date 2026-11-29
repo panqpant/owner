@@ -12,9 +12,6 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
-local Shop = require(ReplicatedStorage.Shared:WaitForChild("Shop"))
-local Items = require(ReplicatedStorage.Shared:WaitForChild("Items"))
-local ItemIcons = require(ReplicatedStorage.Shared:WaitForChild("ItemIcons"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
 local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
@@ -31,7 +28,6 @@ local cleanCombo = 0
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
-local UiIcons = require(ReplicatedStorage.Shared:WaitForChild("UiIcons"))
 Ui.onClick = function()
 	Audio.play("click", 1, 0.5)
 end

@@ -17,6 +17,9 @@ local Data = {}
 
 local profiles: { [Player]: { [string]: any } } = {}
 local loading: { [Player]: boolean } = {}
+-- Players whose save couldn't be loaded: they play on a fresh profile that must never be written
+-- over their real one.
+local noSave: { [Player]: boolean } = {}
 local store: DataStore? = nil
 local offline = false
 
@@ -36,6 +39,11 @@ local function key(player: Player): string
 	return "player_" .. player.UserId
 end
 
+-- Studio without "Enable Studio Access to API Services": no save will ever work, so don't keep trying.
+local function noApiAccess(err: string): boolean
+	return string.find(err, "API Services") ~= nil or string.find(err, "StudioAccessToApisNotAllowed") ~= nil
+end
+
 -- Calls fn up to RETRIES times with a growing wait. Returns ok, result.
 local function retry<T>(fn: () -> T): (boolean, T | string)
 	local lastErr = ""
@@ -45,7 +53,7 @@ local function retry<T>(fn: () -> T): (boolean, T | string)
 			return true, result
 		end
 		lastErr = tostring(result)
-		if string.find(lastErr, "API Services") or string.find(lastErr, "StudioAccessToApisNotAllowed") then
+		if noApiAccess(lastErr) then
 			return false, lastErr -- Studio without API access: retrying won't help
 		end
 		task.wait(attempt * 1.5)
@@ -67,8 +75,7 @@ function Data.load(player: Player): { [string]: any }
 				return (store :: DataStore):UpdateAsync(key(player), function(saved)
 					lockedElsewhere = false -- UpdateAsync may run this more than once
 					local data = saved or {}
-					local lock = data.lock
-					if lock and lock.server ~= game.JobId and os.time() - (lock.time or 0) < LOCK_SECONDS then
+					if not Profile.lockOk(data.lock, game.JobId, os.time(), LOCK_SECONDS) then
 						lockedElsewhere = true
 						return nil -- leave it alone
 					end
@@ -78,7 +85,8 @@ function Data.load(player: Player): { [string]: any }
 			end)
 			if not ok then
 				warn("Couldn't load", player.Name, "- playing without saving:", result)
-				offline = string.find(tostring(result), "API") ~= nil
+				-- only Studio without API access turns saving off for everyone; any other error is just this player
+				offline = noApiAccess(tostring(result))
 				break
 			end
 			if not lockedElsewhere then
@@ -101,6 +109,9 @@ function Data.load(player: Player): { [string]: any }
 			end
 		end
 	end
+	if not profile and store and not offline then
+		noSave[player] = true -- loading failed: a blank profile must not overwrite their real save
+	end
 	local live = Profile.reconcile(profile or {}, Profile.default())
 	live.lock = nil -- the lock lives in the store, not in the game's copy
 	loading[player] = nil
@@ -113,15 +124,20 @@ end
 -- Writes the save. `release` drops this server's lock (the player is leaving). Returns whether it saved.
 function Data.save(player: Player, release: boolean?): boolean
 	local profile = profiles[player]
+	if noSave[player] then
+		return false -- their real save never loaded: writing this one would wipe it
+	end
 	if not profile or not store or offline then
 		return offline -- nothing to save to in offline Studio, which counts as done
 	end
+	local wrote = false
 	local ok, err = retry(function()
+		wrote = false -- UpdateAsync may run the function more than once
 		return (store :: DataStore):UpdateAsync(key(player), function(saved)
-			local lock = saved and saved.lock
-			if lock and lock.server ~= game.JobId and os.time() - (lock.time or 0) < LOCK_SECONDS then
+			if not Profile.lockOk(saved and saved.lock, game.JobId, os.time(), LOCK_SECONDS) then
 				return nil -- another server took over (we were stuck): don't overwrite its newer data
 			end
+			wrote = true
 			profile.lastSeen = os.time()
 			local out = table.clone(profile)
 			out.lock = if release then nil else { server = game.JobId, time = os.time() }
@@ -131,7 +147,12 @@ function Data.save(player: Player, release: boolean?): boolean
 	if not ok then
 		warn("Couldn't save", player.Name, err)
 	end
-	return ok
+	return ok and wrote -- "saved" only if something was actually written (purchases rely on it)
+end
+
+-- False if this player's real save never loaded (they're on a stand-in profile): don't publish its numbers.
+function Data.canSave(player: Player): boolean
+	return profiles[player] ~= nil and not noSave[player]
 end
 
 function Data.get(player: Player): { [string]: any }?
@@ -177,6 +198,7 @@ Players.PlayerRemoving:Connect(function(player)
 	if profiles[player] then
 		Data.save(player, true)
 		profiles[player] = nil
+		noSave[player] = nil
 	elseif store and not offline then
 		-- left while loading: the save was never used here, just let go of the lock
 		retry(function()

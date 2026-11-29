@@ -62,6 +62,17 @@ function Profile.isList(t: { [any]: any }): boolean
 	return #t > 0 -- lists (like receipts) are copied whole, never merged item by item
 end
 
+-- Whether this server (jobId) may write a save that holds `lock` ({ server, time } or nil) at time
+-- `now`: it's free, it's ours, or the server holding it hasn't touched it for `staleAfter` seconds (died).
+function Profile.lockOk(
+	lock: { server: string, time: number }?,
+	jobId: string,
+	now: number,
+	staleAfter: number
+): boolean
+	return lock == nil or lock.server == jobId or now - (lock.time or 0) >= staleAfter
+end
+
 -- Remembers a processed purchase receipt; keeps the newest `cap` so the save stays small.
 function Profile.addReceipt(data: { [string]: any }, receiptId: string, cap: number?)
 	local list = data.receipts

@@ -53,8 +53,8 @@ end
 
 function Leaderboard.submit(player: Player)
 	local profile = Data.get(player)
-	if not profile then
-		return
+	if not profile or not Data.canSave(player) then
+		return -- a stand-in profile (their save didn't load) would post zeros over their real scores
 	end
 	for _, b in BOARDS do
 		local store = stores[b.key]

@@ -27,6 +27,12 @@ local b = Profile.reconcile({}, Profile.default())
 a.vehicles.Van = true
 eq(b.vehicles.Van, nil, "no shared tables")
 
+-- save locks: free, ours, someone else's (fresh: hands off; stale: their server died, take over)
+assert(Profile.lockOk(nil, "us", 1000, 600), "free")
+assert(Profile.lockOk({ server = "us", time = 990 }, "us", 1000, 600), "ours")
+assert(not Profile.lockOk({ server = "them", time = 990 }, "us", 1000, 600), "someone else's, fresh")
+assert(Profile.lockOk({ server = "them", time = 300 }, "us", 1000, 600), "someone else's, stale")
+
 -- receipts: remembered, capped, oldest dropped
 local r = Profile.reconcile({}, Profile.default())
 for k = 1, 60 do

@@ -68,6 +68,8 @@ type Job = {
 	nearMisses: number,
 	pay: number,
 	tainted: boolean?, -- the vehicle moved faster than it can: the job pays nothing
+	wipeoutPaid: boolean?, -- one paid wipeout per job
+	stunts: number?, -- paid jumps so far (Config.Stunt.perJob)
 }
 type Offer = {
 	itemId: number,
@@ -384,7 +386,7 @@ local function placeVehicle(state: State, at: CFrame)
 		vehicle.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
 		vehicle.PrimaryPart.AssemblyAngularVelocity = Vector3.zero
 		state.lastV = Vector3.zero
-		state.lastPos = nil
+		-- (the speed check's sample is left alone: a Reset right after a teleport must not hide it)
 	end
 end
 
@@ -425,7 +427,8 @@ local function crash(player: Player, state: State, velocity: Vector3)
 	remote:FireClient(player, "Ragdoll", fling)
 	-- Wipeout: follow the flying rider and score how far and how high they went.
 	local flight = { from = nil :: Vector3?, far = 0, high = 0 }
-	local onJob = state.job ~= nil
+	local crashJob = state.job
+	local crashAt = (state.vehicle and state.vehicle.PrimaryPart or seat).Position -- the server's own record
 	task.spawn(function()
 		local t0 = os.clock()
 		while os.clock() - t0 < Config.RagdollSeconds and states[player] == state and state.ragdolled do
@@ -472,9 +475,18 @@ local function crash(player: Player, state: State, velocity: Vector3)
 		end
 		setRagdoll(character, false)
 		remote:FireClient(player, "Recover")
-		local metres, coins = Bonuses.wipeout(flight.far, flight.high, onJob)
+		-- The rider's position comes from their own game: a "landing" further than any real wipeout is a
+		-- glitch or a teleport cheat. No record, and the vehicle goes back where it crashed.
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local believable = root ~= nil
+			and ((root.Position - crashAt) * Vector3.new(1, 0, 1)).Magnitude <= Config.Wipeout.maxMetres * 3.6
+		local payable = crashJob ~= nil and state.job == crashJob and not crashJob.wipeoutPaid
+		local metres, coins = Bonuses.wipeout(flight.far, flight.high, if payable then (crashJob :: Job).pay else nil)
 		local profile = Data.get(player)
-		if profile and metres >= Config.Wipeout.minMetres then
+		if profile and believable and metres >= Config.Wipeout.minMetres then
+			if coins > 0 then
+				(crashJob :: Job).wipeoutPaid = true
+			end
 			local best = metres > profile.stats.bestWipeout
 			profile.stats.bestWipeout = math.max(profile.stats.bestWipeout, metres)
 			if coins > 0 then
@@ -487,15 +499,15 @@ local function crash(player: Player, state: State, velocity: Vector3)
 				best = best,
 			})
 		end
-		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root and state.vehicle and state.vehicle.PrimaryPart then
+		if state.vehicle and state.vehicle.PrimaryPart then
 			-- Stand the scooter back up where the rider landed, facing the way it was going.
 			local look = state.vehicle.PrimaryPart.CFrame.LookVector * Vector3.new(1, 0, 1)
 			if look.Magnitude < 0.1 then
 				look = Vector3.new(0, 0, 1)
 			end
-			local at = root.Position + Vector3.new(0, 2, 0)
+			local at = (if believable then (root :: BasePart).Position else crashAt) + Vector3.new(0, 2, 0)
 			placeVehicle(state, CFrame.lookAt(at, at + look.Unit))
+			state.lastPos = nil -- moved to where the rider landed (checked above): not a teleport
 		end
 		task.wait(0.15)
 		state.ragdolled = false
@@ -583,7 +595,7 @@ local function deliver(player: Player, state: State)
 		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
 		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
 	result.total = math.floor(result.total * multiplier + 0.5)
-	-- shortcut: crude speed sanity check; real anti-cheat (position sampling, flags) comes with the full game.
+	-- Last line of the anti-cheat: faster than the fastest possible ride, or tainted by the speed sampling.
 	local body = state.vehicle and state.vehicle.PrimaryPart
 	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
 		* Config.Products.RocketBoost.speed -- allow for a boost
@@ -1117,10 +1129,11 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		return
 	end
 	lastReset[player] = os.clock()
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root and state.vehicle and state.vehicle.PrimaryPart then
-		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local at = root.Position + Vector3.new(0, 2, 0)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if body then
+		-- stand it up where it already is (never where the character is: the client controls that)
+		local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local at = body.Position + Vector3.new(0, 2, 0)
 		placeVehicle(state, CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, 1))))
 		sitDown(player, state)
 	end
@@ -1142,6 +1155,9 @@ local function swiperOf(owner: Player, parcel: BasePart): Player?
 			and not os_.ragdolled
 			and os.clock() - (lastSwipe[other] or -math.huge) >= Config.SwipeCooldown
 			and (parcel.Position - body.Position).Magnitude < Config.ReloadDistance
+			-- and was already nearby at the last speed sample (a quarter second ago), not teleported in
+			and os_.lastPos ~= nil
+			and (parcel.Position - os_.lastPos).Magnitude < Config.ReloadDistance + 40
 		then
 			return other
 		end
@@ -1214,8 +1230,13 @@ RunService.Heartbeat:Connect(function()
 				local air = now - state.airSince
 				state.airSince = nil
 				local coins = Bonuses.stunt(air)
-				if coins > 0 and now - (state.lastStunt or -math.huge) >= Config.Stunt.cooldown then
+				if
+					coins > 0
+					and now - (state.lastStunt or -math.huge) >= Config.Stunt.cooldown
+					and (job.stunts or 0) < Config.Stunt.perJob
+				then
 					state.lastStunt = now
+					job.stunts = (job.stunts or 0) + 1
 					task.delay(Config.Stunt.landClean, function()
 						if states[player] == state and not state.ragdolled then
 							Data.addCoins(player, coins)
@@ -1294,7 +1315,7 @@ RunService.Heartbeat:Connect(function()
 			elseif swiper then
 				-- a rival rode over it: they pocket a share, it bounces back to you a bit worse for wear
 				lastSwipe[swiper] = now
-				local share = math.max(1, math.floor(job.pay * Config.SwipeShare + 0.5))
+				local share = math.clamp(math.floor(job.pay * Config.SwipeShare + 0.5), 1, Config.SwipeMax)
 				Data.addCoins(swiper, share)
 				remote:FireClient(swiper, "Bonus", `Swiped {player.DisplayName}'s parcel! +{share}`)
 				state.condition = math.max(0, state.condition - Config.SwipeDamage)
