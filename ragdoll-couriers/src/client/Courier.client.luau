@@ -204,7 +204,21 @@ local menu = make("Frame", {
 	BackgroundTransparency = 1,
 	Parent = root,
 })
-make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
+-- a column of buttons; on short screens it wraps into more columns, clear of the thumb buttons
+local menuGrid = make("UIGridLayout", {
+	CellSize = UDim2.fromOffset(80, 78),
+	CellPadding = UDim2.fromOffset(4, 8),
+	FillDirection = Enum.FillDirection.Vertical,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = menu,
+})
+Ui.onResize(function(_, height)
+	local rows = math.max(2, math.floor((height - 90 - (if Ui.touch then 220 else 20)) / 86))
+	local cols = math.ceil(7 / rows)
+	menuGrid.FillDirectionMaxCells = rows
+	menu.Size = UDim2.fromOffset(cols * 84, rows * 86)
+	menu.Position = UDim2.new(1, -16 - cols * 84, 0, 90)
+end)
 local menuCount = 0
 local function menuButton(label: string, colour: Color3, icon: string, letter: string): (TextButton, Frame)
 	menuCount += 1
@@ -212,7 +226,7 @@ local function menuButton(label: string, colour: Color3, icon: string, letter: s
 		"Frame",
 		{ Size = UDim2.fromOffset(80, 78), BackgroundTransparency = 1, LayoutOrder = menuCount, Parent = menu }
 	)
-	local face, holder = Ui.button(slot, letter, colour, UDim2.fromOffset(58, 58), UDim2.fromOffset(11, 0))
+	local face, holder = Ui.button(slot, letter, colour, UDim2.fromOffset(58, 58), UDim2.fromOffset(11, 0)) -- ~42 px on a phone
 	holder:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 29);
 	(face:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 29)
 	if Ui.icon(face, "menu_" .. icon, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.1, 0.06)) then

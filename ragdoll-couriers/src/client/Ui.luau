@@ -5,6 +5,7 @@
 -- Everything is laid out on a virtual 1280 x 720 screen and scaled to fit the real one (phones included).
 
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemIcons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemIcons"))
@@ -12,6 +13,17 @@ local UiIcons = require(ReplicatedStorage.Shared:WaitForChild("UiIcons"))
 
 local Ui = {}
 Ui.onClick = nil :: (() -> ())? -- set by the client: the click sound
+-- Phones and tablets (no keyboard): bigger UI and thumb buttons.
+Ui.touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local resized: { (number, number) -> () } = {}
+local size: Vector2? = nil
+-- Calls `fn(width, height)` with the virtual screen size now and whenever it changes.
+function Ui.onResize(fn: (number, number) -> ())
+	table.insert(resized, fn)
+	if size then
+		fn(size.X, size.Y)
+	end
+end
 
 Ui.colour = {
 	cream = Color3.fromRGB(255, 248, 236),
@@ -303,9 +315,15 @@ function Ui.root(gui: ScreenGui): Frame
 	local camera = workspace.CurrentCamera
 	local function fit()
 		local vp = camera.ViewportSize
-		local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.45, 1.4)
+		-- On touch screens fit the width, not the height: on a landscape phone that's ~25% bigger, so
+		-- buttons stay thumb-sized; menus taller than the screen scroll (see Ui.screen).
+		local s = math.clamp(if Ui.touch then vp.X / 1280 else math.min(vp.X / 1280, vp.Y / 720), 0.45, 1.4)
 		scale.Scale = s
 		root.Size = UDim2.fromScale(1 / s, 1 / s)
+		size = Vector2.new(vp.X / s, vp.Y / s)
+		for _, fn in resized do
+			fn(vp.X / s, vp.Y / s)
+		end
 	end
 	fit()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
@@ -332,9 +350,13 @@ end
 function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: (() -> ())?, noClose: boolean?): Frame
 	onClosed = nil -- swapping one screen for another isn't "closing" it
 	Ui.close()
-	local s = make("Frame", {
+	local s = make("ScrollingFrame", {
 		Name = "Screen",
 		Size = UDim2.fromScale(1, 1),
+		CanvasSize = UDim2.new(1, 0, 0, 720), -- every menu is laid out on 720 high: shorter screens scroll
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 8,
+		BorderSizePixel = 0,
 		BackgroundColor3 = Color3.fromRGB(20, 22, 34),
 		BackgroundTransparency = 0.35,
 		Active = true, -- swallows clicks, so nothing behind the menu reacts

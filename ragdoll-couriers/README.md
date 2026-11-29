@@ -56,6 +56,9 @@ Built in code from `src/client/Ui.luau` to match the mock-ups in `art/export/ui/
 outlines, chunky buttons, rarity colours), on a virtual 1280 x 720 screen scaled to fit phones and PCs.
 - **Camera:** Roblox's own camera, plus a gentle chase: driving forwards without touching the camera for 1.5 s
   swings it round behind the vehicle (in `Courier.client`, "CourierChase"). Drag to look around as normal.
+- **Phones:** on touch screens the UI fits the screen's width instead of its height (~25% bigger on a landscape
+  phone: menu buttons ~42 px, GO ~92 px); menus taller than the screen scroll; the menu buttons wrap into
+  columns clear of the thumb buttons.
 - **HUD:** coins (counts up), level badge and XP bar, the job card (item, destination, condition bar,
   distance, par countdown), round menu buttons on the right, GO / STOP thumb buttons on touch screens.
 - **Job board:** three rarity cards. A vehicle-locked job says which vehicle it needs: *switches to Van*
