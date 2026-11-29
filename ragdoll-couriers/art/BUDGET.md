@@ -6,17 +6,17 @@ Limits: 3.5M triangles per district, 12,000 parts for the city.
 
 | District | Placements | Triangles | Parts |
 |---|---:|---:|---:|
-| OldTown | 1,135 | 2.97M | 1,757 |
-| Downtown | 992 | 1.23M | 1,396 |
-| Docks | 948 | 1.10M | 1,396 |
-| Suburbs | 1,149 | 0.96M | 1,341 |
+| OldTown | 1,186 | 2.99M | 1,808 |
+| Downtown | 1,094 | 1.27M | 1,498 |
+| Docks | 994 | 1.11M | 1,442 |
+| Suburbs | 1,270 | 1.01M | 1,462 |
 | Outskirts | 1,092 | 0.35M | 1,100 |
 | Mountain | 466 | 0.27M | 473 |
-| Hub | 226 | 0.11M | 237 |
-| Terrain | 4 | 0.09M | 144 |
+| Hub | 291 | 0.17M | 308 |
+| Terrain | 4 | 0.08M | 144 |
 | Roads | 3 | 0.03M | 15 |
 | Wires | 1 | 0.01M | 1 |
-| **City** | 6,016 | 7.11M | 7,860 |
+| **City** | 6,401 | 7.29M | 8,251 |
 
 Heaviest assets (placed triangles):
 
@@ -25,8 +25,8 @@ Heaviest assets (placed triangles):
 - Road_Cobble: 102 x 5,436 = 0.55M
 - Traffic_Car: 130 x 3,524 = 0.46M
 - Docks_Container: 353 x 1,040 = 0.37M
-- OldTown_MarketStall: 104 x 2,886 = 0.30M
-- Street_Tree: 748 x 384 = 0.29M
+- Street_Tree: 862 x 384 = 0.33M
+- OldTown_MarketStall: 108 x 2,886 = 0.31M
 - OldTown_Shop: 94 x 2,552 = 0.24M
 - Mountain_Pine: 541 x 428 = 0.23M
 - Downtown_Apartments: 49 x 4,368 = 0.21M
