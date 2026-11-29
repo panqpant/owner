@@ -30,6 +30,76 @@
         "StreamingMinRadius": 256,
         "StreamingTargetRadius": 1024
       }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "Brightness": 2.6,
+        "ClockTime": 14.5,
+        "GeographicLatitude": 35,
+        "Ambient": [
+          0.27,
+          0.29,
+          0.34
+        ],
+        "OutdoorAmbient": [
+          0.52,
+          0.55,
+          0.62
+        ],
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.25,
+        "ExposureCompensation": 0.1
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.15,
+          "Color": [
+            0.78,
+            0.86,
+            0.95
+          ],
+          "Decay": [
+            0.6,
+            0.68,
+            0.78
+          ],
+          "Glare": 0.15,
+          "Haze": 1.4
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.15,
+          "Contrast": 0.08,
+          "Brightness": 0.02,
+          "TintColor": [
+            1,
+            0.99,
+            0.96
+          ]
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 22,
+          "Threshold": 1.6
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.6
+        }
+      }
     }
   }
 }
