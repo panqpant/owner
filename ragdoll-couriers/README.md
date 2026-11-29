@@ -83,6 +83,10 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
 - **Together:** Convoy bonus (+25%) for delivering within 60 s of a friend.
 - **Events:** Spooky Season (October) and Holiday Rush (December): themed objects 4x as common, paying x2 (`Config.Events`).
 - **Tips while away:** up to 8 hours of tips paid on return (`Config.AwayPerHour`).
+- **Wipeouts:** every crash is measured (how far and how high you flew). With a parcel aboard it pays up to 40
+  coins; the biggest wipeout is a stat and a leaderboard. The camera follows the flying rider.
+- **Stunts (kept small):** 1 s+ of clean airtime with a parcel aboard pays up to 12 coins, once per 10 s, only if
+  you land upright (`Config.Stunt`). No flips or combos: it's a delivery game with style, not a stunt game.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.

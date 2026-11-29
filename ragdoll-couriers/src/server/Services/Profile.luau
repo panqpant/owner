@@ -28,6 +28,8 @@ function Profile.default(): { [string]: any }
 			nearMisses = 0,
 			bestCondition = 0,
 			coinsEarned = 0,
+			bestWipeout = 0, -- metres
+			bestAir = 0, -- tenths of a second
 		},
 		daily = { day = 0, streak = 0 }, -- last claimed day number (os.time() // 86400) and the streak
 		passes = {}, -- game pass name -> true (cached; MarketplaceService is checked on join too)

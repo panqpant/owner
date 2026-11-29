@@ -98,6 +98,8 @@ type State = {
 	lastPedHit: number,
 	lastNearMiss: number,
 	lastReroll: number?,
+	airSince: number?, -- stunts: when the vehicle left the ground
+	lastStunt: number?,
 }
 local states: { [Player]: State } = {}
 
@@ -420,6 +422,22 @@ local function crash(player: Player, state: State, velocity: Vector3)
 	setRagdoll(character, true)
 	local fling = velocity * 0.9 + Vector3.new(0, Config.LaunchUp, 0)
 	remote:FireClient(player, "Ragdoll", fling)
+	-- Wipeout: follow the flying rider and score how far and how high they went.
+	local flight = { from = nil :: Vector3?, far = 0, high = 0 }
+	local onJob = state.job ~= nil
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < Config.RagdollSeconds and states[player] == state and state.ragdolled do
+			local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				flight.from = flight.from or root.Position
+				local d = root.Position - (flight.from :: Vector3)
+				flight.far = math.max(flight.far, (d * Vector3.new(1, 0, 1)).Magnitude)
+				flight.high = math.max(flight.high, d.Y)
+			end
+			task.wait(0.1)
+		end
+	end)
 	if state.parcel and parcelAttached(state) then
 		detachParcel(state)
 		state.parcel.AssemblyLinearVelocity = fling + Vector3.new(math.random(-8, 8), 6, math.random(-8, 8))
@@ -453,6 +471,21 @@ local function crash(player: Player, state: State, velocity: Vector3)
 		end
 		setRagdoll(character, false)
 		remote:FireClient(player, "Recover")
+		local metres, coins = Bonuses.wipeout(flight.far, flight.high, onJob)
+		local profile = Data.get(player)
+		if profile and metres >= Config.Wipeout.minMetres then
+			local best = metres > profile.stats.bestWipeout
+			profile.stats.bestWipeout = math.max(profile.stats.bestWipeout, metres)
+			if coins > 0 then
+				Data.addCoins(player, coins)
+			end
+			remote:FireClient(player, "Wipeout", {
+				metres = metres,
+				high = math.max(0, math.floor(flight.high / 3.6)),
+				coins = coins,
+				best = best,
+			})
+		end
 		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and state.vehicle and state.vehicle.PrimaryPart then
 			-- Stand the scooter back up where the rider landed, facing the way it was going.
@@ -1215,6 +1248,8 @@ local function swiperOf(owner: Player, parcel: BasePart): Player?
 end
 
 local cosTilt = math.cos(math.rad(Config.TiltCrashDegrees))
+local stuntRay = RaycastParams.new()
+stuntRay.FilterType = Enum.RaycastFilterType.Exclude
 
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
@@ -1262,6 +1297,37 @@ RunService.Heartbeat:Connect(function()
 		end
 		if not parcel or not job then
 			continue -- riding between jobs: nothing to damage or deliver
+		end
+
+		-- Stunts: clean airtime with a parcel aboard (Config.Stunt). Off the ground = nothing under the
+		-- body within its ride height; paid only if they're still upright a moment after landing.
+		if seat.Occupant and not state.ragdolled and parcelAttached(state) then
+			stuntRay.FilterDescendantsInstances = { vehicle :: Model, player.Character :: Model, parcelsFolder }
+			local rh = (body:GetAttribute("RideHeight") or Config.RideHeight) :: number
+			local grounded = workspace:Raycast(body.Position, Vector3.new(0, -(rh + body.Size.Y / 2 + 2), 0), stuntRay)
+				~= nil
+			if not grounded then
+				state.airSince = state.airSince or now
+			elseif state.airSince then
+				local air = now - state.airSince
+				state.airSince = nil
+				local coins = Bonuses.stunt(air)
+				if coins > 0 and now - (state.lastStunt or -math.huge) >= Config.Stunt.cooldown then
+					state.lastStunt = now
+					task.delay(Config.Stunt.landClean, function()
+						if states[player] == state and not state.ragdolled then
+							Data.addCoins(player, coins)
+							local profile = Data.get(player)
+							if profile then
+								profile.stats.bestAir = math.max(profile.stats.bestAir, math.floor(air * 10))
+							end
+							remote:FireClient(player, "Bonus", `Big air {math.floor(air * 10) / 10}s! +{coins}`)
+						end
+					end)
+				end
+			end
+		else
+			state.airSince = nil
 		end
 
 		-- A thief has the parcel: it rides over their head until you catch them or they get away.

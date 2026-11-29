@@ -160,6 +160,24 @@ Config.Upgrades = {
 	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
 }
 
+-- Wipeouts: a crash scores how far (and how high) you flew. Coins only while carrying a parcel (it's
+-- the risk you took), capped so crashing on purpose never beats delivering; the best one is a stat.
+Config.Wipeout = {
+	perMetre = 1, -- coins per metre flung...
+	perHeightMetre = 2, -- ...and per metre of height reached
+	minMetres = 4, -- smaller tumbles don't count
+	maxCoins = 40,
+	maxMetres = 150, -- anything further is a glitch (or a cheat), not a record
+}
+-- Stunts: clean airtime while carrying a parcel. Deliberately small: a bit of style, not a stunt game.
+Config.Stunt = {
+	minAir = 1.0, -- seconds off the ground before it counts
+	perSecond = 5,
+	maxCoins = 12,
+	cooldown = 10, -- seconds between paid jumps
+	landClean = 0.6, -- still upright this long after landing
+}
+
 -- Titles shown over each courier's head (with their level), by level reached.
 Config.Titles = {
 	{ level = 1, title = "New Courier" },

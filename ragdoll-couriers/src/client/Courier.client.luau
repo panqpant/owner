@@ -1567,6 +1567,8 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		)
 		shake = 1
 		camera.FieldOfView = 90
+		-- crash camera: follow the flying rider, not the vehicle left behind
+		camera.CameraSubject = (character:FindFirstChild("Head") :: BasePart?) or humanoid
 		Audio.play("crash", 0.9 + math.random() * 0.3, 0.9)
 		showPopup(CRASH_WORDS[math.random(#CRASH_WORDS)], nil, Color3.fromRGB(255, 120, 80), 1.2)
 	elseif kind == "Recover" then
@@ -1579,6 +1581,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		local humanoid = myHumanoid()
 		if humanoid then
 			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			camera.CameraSubject = humanoid
 		end
 		ragdolled = false
 	elseif kind == "Delivered" then
@@ -1592,6 +1595,17 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			Audio.play("thief")
 		end
 		showPopup(data, nil, Color3.fromRGB(255, 90, 90), 2)
+	elseif kind == "Wipeout" then
+		-- crashing is the show: how far and how high you flew
+		showPopup(
+			if data.best then "NEW BEST WIPEOUT!" else "WIPEOUT!",
+			`{data.metres} m flung · {data.high} m high` .. (if data.coins > 0 then `  +{data.coins}` else ""),
+			C.orange,
+			2.5
+		)
+		if data.coins > 0 then
+			Audio.play("coin", 0.9)
+		end
 	elseif kind == "Announce" then
 		-- someone in the server delivered something rare: everyone hears about it
 		local banner =

@@ -25,6 +25,14 @@ local BOARDS = {
 			return n
 		end,
 	},
+	{
+		key = "BestWipeout_v1",
+		title = "BIGGEST WIPEOUTS",
+		unit = " m",
+		value = function(p: any): number
+			return p.stats.bestWipeout or 0
+		end,
+	},
 }
 
 local Leaderboard = {}
@@ -124,7 +132,7 @@ function Leaderboard.refresh()
 		end
 		if ok and pages then
 			for rank, entry in pages:GetCurrentPage() do
-				table.insert(rows, `{rank}. {nameOf(tonumber(entry.key) or 0)}  {entry.value}`)
+				table.insert(rows, `{rank}. {nameOf(tonumber(entry.key) or 0)}  {entry.value}{b.unit or ""}`)
 			end
 		else
 			table.insert(rows, "Appears in the published game")
