@@ -680,6 +680,7 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local profile = Data.get(player) :: { [string]: any }
 	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades)
+	state.lastPos = nil -- respawned somewhere else: not a teleport hack
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
 	sitDown(player, state)

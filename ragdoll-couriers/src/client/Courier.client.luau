@@ -474,7 +474,8 @@ local function updateGuide()
 	local a1 = zone:FindFirstChild("GuideTarget") :: Attachment?
 		or make("Attachment", { Name = "GuideTarget", Parent = zone })
 	local top = zone:FindFirstChild("GuideTop") :: Attachment?
-		or make("Attachment", { Name = "GuideTop", Position = Vector3.new(0, 160, 0), Parent = zone })
+		or make("Attachment", { Name = "GuideTop", Parent = zone })
+	top.WorldPosition = zone.Position + Vector3.new(0, 160, 0) -- straight up, whichever way the zone part is turned
 	if not guideBeam then
 		guideBeam = make("Beam", {
 			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),
