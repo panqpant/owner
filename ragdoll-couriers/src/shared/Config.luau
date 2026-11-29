@@ -323,12 +323,36 @@ Config.Bonus = {
 	convoy = 1.25, -- delivering within ConvoySeconds of a friend's delivery: ride together
 }
 Config.ConvoySeconds = 60
+-- Completing every variant of an object (a full Dex set) pays this once, and the server hears about it.
+Config.SetReward = 20000
+-- Server goal (co-op): everyone here works toward one delivery count; reach it in time and everyone
+-- present gets the reward. The target grows with the number of players.
+Config.Coop = { minutes = 20, perPlayer = 6, min = 12, reward = 500 }
 -- EXPRESS jobs (skill): sometimes one job on the board must beat a tighter deadline (par x parFactor);
 -- beat it and the bonus applies. Miss it and it pays as normal.
 Config.Express = { chance = 0.25, parFactor = 0.7, bonus = 1.5 }
 -- Seasonal events (UTC month): their objects turn up EventWeight times as often and pay `mult`.
 Config.EventWeight = 4
 Config.Events = {
+	{
+		name = "Valentine's Rush",
+		month = 2,
+		mult = 2,
+		items = { "Flowers", "Perfume", "Teacups", "Candle", "Cupcakes" },
+	},
+	{ name = "Easter Hunt", month = 4, mult = 2, items = { "Eggs", "Chicken", "Flowers", "Cupcakes", "RubberDuck" } },
+	{
+		name = "Summer Splash",
+		month = 7,
+		mult = 2,
+		items = { "BeachBall", "SandBucket", "Surfboard", "IceCreamTub", "Watermelon", "Milkshake" },
+	},
+	{
+		name = "Summer Splash",
+		month = 8,
+		mult = 2,
+		items = { "BeachBall", "SandBucket", "Kite", "IceCreamTub", "Watermelon", "Balloons" },
+	},
 	{
 		name = "Spooky Season",
 		month = 10,

@@ -21,13 +21,15 @@ function Profile.default(): { [string]: any }
 		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played) -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
 		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },
 		districts = { Hub = true, Suburbs = true }, -- unlocked
-		settings = { feel = 2, music = true, sfx = true },
+		settings = { feel = 2, music = true, sfx = true, motion = true },
 		stats = {
 			crashes = 0,
 			thievesCaught = 0,
 			customersServed = 0,
 			nearMisses = 0,
 			bestCondition = 0,
+			bestPay = 0, -- personal bests, shown as NEW RECORD on the Delivered screen
+			bestStreak = 0,
 			coinsEarned = 0,
 			bestWipeout = 0, -- metres
 			bestAir = 0, -- tenths of a second
@@ -42,6 +44,8 @@ function Profile.default(): { [string]: any }
 		streak = 0, -- clean deliveries in a row
 		districtCounts = {}, -- district -> deliveries
 		challenges = { day = 0, list = {} }, -- today's three (src/shared/Daily.luau)
+		weekly = { week = 0, list = {} }, -- this week's two quests (Daily.weekly)
+		weekCoins = { week = 0, coins = 0 }, -- coins earned this week (the weekly leaderboard)
 		receipts = {}, -- developer product receipt ids already granted, newest last (capped)
 	}
 end

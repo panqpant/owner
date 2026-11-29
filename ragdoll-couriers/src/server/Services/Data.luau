@@ -176,6 +176,11 @@ function Data.addCoins(player: Player, amount: number)
 	profile.coins = math.max(0, profile.coins + amount)
 	if amount > 0 then
 		profile.stats.coinsEarned += amount
+		local week = math.floor(os.time() / 604800)
+		if profile.weekCoins.week ~= week then
+			profile.weekCoins = { week = week, coins = 0 } -- a fresh week on the weekly board
+		end
+		profile.weekCoins.coins += amount
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	local coins = stats and stats:FindFirstChild("Coins") :: IntValue?

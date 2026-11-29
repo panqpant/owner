@@ -566,8 +566,25 @@ function Menus.new(ctx: Context)
 				.. (if (data.streak + 1) % 7 == 0 then " (JACKPOT!)" else ""),
 			Parent = top,
 		})
+		-- two columns: today's three challenges, and this week's two bigger quests
+		local quests = {}
 		for k, c in data.challenges do
-			local card = Ui.card(s, UDim2.fromOffset(600, 110), UDim2.new(0.5, -300, 0, 200 + (k - 1) * 126))
+			table.insert(quests, { c = c, x = -605, y = 236 + (k - 1) * 126 })
+		end
+		for k, c in data.weekly or {} do
+			table.insert(quests, { c = c, x = 15, y = 236 + (k - 1) * 126 })
+		end
+		for _, x in { -605, 15 } do
+			Ui.text({
+				Size = UDim2.fromOffset(590, 30),
+				Position = UDim2.new(0.5, x, 0, 200),
+				Text = if x < 0 then "TODAY" else "THIS WEEK",
+				Parent = s,
+			})
+		end
+		for _, q in quests do
+			local c = q.c
+			local card = Ui.card(s, UDim2.fromOffset(590, 110), UDim2.new(0.5, q.x, 0, q.y))
 			Ui.text({
 				Size = UDim2.new(1, -170, 0, 32),
 				Position = UDim2.fromOffset(20, 14),
@@ -594,7 +611,7 @@ function Menus.new(ctx: Context)
 	-- Settings: handling feel, music, sound effects, and a reset for when you're stuck.
 	local function showSettings()
 		local s = Ui.screen(root, "SETTINGS", C.purple, backToBoard)
-		local c = Ui.card(s, UDim2.fromOffset(620, 470), UDim2.new(0.5, -310, 0, 100))
+		local c = Ui.card(s, UDim2.fromOffset(620, 550), UDim2.new(0.5, -310, 0, 90))
 		local function rowLabel(y: number, label: string)
 			Ui.text({
 				Size = UDim2.fromOffset(220, 34),
@@ -637,16 +654,17 @@ function Menus.new(ctx: Context)
 		end
 		toggleRow(104, "Music", "Music", "music")
 		toggleRow(184, "Sound effects", "Sfx", "sfx")
-		rowLabel(264, "Stuck?")
-		local reset = Ui.button(c, "RESET VEHICLE (R)", C.orange, UDim2.fromOffset(300, 50), UDim2.fromOffset(250, 264))
+		toggleRow(264, "Screen shake", "Motion", "motion") -- off: no shake or speed zoom (motion sickness)
+		rowLabel(344, "Stuck?")
+		local reset = Ui.button(c, "RESET VEHICLE (R)", C.orange, UDim2.fromOffset(300, 50), UDim2.fromOffset(250, 344))
 		reset.Activated:Connect(function()
 			Ui.close()
 			remote:FireServer("Reset")
 		end)
-		rowLabel(340, "Codes")
+		rowLabel(420, "Codes")
 		local box = make("TextBox", {
 			Size = UDim2.fromOffset(190, 46),
-			Position = UDim2.fromOffset(250, 342),
+			Position = UDim2.fromOffset(250, 422),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			PlaceholderText = "Enter a code",
 			Text = "",
@@ -656,7 +674,7 @@ function Menus.new(ctx: Context)
 			ClearTextOnFocus = false,
 			Parent = c,
 		}, { Ui.corner(12), Ui.outline(3) })
-		local redeem = Ui.button(c, "REDEEM", C.green, UDim2.fromOffset(140, 50), UDim2.fromOffset(450, 340))
+		local redeem = Ui.button(c, "REDEEM", C.green, UDim2.fromOffset(140, 50), UDim2.fromOffset(450, 420))
 		redeem.Activated:Connect(function()
 			if box.Text ~= "" then
 				remote:FireServer("Code", box.Text)
@@ -672,7 +690,55 @@ function Menus.new(ctx: Context)
 		}, true)
 	end
 
+	-- TOP: the leaderboards (this week, all-time earners, collectors, wipeouts), top 10 each.
+	local function showBoards(boards: { any })
+		local s = Ui.screen(root, "TOP COURIERS", C.gold, backToBoard)
+		if #boards == 0 then
+			Ui.text({
+				Size = UDim2.fromOffset(600, 40),
+				Position = UDim2.new(0.5, -300, 0, 300),
+				Text = "Loading the scores... try again in a minute",
+				Parent = s,
+			})
+		end
+		local width = math.min(290, math.floor(1220 / math.max(1, #boards)) - 10)
+		for k, b in boards do
+			local card = Ui.card(
+				s,
+				UDim2.fromOffset(width, 520),
+				UDim2.new(0.5, -(#boards * (width + 10)) / 2 + (k - 1) * (width + 10), 0, 100)
+			)
+			Ui.text(
+				{
+					Size = UDim2.new(1, -20, 0, 36),
+					Position = UDim2.fromOffset(10, 10),
+					Text = b.title,
+					TextColor3 = if k == 1 then C.pink else C.ink,
+					Parent = card,
+				},
+				true
+			)
+			for r, line in b.rows do
+				Ui.text({
+					Size = UDim2.new(1, -24, 0, 34),
+					Position = UDim2.fromOffset(12, 52 + (r - 1) * 44),
+					Text = line,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = if r <= 3 then C.orange else C.ink,
+					Parent = card,
+				}, true)
+			end
+		end
+		Ui.text({
+			Size = UDim2.fromOffset(700, 26),
+			Position = UDim2.new(0.5, -350, 0, 636),
+			Text = "THIS WEEK resets every Monday: anyone can top it",
+			Parent = s,
+		})
+	end
+
 	return {
+		showBoards = showBoards,
 		select = function(vehicle: string) -- the next time the garage opens, it shows this vehicle
 			garageSelected = vehicle
 		end,

@@ -111,6 +111,17 @@ local nextChip = Ui.text({
 	TextColor3 = C.gold,
 	Parent = root,
 })
+-- the server goal (co-op): everyone's deliveries count toward it
+local coopFill, coopLabel = Ui.bar(root, UDim2.fromOffset(224, 22), UDim2.fromOffset(16, 150), C.pink)
+task.spawn(function()
+	while true do
+		local count, target = workspace:GetAttribute("CoopCount") or 0, workspace:GetAttribute("CoopTarget") or 1
+		local left = math.max(0, math.floor((workspace:GetAttribute("CoopEnds") or 0) - workspace:GetServerTimeNow()))
+		coopFill.Size = UDim2.fromScale(math.clamp(count / target, 0, 1), 1)
+		coopLabel.Text = `SERVER GOAL {count}/{target}  ·  {left // 60}:{string.format("%02d", left % 60)}`
+		task.wait(0.5)
+	end
+end)
 
 local function showLevel()
 	local at, what = nextUnlock(player:GetAttribute("Level") or 1)
@@ -213,7 +224,7 @@ local menuGrid = make("UIGridLayout", {
 })
 Ui.onResize(function(_, height)
 	local rows = math.max(2, math.floor((height - 90 - (if Ui.touch then 220 else 20)) / 86))
-	local cols = math.ceil(7 / rows)
+	local cols = math.ceil(9 / rows) -- (nine buttons, two of them only sometimes shown)
 	menuGrid.FillDirectionMaxCells = rows
 	menu.Size = UDim2.fromOffset(cols * 84, rows * 86)
 	menu.Position = UDim2.new(1, -16 - cols * 84, 0, 90)
@@ -239,13 +250,16 @@ local garageButton, garageSlot = menuButton("GARAGE", C.orange, "garage", "G")
 local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
 local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D")
 local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
+local topButton, topSlot = menuButton("TOP", C.blue, "top", "#")
+local inviteButton, inviteSlot = menuButton("INVITE", C.teal, "invite", "+")
+inviteSlot.Visible = false -- until we know this player can send invites
 local settingsButton = menuButton("SETTINGS", C.purple, "settings", "S")
 local resetButton = menuButton("RESET", C.grey, "reset", "R")
 jobsSlot.Visible = false
 -- New players see only what they need: the menus appear after the first delivery (a little reveal).
 local function revealMenus(animate: boolean)
 	local open = (player:GetAttribute("Deliveries") or 0) >= 1
-	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot } do
+	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot, topSlot } do
 		if open and animate and not slot.Visible then
 			task.delay(3, function() -- after the Delivered screen has had its moment
 				Ui.pop(slot, 0.4)
@@ -328,7 +342,7 @@ end)
 
 local shake = 0
 RunService:BindToRenderStep("CourierShake", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if shake > 0.01 then
+	if shake > 0.01 and player:GetAttribute("Motion") ~= false then
 		local r = Random.new()
 		camera.CFrame *= CFrame.Angles(r:NextNumber(-1, 1) * shake * 0.03, r:NextNumber(-1, 1) * shake * 0.03, 0)
 		shake = math.max(0, shake - dt * 4)
@@ -513,7 +527,8 @@ RunService.PreSimulation:Connect(function(dt)
 	body.AssemblyAngularVelocity = av
 
 	-- Speed FOV: feels faster without being faster.
-	camera.FieldOfView += ((70 + math.min(v.Magnitude, 80) * 0.18) - camera.FieldOfView) * math.min(1, dt * 4)
+	local fovTarget = if player:GetAttribute("Motion") == false then 70 else 70 + math.min(v.Magnitude, 80) * 0.18
+	camera.FieldOfView += (fovTarget - camera.FieldOfView) * math.min(1, dt * 4)
 end)
 
 ---------------------------------------------------------------------------- guide + parcel label
@@ -807,10 +822,12 @@ local canInvite = false
 task.spawn(function()
 	local ok, yes = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
 	canInvite = ok and yes == true
+	inviteSlot.Visible = canInvite
 end)
 local function invite()
 	pcall(SocialService.PromptGameInvite, SocialService, player)
 end
+inviteButton.Activated:Connect(invite)
 local crashShot: string? = nil -- a screenshot from mid-flight in the latest crash
 local function shareButton(contentId: string)
 	local b, holder = Ui.button(root, "SHARE IT", C.pink, UDim2.fromOffset(200, 52), UDim2.new(0.5, -100, 0.3, 130))
@@ -883,6 +900,9 @@ local function showResult(data: any)
 	end
 	for _, line in data.bonuses or {} do
 		table.insert(lines, { line, "" })
+	end
+	for _, record in data.records or {} do
+		table.insert(lines, 1, { "NEW RECORD! " .. record, "" }) -- at the top: it's the news
 	end
 	if (data.multiplier or 1) > 1 then
 		table.insert(lines, { "Bonus", "x" .. (math.floor(data.multiplier * 10 + 0.5) / 10) })
@@ -964,7 +984,13 @@ local function showResult(data: any)
 end
 
 for b, ask in
-	{ [garageButton] = "GetProfile", [storeButton] = "GetStore", [dexButton] = "GetDex", [dailyButton] = "GetDaily" }
+	{
+		[garageButton] = "GetProfile",
+		[storeButton] = "GetStore",
+		[dexButton] = "GetDex",
+		[dailyButton] = "GetDaily",
+		[topButton] = "GetBoards",
+	}
 do
 	b.Activated:Connect(function()
 		remote:FireServer(ask)
@@ -972,7 +998,9 @@ do
 end
 
 remote.OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "Profile" then
+	if kind == "Boards" then
+		menus.showBoards(data)
+	elseif kind == "Profile" then
 		showGarage(data)
 	elseif kind == "Daily" then
 		showDaily(data)
@@ -1036,7 +1064,9 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			Vector3.new(math.random(-1, 1), math.random(-1, 1), math.random(-1, 1)) * rootPart.AssemblyMass * 20
 		)
 		shake = 1
-		camera.FieldOfView = 90
+		if player:GetAttribute("Motion") ~= false then
+			camera.FieldOfView = 90 -- the crash punch (off with Screen shake off)
+		end
 		-- crash camera: follow the flying rider, not the vehicle left behind
 		camera.CameraSubject = (character:FindFirstChild("Head") :: BasePart?) or humanoid
 		crashShot = nil

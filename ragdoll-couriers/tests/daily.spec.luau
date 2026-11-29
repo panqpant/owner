@@ -22,6 +22,18 @@ eq(s, 1, "a missed day resets")
 s, c = Daily.login(104, 1, 104)
 eq(s, nil, "already claimed today")
 
+-- weekly quests: two, bigger, the same all week
+local w = Daily.weekly(2900, 42)
+eq(#w, 2, "two weekly quests")
+assert(w[1].kind ~= w[2].kind, "different kinds")
+local base = {}
+for _, k in Daily.KINDS do
+	base[k.kind] = k
+end
+eq(w[1].target, base[w[1].kind].target * 8, "8x the daily target")
+eq(w[1].reward, base[w[1].kind].reward * 6, "6x the daily reward")
+eq(Daily.weekly(2900, 42)[2].kind, w[2].kind, "same all week")
+
 -- challenges: same all day, different kinds, change tomorrow
 local a, b = Daily.challenges(500, 12345), Daily.challenges(500, 12345)
 eq(#a, Daily.PER_DAY, "three a day")

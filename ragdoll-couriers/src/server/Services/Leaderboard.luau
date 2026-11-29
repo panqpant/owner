@@ -6,7 +6,20 @@ local Players = game:GetService("Players")
 
 local Data = require(script.Parent.Data)
 
+-- (`key` may be a function: the weekly board uses a fresh store every week, so it starts empty each Monday.)
+local function thisWeek(): number
+	return math.floor(os.time() / 604800)
+end
 local BOARDS = {
+	{
+		key = function()
+			return "WeeklyCoins_" .. thisWeek()
+		end,
+		title = "THIS WEEK",
+		value = function(p: any): number
+			return if p.weekCoins.week == thisWeek() then p.weekCoins.coins else 0
+		end,
+	},
 	{
 		key = "CoinsEarned_v1",
 		title = "TOP EARNERS",
@@ -37,10 +50,15 @@ local BOARDS = {
 
 local Leaderboard = {}
 local stores = {}
-for _, b in BOARDS do
-	local ok, store = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, b.key)
-	stores[b.key] = if ok then store else nil
+local function storeOf(b: any): OrderedDataStore?
+	local key = if type(b.key) == "function" then b.key() else b.key
+	if stores[key] == nil then
+		local ok, store = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, key)
+		stores[key] = if ok then store else false
+	end
+	return stores[key] or nil
 end
+Leaderboard.latest = {} :: { { title: string, rows: { string } } } -- what the menu's TOP screen shows
 
 local names: { [number]: string } = {}
 local function nameOf(userId: number): string
@@ -57,7 +75,7 @@ function Leaderboard.submit(player: Player)
 		return -- a stand-in profile (their save didn't load) would post zeros over their real scores
 	end
 	for _, b in BOARDS do
-		local store = stores[b.key]
+		local store = storeOf(b)
 		if store then
 			pcall(store.SetAsync, store, tostring(player.UserId), math.floor(b.value(profile)))
 		end
@@ -114,18 +132,16 @@ local function column(gui: SurfaceGui, title: string, rows: { string })
 end
 
 function Leaderboard.refresh()
-	local gui = boardSurface()
-	if not gui then
-		return
-	end
-	for _, child in gui:GetChildren() do
+	local gui = boardSurface() -- the Hub's sign (if the city is built); the menu gets the rows either way
+	for _, child in if gui then gui:GetChildren() else {} do
 		if child:IsA("Frame") then
 			child:Destroy()
 		end
 	end
+	local latest = {}
 	for _, b in BOARDS do
 		local rows = {}
-		local store = stores[b.key]
+		local store = storeOf(b)
 		local ok, pages = false, nil
 		if store then
 			ok, pages = pcall(store.GetSortedAsync, store, false, 10)
@@ -137,8 +153,12 @@ function Leaderboard.refresh()
 		else
 			table.insert(rows, "Appears in the published game")
 		end
-		column(gui, b.title, rows)
+		if gui then
+			column(gui, b.title, rows)
+		end
+		table.insert(latest, { title = b.title, rows = rows })
 	end
+	Leaderboard.latest = latest
 end
 
 Players.PlayerRemoving:Connect(Leaderboard.submit)

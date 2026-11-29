@@ -26,7 +26,7 @@ local remote = require(Services.Net)
 local Data = require(Services.Data)
 local Store = require(Services.Store)
 local Social = require(Services.Social) -- name tags, friends, convoy
-require(Services.Leaderboard) -- keeps the Hub's leaderboard board up to date
+local Leaderboard = require(Services.Leaderboard) -- keeps the Hub's leaderboard board up to date (and the TOP menu)
 local World = require(Services.World)
 local Actors = require(Services.Actors)
 local Vehicles = require(Services.Vehicles)
@@ -564,9 +564,16 @@ local function syncLevel(player: Player, profile: { [string]: any }, quiet: bool
 	end
 end
 
+local function thisWeek(): number
+	return math.floor(os.time() / 604800)
+end
+
 local function freshChallenges(player: Player, profile: { [string]: any })
 	if profile.challenges.day ~= today() then
 		profile.challenges = { day = today(), list = Daily.challenges(today(), player.UserId) }
+	end
+	if profile.weekly.week ~= thisWeek() then
+		profile.weekly = { week = thisWeek(), list = Daily.weekly(thisWeek(), player.UserId) }
 	end
 end
 
@@ -582,7 +589,44 @@ local function challenge(player: Player, kind: string, amount: number, absolute:
 		syncLevel(player, profile)
 		remote:FireClient(player, "Bonus", `Challenge done: {c.text}! +{c.reward}`)
 	end
+	for _, c in Daily.bump(profile.weekly.list, kind, amount, absolute) do
+		Data.addCoins(player, c.reward)
+		profile.xp += Daily.WEEKLY_XP
+		syncLevel(player, profile)
+		remote:FireClient(player, "Bonus", `WEEKLY QUEST DONE: {c.text}! +{c.reward}`)
+	end
 end
+
+-- Server goal (co-op, Config.Coop): one delivery count for everyone; reach it before time runs out and
+-- everyone here is paid. Published as workspace attributes for the HUD.
+local function newCoopRound()
+	workspace:SetAttribute("CoopCount", 0)
+	workspace:SetAttribute("CoopTarget", math.max(Config.Coop.min, Config.Coop.perPlayer * #Players:GetPlayers()))
+	workspace:SetAttribute("CoopEnds", workspace:GetServerTimeNow() + Config.Coop.minutes * 60)
+end
+local function coopDelivered()
+	local count = (workspace:GetAttribute("CoopCount") or 0) + 1
+	workspace:SetAttribute("CoopCount", count)
+	if count >= (workspace:GetAttribute("CoopTarget") or math.huge) then
+		for _, p in Players:GetPlayers() do
+			Data.addCoins(p, Config.Coop.reward)
+		end
+		remote:FireAllClients("Announce", {
+			text = `SERVER GOAL REACHED! Everyone gets +{Config.Coop.reward}`,
+			rarity = "Epic",
+		})
+		newCoopRound()
+	end
+end
+newCoopRound()
+task.spawn(function()
+	while true do
+		task.wait(5)
+		if workspace:GetServerTimeNow() > (workspace:GetAttribute("CoopEnds") or 0) then
+			newCoopRound() -- missed it: a fresh goal, sized for whoever's here now
+		end
+	end
+end)
 
 local failJob: (player: Player, state: State, reason: string) -> () -- defined below; deliver can reject
 
@@ -608,10 +652,7 @@ local function deliver(player: Player, state: State)
 		condition = math.max(condition, Config.Products.Insurance.floor)
 		profileNow.insured = false
 	end
-	local result = Formula.payout(job.pay, condition, seconds, par, job.crashed, Config.SpeedBonus, Config.CleanBonus)
-	local handoffBonus = if job.kind == "customer" then math.floor(result.base * Config.HandoffBonus + 0.5) else 0
-	result.total += handoffBonus
-	-- the delivery bonuses (Bonuses.luau), then the passes
+	-- the pay: Formula.delivery (tested), from the delivery bonuses (Bonuses.luau) and the passes
 	local key = tostring(job.itemId)
 	local collection = if profileNow then profileNow.collection else {}
 	local firstOfBase = (Items.find(item.base.id, "Plain", "Classic") :: Items.Item).id
@@ -636,12 +677,28 @@ local function deliver(player: Player, state: State)
 		express = job.express == true and seconds <= par * Config.Express.parFactor,
 	})
 	Social.delivered(player)
-	result.total = math.floor(result.total * bonus + 0.5)
-	local multiplier = (if Store.hasPass(player, "DoublePay") then 2 else 1)
-		* (if Store.hasPass(player, "VIP") then 1.1 else 1)
-		* (if profileNow and os.time() < profileNow.luckyUntil then 2 else 1)
-		* (1 + (if profileNow then profileNow.rank else 0) * Config.Promotion.payStep) -- promotion stars
-	result.total = math.floor(result.total * multiplier + 0.5)
+	local multiplier = Formula.multiplier(
+		Store.hasPass(player, "DoublePay"),
+		Store.hasPass(player, "VIP"),
+		profileNow ~= nil and os.time() < profileNow.luckyUntil,
+		if profileNow then profileNow.rank else 0,
+		Config.Promotion.payStep
+	)
+	local result = Formula.delivery(
+		job.pay,
+		condition,
+		seconds,
+		par,
+		job.crashed,
+		Config.SpeedBonus,
+		Config.CleanBonus,
+		if job.kind == "customer" then Config.HandoffBonus else 0,
+		bonus,
+		multiplier
+	)
+	local handoffBonus = result.handoff
+	local records: { string } = {}
+	coopDelivered()
 	Data.addCoins(player, result.total)
 	local profile = Data.get(player)
 	local xp = Progress.xpFor(result.total) * (if Bonuses.weekend(os.time()) then 2 else 1) -- Weekend Double XP
@@ -665,6 +722,13 @@ local function deliver(player: Player, state: State)
 				task.delay(4, function()
 					remote:FireClient(player, "Bonus", `Dex milestone: {count} items! +{reward} coins`)
 				end)
+			end
+			if have >= variants then -- this one finished the set: every variant of the object delivered
+				Data.addCoins(player, Config.SetReward)
+				remote:FireAllClients("Announce", {
+					text = `{player.DisplayName} completed the {item.base.name} set! +{Config.SetReward}`,
+					rarity = "Legendary",
+				})
 			end
 		end
 		profile.streak = if job.crashed then 0 else profile.streak + 1
@@ -695,6 +759,15 @@ local function deliver(player: Player, state: State)
 			challenge(player, "customer", 1)
 		end
 		profile.stats.bestCondition = math.max(profile.stats.bestCondition, math.floor(state.condition + 0.5))
+		-- personal bests (the Delivered screen shows NEW RECORD)
+		if result.total > profile.stats.bestPay and profile.deliveries > 1 then
+			table.insert(records, `Biggest payout: {result.total}`)
+		end
+		if profile.streak > profile.stats.bestStreak and profile.streak >= 3 then
+			table.insert(records, `Longest clean streak: {profile.streak}`)
+		end
+		profile.stats.bestPay = math.max(profile.stats.bestPay, result.total)
+		profile.stats.bestStreak = math.max(profile.stats.bestStreak, profile.streak)
 		if job.kind == "customer" then
 			profile.stats.customersServed += 1
 		end
@@ -720,6 +793,7 @@ local function deliver(player: Player, state: State)
 		xp = xp,
 		multiplier = multiplier,
 		bonuses = bonusLines,
+		records = records,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -803,6 +877,7 @@ local function onPlayerAdded(player: Player)
 		player:SetAttribute("Rank", profile.rank)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
+		player:SetAttribute("Motion", profile.settings.motion ~= false)
 		player:SetAttribute(
 			"Feel",
 			if Config.Presets[profile.settings.feel] then profile.settings.feel else Config.DefaultPreset
@@ -1091,9 +1166,10 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	elseif kind == "Setting" then
 		-- music / sound effects on or off, saved with the player
 		local profile = Data.get(player)
-		if profile and (arg == "music" or arg == "sfx") then
+		local attributes = { music = "Music", sfx = "Sfx", motion = "Motion" }
+		if profile and attributes[arg] then
 			profile.settings[arg] = not profile.settings[arg]
-			player:SetAttribute(if arg == "music" then "Music" else "Sfx", profile.settings[arg])
+			player:SetAttribute(attributes[arg], profile.settings[arg])
 		elseif profile and type(arg) == "number" and Config.Presets[arg] then
 			profile.settings.feel = arg -- the handling preset
 			player:SetAttribute("Feel", arg)
@@ -1153,8 +1229,15 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		local profile = Data.get(player)
 		if profile then
 			freshChallenges(player, profile)
-			remote:FireClient(player, "Daily", { streak = profile.daily.streak, challenges = profile.challenges.list })
+			remote:FireClient(
+				player,
+				"Daily",
+				{ streak = profile.daily.streak, challenges = profile.challenges.list, weekly = profile.weekly.list }
+			)
 		end
+		return
+	elseif kind == "GetBoards" then
+		remote:FireClient(player, "Boards", Leaderboard.latest)
 		return
 	elseif kind == "GetStore" then
 		remote:FireClient(player, "Store", Store.catalogue(player))

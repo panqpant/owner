@@ -25,4 +25,31 @@ function Formula.payout(
 	return { total = base + speed + clean, base = base, speedBonus = speed, cleanBonus = clean }
 end
 
+-- The whole delivery pay, in the order the server applies it: base (+speed, +clean), +in person (customer
+-- handoffs: `handoffShare` of the base), x the delivery bonuses (Bonuses.compute), x the pass/lucky/rank
+-- multiplier, rounding at each step. Returns the Payout with `handoff` and the final `total`.
+function Formula.delivery(
+	pay: number,
+	condition: number,
+	seconds: number,
+	parSeconds: number,
+	crashed: boolean,
+	speedBonus: number,
+	cleanBonus: number,
+	handoffShare: number,
+	bonus: number,
+	multiplier: number
+): Payout & { handoff: number }
+	local p = Formula.payout(pay, condition, seconds, parSeconds, crashed, speedBonus, cleanBonus) :: any
+	p.handoff = math.floor(p.base * handoffShare + 0.5)
+	p.total = math.floor((p.total + p.handoff) * bonus + 0.5)
+	p.total = math.floor(p.total * multiplier + 0.5)
+	return p
+end
+
+-- Pass, Lucky 15 and promotion multipliers together.
+function Formula.multiplier(doublePay: boolean, vip: boolean, lucky: boolean, rank: number, rankStep: number): number
+	return (if doublePay then 2 else 1) * (if vip then 1.1 else 1) * (if lucky then 2 else 1) * (1 + rank * rankStep)
+end
+
 return Formula

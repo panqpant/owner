@@ -63,6 +63,32 @@ function Daily.challenges(day: number, userId: number): { any }
 	return out
 end
 
+-- This week's two quests for this player: the same kinds as the daily challenges, 8x the target and
+-- 6x the reward. A goal for the whole week. `week` = os.time() // 604800.
+Daily.WEEKLY_TARGET, Daily.WEEKLY_REWARD, Daily.WEEKLY_XP = 8, 6, 300
+function Daily.weekly(week: number, userId: number): { any }
+	local text = {}
+	for _, kind in Daily.KINDS do
+		text[kind.kind] = kind.text
+	end
+	local out = {}
+	for k, c in Daily.challenges(week * 7919 + 13, userId) do -- (a different seed from any day's)
+		if k > 2 then
+			break
+		end
+		local target = c.target * Daily.WEEKLY_TARGET
+		table.insert(out, {
+			kind = c.kind,
+			target = target,
+			reward = c.reward * Daily.WEEKLY_REWARD,
+			text = string.format(text[c.kind], target) .. " this week",
+			progress = 0,
+			done = false,
+		})
+	end
+	return out
+end
+
 -- Adds progress to today's challenges of this kind; returns the ones this just completed.
 function Daily.bump(list: { any }, kind: string, amount: number, absolute: boolean?): { any }
 	local finished = {}
