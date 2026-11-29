@@ -94,6 +94,10 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   (a "landing" further than 150 m is treated as a glitch or cheat). The camera follows the flying rider.
 - **Stunts (kept small):** 1 s+ of clean airtime with a parcel aboard pays up to 12 coins, once per 10 s and at
   most 3 times per job, only if you land upright (`Config.Stunt`). No flips or combos: it's a delivery game with style, not a stunt game.
+- **Growth:** an INVITE +10% button on the Delivered screen (Roblox's invite prompt, ties into the friends
+  bonus), and a SHARE IT button after a new best wipeout, sharing a screenshot taken mid-flight (Roblox
+  captures). Both hide themselves where the platform doesn't offer them.
+- **First minute:** a new player's first job lies straight on past the Hub ramp, so it ends in a big wipeout.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.

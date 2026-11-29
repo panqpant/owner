@@ -788,6 +788,35 @@ local showGarage, showStore, showDex, showDaily, showSettings =
 	menus.showGarage, menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
 settingsButton.Activated:Connect(showSettings)
 
+-- Growth: invite friends (Roblox's own invite prompt; friends in the server pay +10% each) and share
+-- a screenshot of your best wipeouts (Roblox's capture sharing). Both are pcall-wrapped: where the
+-- platform doesn't offer them, the buttons just don't appear.
+local SocialService = game:GetService("SocialService")
+local CaptureService = game:GetService("CaptureService")
+local canInvite = false
+task.spawn(function()
+	local ok, yes = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+	canInvite = ok and yes == true
+end)
+local function invite()
+	pcall(SocialService.PromptGameInvite, SocialService, player)
+end
+local crashShot: string? = nil -- a screenshot from mid-flight in the latest crash
+local function shareButton(contentId: string)
+	local b, holder = Ui.button(root, "SHARE IT", C.pink, UDim2.fromOffset(200, 52), UDim2.new(0.5, -100, 0.3, 130))
+	holder.ZIndex = 20
+	Ui.pop(holder)
+	b.Activated:Connect(function()
+		holder:Destroy()
+		pcall(CaptureService.PromptShareCapture, CaptureService, contentId, "", function() end, function() end)
+	end)
+	task.delay(6, function()
+		if holder.Parent then
+			holder:Destroy()
+		end
+	end)
+end
+
 -- The result screen: stars for condition, the pay breakdown, the coins and XP, NEXT JOB.
 local function showResult(data: any)
 	resultOpen = true
@@ -908,7 +937,13 @@ local function showResult(data: any)
 			Parent = c,
 		}, true)
 	end
-	local nextJob = Ui.button(c, "NEXT JOB", C.green, UDim2.fromOffset(260, 60), UDim2.new(0.5, -130, 1, -80))
+	local nextJob = if canInvite
+		then Ui.button(c, "NEXT JOB", C.green, UDim2.fromOffset(230, 60), UDim2.new(0, 20, 1, -80))
+		else Ui.button(c, "NEXT JOB", C.green, UDim2.fromOffset(260, 60), UDim2.new(0.5, -130, 1, -80))
+	if canInvite then
+		Ui.button(c, "INVITE +10%", C.blue, UDim2.fromOffset(160, 60), UDim2.new(1, -180, 1, -80)).Activated
+			:Connect(invite)
+	end
 	nextJob.Activated:Connect(Ui.close)
 	Ui.pop(c)
 	task.delay(9, function()
@@ -994,6 +1029,12 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		camera.FieldOfView = 90
 		-- crash camera: follow the flying rider, not the vehicle left behind
 		camera.CameraSubject = (character:FindFirstChild("Head") :: BasePart?) or humanoid
+		crashShot = nil
+		task.delay(0.5, function() -- mid-flight: the shot worth sharing if this turns out to be a record
+			pcall(CaptureService.CaptureScreenshot, CaptureService, function(contentId: string)
+				crashShot = contentId
+			end)
+		end)
 		Audio.play("crash", 0.9 + math.random() * 0.3, 0.9)
 		showPopup(CRASH_WORDS[math.random(#CRASH_WORDS)], nil, Color3.fromRGB(255, 120, 80), 1.2)
 	elseif kind == "Recover" then
@@ -1030,6 +1071,9 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		)
 		if data.coins > 0 then
 			Audio.play("coin", 0.9)
+		end
+		if data.best and crashShot then
+			shareButton(crashShot)
 		end
 	elseif kind == "Announce" then
 		-- someone in the server delivered something rare: everyone hears about it
