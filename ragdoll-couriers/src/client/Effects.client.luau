@@ -126,6 +126,33 @@ remote.OnClientEvent:Connect(function(kind: string)
 	end
 end)
 
+-- A hard landing (Courier.client sets Landed): a puff of dust round the wheels.
+player:GetAttributeChangedSignal("Landed"):Connect(function()
+	local body = myBody()
+	if not body then
+		return
+	end
+	burst(body.Position - Vector3.new(0, body.Size.Y / 2 + 1, 0), {
+		{
+			emitter = emitter({
+				Texture = SMOKE,
+				Color = ColorSequence.new(Color3.fromRGB(215, 205, 190)),
+				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 4) }),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.35),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Lifetime = NumberRange.new(0.5, 0.8),
+				Speed = NumberRange.new(6, 10),
+				SpreadAngle = Vector2.new(80, 10),
+				EmissionDirection = Enum.NormalId.Top,
+				Drag = 5,
+			}),
+			count = 12,
+		},
+	})
+end)
+
 -- Continuous effects on your own vehicle: boost flames and speed dust.
 local flames: ParticleEmitter? = nil
 local dust: ParticleEmitter? = nil

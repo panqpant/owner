@@ -758,6 +758,7 @@ local function deliver(player: Player, state: State)
 			end
 		end
 		profile.streak = if job.crashed then 0 else profile.streak + 1
+		player:SetAttribute("Streak", profile.streak) -- the HUD's clean-streak counter
 		if job.district then
 			profile.districtCounts[job.district] = (profile.districtCounts[job.district] or 0) + 1
 		end
@@ -830,6 +831,7 @@ failJob = function(player: Player, state: State, reason: string)
 	local profile = Data.get(player)
 	if profile then
 		profile.streak = 0 -- a lost parcel ends the clean streak
+		player:SetAttribute("Streak", 0)
 	end
 	makeOffers(player, state) -- pick again
 end
@@ -901,6 +903,7 @@ local function onPlayerAdded(player: Player)
 		syncLevel(player, profile, true)
 		player:SetAttribute("Deliveries", profile.deliveries)
 		player:SetAttribute("Rank", profile.rank)
+		player:SetAttribute("Streak", profile.streak)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
 		player:SetAttribute("Motion", profile.settings.motion ~= false)

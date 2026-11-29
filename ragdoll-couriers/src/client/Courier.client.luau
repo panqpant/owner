@@ -113,6 +113,32 @@ local nextChip = Ui.text({
 })
 -- the server goal (co-op): everyone's deliveries count toward it
 local coopFill, coopLabel = Ui.bar(root, UDim2.fromOffset(224, 22), UDim2.fromOffset(16, 150), C.pink)
+-- the clean streak, legible: a counter that changes colour as it climbs and pops with each step
+local streakChip = Ui.text({
+	Size = UDim2.fromOffset(300, 26),
+	Position = UDim2.fromOffset(16, 178),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = root,
+})
+local shownStreak = 0
+local function showStreak()
+	local n = player:GetAttribute("Streak") or 0
+	streakChip.Visible = n >= 2
+	streakChip.Text = `CLEAN STREAK x{n}  +{math.min(n * 5, 50)}%`
+	streakChip.TextColor3 = if n >= 10
+		then C.pink
+		elseif n >= 6 then C.orange
+		elseif n >= 3 then C.gold
+		else Color3.new(1, 1, 1)
+	if n > shownStreak and n >= 2 then
+		Ui.pop(streakChip, 0.25)
+		Audio.play("star", 1 + math.min(n, 12) * 0.04, 0.4)
+	end
+	shownStreak = n
+end
+showStreak()
+player:GetAttributeChangedSignal("Streak"):Connect(showStreak)
 task.spawn(function()
 	while true do
 		local count, target = workspace:GetAttribute("CoopCount") or 0, workspace:GetAttribute("CoopTarget") or 1
@@ -437,6 +463,7 @@ end)
 
 ---------------------------------------------------------------------------- driving physics
 
+local airSince: number? = nil -- when all four suspension rays lost the ground
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -486,6 +513,18 @@ RunService.PreSimulation:Connect(function(dt)
 			grounded += 1
 			normal += hit.Normal
 		end
+	end
+
+	-- a hard landing thumps (sound, a little shake, a dust puff)
+	if grounded == 0 then
+		airSince = airSince or os.clock()
+	elseif airSince then
+		if os.clock() - airSince > 0.35 then
+			Audio.play("hit", 0.6, 0.35)
+			shake = math.min(1, shake + 0.25)
+			player:SetAttribute("Landed", os.clock()) -- Effects.client: a dust puff
+		end
+		airSince = nil
 	end
 
 	local move = controls:GetMoveVector()
@@ -543,6 +582,7 @@ local guideA0: Attachment? = nil
 local parcelGui: BillboardGui? = nil
 
 local beacon: Beam? = nil
+local approachStep = math.huge -- 20-stud steps to the drop-off, for the rising ticks
 local function updateGuide()
 	local _, body = myVehicle()
 	if not job or not body then
@@ -592,6 +632,20 @@ local function updateGuide()
 	beam.Enabled = player:GetAttribute("Pass_AutoRoute") == true
 	local pillar = beacon :: Beam
 	pillar.Attachment0, pillar.Attachment1, pillar.Enabled = a1, top, true
+	-- anticipation: close to the drop the pillar pulses (faster the closer) and a tick rises every 20 studs
+	local dist = ((body.Position - zone.Position) * Vector3.new(1, 0, 1)).Magnitude
+	if dist < 80 then
+		local rate = 3 + (80 - dist) / 8
+		pillar.Width0 = 5 + 2.5 * math.sin(os.clock() * rate)
+		local step = math.floor(dist / 20)
+		if step < approachStep then
+			Audio.play("click", 1 + (4 - step) * 0.18, 0.45)
+		end
+		approachStep = step
+	else
+		pillar.Width0 = 5
+		approachStep = math.huge
+	end
 	local left = math.max(0, math.floor((job.par or 0) - (os.clock() - (job.startedAt or os.clock()))))
 	distLabel.Text = math.floor((body.Position - zone.Position).Magnitude / 3.6)
 		.. (if job.express then " m to go  ·  EXPRESS " else " m to go  ·  par ")
@@ -615,8 +669,23 @@ local function attachParcelGui()
 		{ Size = UDim2.fromOffset(90, 40), StudsOffset = Vector3.new(0, 2.5, 0), AlwaysOnTop = true, Parent = parcel }
 	)
 	local label = Ui.text({ Size = UDim2.fromScale(1, 1), Text = "100%", Stroke = 3, Parent = bb })
+	-- damage in readable stages: each one crossed gets its own crack, a shake and a word
+	local STAGES = { { 75, "Dented!" }, { 50, "Cracked!" }, { 25, "Hanging by a thread!" } }
+	local stage = 0
 	local function show()
 		local cond = parcel:GetAttribute("Condition") or 100
+		local now = 0
+		for k, st in STAGES do
+			if cond <= st[1] then
+				now = k
+			end
+		end
+		if now > stage and job then
+			Audio.play("hit", 0.85 - now * 0.12, 0.8) -- deeper each stage
+			showPopup(STAGES[now][2], nil, if now == 3 then C.red else C.orange, 1.1)
+			Ui.pop(card, 0.2)
+		end
+		stage = math.max(stage, now)
 		label.Text = cond .. "%"
 		label.TextColor3 = if cond > 60
 			then Color3.fromRGB(120, 255, 140)
@@ -1095,7 +1164,18 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			end)
 		end)
 		Audio.play("crash", 0.9 + math.random() * 0.3, 0.9)
-		showPopup(CRASH_WORDS[math.random(#CRASH_WORDS)], nil, Color3.fromRGB(255, 120, 80), 1.2)
+		local streak = player:GetAttribute("Streak") or 0
+		showPopup(
+			CRASH_WORDS[math.random(#CRASH_WORDS)],
+			if streak >= 3 and job then `x{streak} clean streak lost!` else nil,
+			Color3.fromRGB(255, 120, 80),
+			1.4
+		)
+		if streak >= 3 and job then -- the loss, felt (the server resets it when this job is delivered)
+			streakChip.Text = `STREAK x{streak} LOST`
+			streakChip.TextColor3 = C.red
+			Ui.pop(streakChip, 0.25)
+		end
 	elseif kind == "Recover" then
 		for p, was in savedCollide do
 			if p.Parent then
@@ -1126,6 +1206,7 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			tween.Completed:Once(function()
 				coin:Destroy()
 				Ui.pop(coinPill, 0.12)
+				Audio.play("coin", 1 + k * 0.05, 0.25) -- each coin a little higher: a rising chime
 			end)
 		end
 		cleanCombo = if data.cleanBonus > 0 then cleanCombo + 1 else 0

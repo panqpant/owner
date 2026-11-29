@@ -130,6 +130,11 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
 - **Day-7 jackpot:** every 7th day of a login streak pays x3 (`Daily.reward`); the Daily screen shows it coming.
 - **Coins fly into the counter** after every delivery.
 - **F3 in Studio:** FPS, ping, memory, parts, traffic and pedestrian counts (never in the published game).
+- **Feedback craft** (the methods great arcade games use, applied to our own mechanics): parcel damage in
+  readable stages (75/50/25%: a deeper crack each time, a shake, "Dented!", "Cracked!", "Hanging by a thread!");
+  anticipation near the drop (the pillar pulses faster and a tick rises every 20 studs); a CLEAN STREAK counter
+  that changes colour as it climbs (and "STREAK LOST" when a crash ends it); a thump and dust on hard landings;
+  coins chime up the scale as they land.
 - **Choice:** "New jobs" rerolls the board every 45 s.
 - **A reason to come back:** the Daily screen shows tomorrow's streak reward; daily challenges and the featured
   x3 item change every day.
