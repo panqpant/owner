@@ -107,6 +107,13 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 		model.Name = name
 		local seeThrough = string.sub(name, 1, 7) == "Parcel_" or name == "Hub_Fountain" or name == "Docks_CargoShip"
 		dress(model, ids, seeThrough)
+		if table.find(MAP_FILES, name) then
+			-- Studio's importer turns these single-object map files 180° about Y (the packs come in right):
+			-- turn the geometry back, keeping the pivot, which MapBuilder aligns by
+			local pivot = model:GetPivot()
+			model:PivotTo(pivot * CFrame.Angles(0, math.pi, 0))
+			model.WorldPivot = pivot
+		end
 		local function put(target: Instance, copy: boolean)
 			local existing = target:FindFirstChild(name)
 			if existing then
