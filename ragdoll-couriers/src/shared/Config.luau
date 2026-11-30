@@ -277,7 +277,7 @@ Config.Districts = {
 -- Icons for all of these are in art/export/icons/ (pass_*, product_*).
 Config.Passes = {
 	DoublePay = { id = 0, name = "2x Pay", blurb = "Double coins from every delivery." },
-	BubbleWrapPro = { id = 0, name = "Bubble Wrap Pro", blurb = "Parcels take half the damage." },
+	FoamPacking = { id = 0, name = "Foam Packing", blurb = "Every parcel packed in foam: half the damage." },
 	VIP = { id = 0, name = "VIP", blurb = "+10% pay and a VIP tag." },
 	AutoRoute = { id = 0, name = "Auto-Route", blurb = "A route line to every drop-off." },
 	ExtraOffer = { id = 0, name = "+1 Job Offer", blurb = "Four jobs on every board." },
@@ -423,17 +423,17 @@ Config.JobMaxDistance = 900
 -- Sounds: all synthesised for this game by art/audio/synth.py (art/export/audio/*.ogg). Upload them and
 -- paste each "rbxassetid://..." here. Until then the fallbacks (built into Studio) stand in, or it's silent.
 Config.Sounds = {
-	click = "",
-	coin = "",
+	click = "rbxassetid://135808401534207",
+	coin = "rbxassetid://84768942112924",
 	star = "",
 	deliver = "",
-	levelup = "",
+	levelup = "rbxassetid://112868659384963",
 	crash = "",
 	hit = "",
-	nearmiss = "",
-	boost = "",
-	thief = "",
-	engine = "", -- a seamless loop, pitched with speed
+	nearmiss = "rbxassetid://101988258726599",
+	boost = "rbxassetid://73212826141067",
+	thief = "rbxassetid://109623766900256",
+	engine = "rbxassetid://71486449573321", -- a seamless loop, pitched with speed
 	music = "", -- a 30 s seamless loop
 	music2 = "", -- a second track (each session picks one)
 	ambience = "", -- city background, 20 s loop, under everything

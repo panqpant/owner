@@ -36,7 +36,7 @@ ICONS = (
         ("upgrade_cargo", "Parcel_Post", "+", "43b85c"),
         ("upgrade_brakes", "Item_Brake", None, None),
         ("pass_2xpay", "Item_CoinsLarge", "2x", "43b85c"),
-        ("pass_bubblewrap_pro", "Item_BubbleWrap", "PRO", "1fb5a8"),
+        ("pass_foam_packing", "Parcel_Post", "FOAM", "1fb5a8"),  # was bubble wrap + PRO: flagged as pills
         ("pass_vip", "Item_Crown", "VIP", "8b5cf6"),
         ("pass_autoroute", "Item_RoutePin", None, None),
         ("pass_garage_slot", "Vehicle_Scooter", "+1", "3a7bf0"),

@@ -1507,7 +1507,7 @@ RunService.Heartbeat:Connect(function()
 			Config.DamageScale
 		) * Handling.damageTaken(body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades) * (if Store.hasPass(
 				player,
-				"BubbleWrapPro"
+				"FoamPacking"
 			)
 			then 0.5
 			else 1)

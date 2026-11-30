@@ -196,7 +196,7 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 | | Item | What it does |
 |---|---|---|
 | **Passes** | 2x Pay | Double coins |
-| | Bubble Wrap Pro | Half parcel damage |
+| | Foam Packing | Half parcel damage |
 | | VIP | +10% pay |
 | | Auto-Route | A guide line from you to every drop-off (everyone else gets the light pillar over it) |
 | | +1 Job Offer | Four offers per board (uses the `pass_garage_slot` icon) |

@@ -24,7 +24,7 @@ UiIcons.images = {
 	upgrade_padding = "",
 	upgrade_cargo = "",
 	pass_2xpay = "",
-	pass_bubblewrap_pro = "",
+	pass_foam_packing = "",
 	pass_vip = "",
 	pass_autoroute = "",
 	pass_extra_offer = "",
@@ -44,7 +44,7 @@ UiIcons.images = {
 -- Store keys (Config.Passes / Config.Products) -> icon names.
 UiIcons.store = {
 	DoublePay = "pass_2xpay",
-	BubbleWrapPro = "pass_bubblewrap_pro",
+	FoamPacking = "pass_foam_packing",
 	VIP = "pass_vip",
 	AutoRoute = "pass_autoroute",
 	ExtraOffer = "pass_extra_offer",

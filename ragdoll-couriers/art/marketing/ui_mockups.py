@@ -251,7 +251,7 @@ def store():
         button(img, (x, 160, x + 250, 230), (220, 70, 140) if on else GREY, label, 36)
     items = [
         ("pass_2xpay", "2x Pay", "Double coins, forever", "R$ 299"),
-        ("pass_bubblewrap_pro", "Bubble Wrap Pro", "Half parcel damage", "R$ 199"),
+        ("pass_foam_packing", "Foam Packing", "Half parcel damage", "R$ 199"),
         ("pass_vip", "VIP", "+10% pay and a tag", "R$ 149"),
         ("pass_autoroute", "Auto-Route", "Route line to every drop", "R$ 99"),
         ("product_rocket_boost", "Rocket Boost", "+50% speed for 30 s", "R$ 25"),
