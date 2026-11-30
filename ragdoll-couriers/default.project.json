@@ -13,6 +13,9 @@
       }
     },
     "StarterPlayer": {
+      "$properties": {
+        "CameraMinZoomDistance": 10
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
