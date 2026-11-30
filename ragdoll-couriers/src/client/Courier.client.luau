@@ -616,6 +616,16 @@ local guideA0: Attachment? = nil
 local parcelGui: BillboardGui? = nil
 
 local beacon: Beam? = nil
+-- the guide hangs on a local marker at the drop-off: the zone part may not have streamed in yet
+local guideMarker = make("Part", {
+	Name = "GuideMarker",
+	Size = Vector3.new(1, 1, 1),
+	Transparency = 1,
+	Anchored = true,
+	CanCollide = false,
+	CanQuery = false,
+	CanTouch = false,
+})
 local approachStep = math.huge -- 20-stud steps to the drop-off, for the rising ticks
 local function updateGuide()
 	local _, body = myVehicle()
@@ -634,12 +644,14 @@ local function updateGuide()
 		end
 		guideA0 = make("Attachment", { Position = Vector3.new(0, 3, 0), Parent = body })
 	end
-	local zone = job.zone
+	local zone = guideMarker
+	zone.Position = job.zonePos
+	zone.Parent = workspace
 	local a1 = zone:FindFirstChild("GuideTarget") :: Attachment?
 		or make("Attachment", { Name = "GuideTarget", Parent = zone })
 	local top = zone:FindFirstChild("GuideTop") :: Attachment?
 		or make("Attachment", { Name = "GuideTop", Parent = zone })
-	top.WorldPosition = zone.Position + Vector3.new(0, 160, 0) -- straight up, whichever way the zone part is turned
+	top.WorldPosition = zone.Position + Vector3.new(0, 160, 0)
 	if not guideBeam then
 		guideBeam = make("Beam", {
 			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),

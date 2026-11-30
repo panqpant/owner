@@ -409,6 +409,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		label = job.label,
 		kind = job.kind,
 		zone = job.zone,
+		zonePos = job.zone.Position, -- the zone part itself may not have streamed in on the client yet
 		pay = job.pay,
 		par = job.distance / Config.ParSpeed * (if job.express then Config.Express.parFactor else 1),
 		express = job.express,
