@@ -113,9 +113,9 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 		model.Name = name
 		local seeThrough = string.sub(name, 1, 7) == "Parcel_" or name == "Hub_Fountain" or name == "Docks_CargoShip"
 		dress(model, ids, seeThrough)
-		if table.find(MAP_FILES, name) then
-			-- Studio's importer turns these single-object map files 180° about Y (the packs come in right):
-			-- turn the geometry back, keeping the pivot, which MapBuilder aligns by
+		do
+			-- Studio's importer turns every FBX 180° about Y (fronts end up at +Z): turn the geometry back,
+			-- keeping the pivot, which MapBuilder and Vehicles align by
 			local pivot = model:GetPivot()
 			model:PivotTo(pivot * CFrame.Angles(0, math.pi, 0))
 			model.WorldPivot = pivot

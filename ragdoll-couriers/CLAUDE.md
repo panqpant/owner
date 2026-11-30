@@ -156,7 +156,7 @@ paid random item shows its odds.
 - Found in the first Studio session: Roblox reads only the **first** UV layer. The old exports had an empty
   "UVMap" before the palette UVs, so Studio showed everything flat pink/magenta; `lib.Mesh` now writes one
   layer, and `python tools/fbx_uv.py list|fix <fbx>` checks or repairs an export without Blender. Studio also
-  turns the 8 single-object map files 180° on import (AssetImporter turns them back). In the command bar,
+  turns every imported FBX 180° (fronts at +Z; AssetImporter turns them back). In the command bar,
   `require` caches a module until Studio restarts: after a Rojo change, require a `:Clone()` of the Map folder.
   Parts named `Paint` are recoloured per instance.
 - Coplanar overlapping faces render black in Cycles and z-fight in Roblox. This was the most common modelling
