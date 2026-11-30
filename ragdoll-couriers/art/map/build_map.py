@@ -485,9 +485,10 @@ def write_layout(p, kit_info, extra_items=()):
     data = {
         "cell": p["cell"],
         "assets": kit_info,
-        # m = a hazard the game moves (forklift, dog, wrecking ball, boulder); k = a parked car
+        # mv = a hazard the game moves (forklift, dog, wrecking ball, boulder); k = a parked car
+        # (not "m": Roblox's JSONDecode reads an "m" key as an engine-type tag and fails on it)
         "items": [
-            {"a": it["asset"], "p": rb(it["x"], it["y"], it.get("z", 0)), "r": it["rot"], "c": it.get("paint"), "d": it["district"], "m": it.get("moving"), "k": it.get("parked")}
+            {"a": it["asset"], "p": rb(it["x"], it["y"], it.get("z", 0)), "r": it["rot"], "c": it.get("paint"), "d": it["district"], "mv": it.get("moving"), "k": it.get("parked")}
             for it in list(p["items"]) + list(extra_items)
         ],
         # free-form roads as centrelines (every 8 studs), for routing and the no-import fallback
