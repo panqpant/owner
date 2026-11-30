@@ -365,15 +365,16 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 	})
 	current, onClosed = s, closed
 	Ui.text({
-		Size = UDim2.new(0, 700, 0, 70),
-		Position = UDim2.new(0.5, -350, 0, 14),
+		Size = UDim2.new(0, 600, 0, 70),
+		Position = UDim2.new(0.5, -300, 0, 14),
 		Text = title,
 		TextColor3 = titleColour or C.gold,
 		Stroke = 4,
 		Parent = s,
 	})
 	if not noClose then
-		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(56, 56), UDim2.new(1, -76, 0, 20))
+		-- beside the title, not top-right: Roblox's player list sits over that corner and grows with the server
+		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(56, 56), UDim2.new(0.5, 310, 0, 20))
 		x.Activated:Connect(Ui.close)
 	end
 	return s
