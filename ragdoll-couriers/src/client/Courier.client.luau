@@ -14,13 +14,11 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
--- newer Roblox keeps PlayerModule in StarterPlayer (loaded by PlayerScriptsLoader) instead of copying it to PlayerScripts
-local playerModule = game:GetService("StarterPlayer"):FindFirstChild("PlayerModule")
-	or player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-local playerModuleApi = require(playerModule)
-local controls = if type(playerModuleApi) == "table" and playerModuleApi.GetControls
-	then playerModuleApi:GetControls()
-	else nil
+-- Old Roblox copies PlayerModule into PlayerScripts (with GetControls). Newer Roblox runs it from StarterPlayer
+-- with no GetControls; don't require that one ourselves (getMoveVector reads input directly instead).
+local legacyModule = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)
+local legacyApi = if legacyModule then require(legacyModule) :: any else nil
+local controls = if type(legacyApi) == "table" and legacyApi.GetControls then legacyApi:GetControls() else nil
 local camera = workspace.CurrentCamera
 
 -- Move input in camera space (-Z forward, +X right), from keyboard, gamepad or the touch thumbstick.
