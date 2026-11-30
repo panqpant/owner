@@ -2,11 +2,14 @@
 -- Files every imported model where the game looks for it, in one go. Run in Studio's command bar
 -- (edit mode) after importing the FBX files from art/export/import/ and the 8 map files:
 --
---     require(game.ServerStorage.Map.AssetImporter).run({
---         color = "rbxassetid://...", metal = "rbxassetid://...", rough = "rbxassetid://...",
---     })
+--     require(game.ServerStorage.Map.AssetImporter).run(
+--         { color = "rbxassetid://...", metal = "rbxassetid://...", rough = "rbxassetid://..." },
+--         { color = "rbxassetid://...", metal = "rbxassetid://...", rough = "rbxassetid://..." }
+--     )
 --
--- (the ids of art/export/palette_color.png, palette_metal.png and palette_rough.png, uploaded once).
+-- First the ids of art/export/palette_color/metal/rough.png (used by the 8 map files), then the ids of
+-- palette_color/metal/rough_flipped.png (used by everything from the 4 packs). Studio reads the packs'
+-- UVs upside down but not the map files', so the packs need the palette flipped top to bottom.
 -- It finds the imported models anywhere in Workspace, tidies part names (Blender's ".001" suffixes),
 -- gives every part the palette SurfaceAppearance (except Paint parts, which take a colour), and moves:
 --   pedestrians            -> ReplicatedStorage.PedAssets
@@ -47,7 +50,9 @@ local function tidyName(name: string): string
 	return (string.gsub(name, "%.%d+$", ""))
 end
 
-local function dress(model: Model, ids: { color: string, metal: string, rough: string }, seeThrough: boolean)
+type Ids = { color: string, metal: string, rough: string }
+
+local function dress(model: Model, ids: Ids, seeThrough: boolean)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Name = tidyName(d.Name)
@@ -70,11 +75,13 @@ local function dress(model: Model, ids: { color: string, metal: string, rough: s
 	end
 end
 
-function Importer.run(ids: { color: string, metal: string, rough: string })
-	assert(
-		ids and ids.color and ids.metal and ids.rough,
-		"pass the three palette texture ids: { color = ..., metal = ..., rough = ... }"
-	)
+function Importer.run(ids: Ids, packIds: Ids)
+	for _, t in { ids, packIds } do
+		assert(
+			t and t.color and t.metal and t.rough,
+			"pass two sets of palette ids: palette_*.png, then palette_*_flipped.png ({ color, metal, rough } each)"
+		)
+	end
 	local cityAssets = folder(ServerStorage, "CityAssets")
 	local pedAssets = folder(ReplicatedStorage, "PedAssets")
 	local trafficAssets = folder(ReplicatedStorage, "TrafficAssets")
@@ -106,8 +113,9 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 		placed[name] = true
 		model.Name = name
 		local seeThrough = string.sub(name, 1, 7) == "Parcel_" or name == "Hub_Fountain" or name == "Docks_CargoShip"
-		dress(model, ids, seeThrough)
-		if table.find(MAP_FILES, name) then
+		local isMapFile = table.find(MAP_FILES, name) ~= nil
+		dress(model, if isMapFile then ids else packIds, seeThrough)
+		if isMapFile then
 			-- Studio's importer turns these single-object map files 180° about Y (the packs come in right):
 			-- turn the geometry back, keeping the pivot, which MapBuilder aligns by
 			local pivot = model:GetPivot()

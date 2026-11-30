@@ -101,9 +101,10 @@ def write_palette():
         metal.paste(int(m * 255), box)
         rough.paste(int(r * 255), box)
     os.makedirs(EXPORT, exist_ok=True)
-    col.save(os.path.join(EXPORT, "palette_color.png"))
-    metal.save(os.path.join(EXPORT, "palette_metal.png"))
-    rough.save(os.path.join(EXPORT, "palette_rough.png"))
+    for name, img in (("color", col), ("metal", metal), ("rough", rough)):
+        img.save(os.path.join(EXPORT, f"palette_{name}.png"))
+        # Studio reads the 4 packs' UVs upside down (not the map files'): they get a top-to-bottom flipped copy
+        img.transpose(Image.FLIP_TOP_BOTTOM).save(os.path.join(EXPORT, f"palette_{name}_flipped.png"))
 
 
 def reset():

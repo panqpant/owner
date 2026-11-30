@@ -27,12 +27,15 @@ for props you can knock over (`physics: true` in the JSON), leave it as `Default
 ## Import into Roblox Studio
 **Quick path (recommended):** everything is packed into four files in `export/import/`
 (`1_city`, `2_vehicles`, `3_deliverables`, `4_people`; rebuild with `python export_all.py`).
-1. Upload `export/palette_color.png`, `palette_metal.png` and `palette_rough.png` once (Asset Manager) and copy their ids.
+1. Upload `export/palette_color.png`, `palette_metal.png`, `palette_rough.png` and their three `_flipped` copies once
+   (Asset Manager) and copy the six ids. Studio reads the packs' UVs upside down but not the map files', so the packs
+   use the flipped palette. Studio also turns the 8 map files 180° on import; AssetImporter turns them back.
 2. **File → Import 3D** each of the four packs, plus the 8 map files (`Terrain_NW/NE/SW/SE`, `Road_Mountain`,
    `Road_Causeway`, `Road_Roundabout`, `PowerLines`), with **Scale unit: Stud** and **Import as a single mesh** off.
    Leave them in Workspace.
 3. In the command bar (edit mode, after a Rojo sync):
-   `require(game.ServerStorage.Map.AssetImporter).run({ color = "rbxassetid://…", metal = "rbxassetid://…", rough = "rbxassetid://…" })`.
+   `require(game.ServerStorage.Map.AssetImporter).run({ color = "rbxassetid://…", metal = "rbxassetid://…", rough = "rbxassetid://…" }, { color = …, metal = …, rough = … })`
+   (first the plain palette ids, then the `_flipped` ones).
    It tidies names, adds the SurfaceAppearances (see-through on parcels, fountain and ship), files every model
    (`ServerStorage.CityAssets`, `ReplicatedStorage.PedAssets`, `ReplicatedStorage.TrafficAssets`) and lists anything missing.
 4. Build the city with MapBuilder (below) and save the place.
@@ -43,7 +46,8 @@ for props you can knock over (`physics: true` in the JSON), leave it as `Default
    (the scooter is about 6.3 studs long). Leave **Import as a single mesh** off, so each part
    (`Body`, `Paint`, `FrontWheel`...) arrives as its own MeshPart.
 3. Give each MeshPart a **SurfaceAppearance** using the three textures in `export/`:
-   `palette_color.png` → ColorMap, `palette_metal.png` → MetalnessMap, `palette_rough.png` → RoughnessMap.
+   `palette_color_flipped.png` → ColorMap, `palette_metal_flipped.png` → MetalnessMap, `palette_rough_flipped.png` →
+   RoughnessMap (the plain, unflipped textures are only for the 8 map files).
    Set **AlphaMode: Transparency** on parcels with glass or water (TV, Fish Tank, Hot Tub).
    Upload the three textures once and reuse them for every asset.
 4. **Vehicle `Paint` parts are the skin.** Leave them without a SurfaceAppearance and set their `Color` and

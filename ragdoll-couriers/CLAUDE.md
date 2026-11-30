@@ -153,6 +153,10 @@ paid random item shows its odds.
 - Blender (x, y, z) is Roblox (x, z, -y). Asset front +Y in Blender is the Roblox Front face (-Z). Export FBX
   with axis_forward `-Z`, axis_up `Y`, in studs.
 - Everything uses one 8×8 palette atlas (`palette_color/metal/rough.png`): each face's UVs sit on one swatch.
+- Found in the first Studio session: Studio reads the 4 packs' UVs upside down (they use the `_flipped` palette)
+  and turns the 8 single-object map files 180° (AssetImporter turns them back). Freshly uploaded images show
+  magenta for about an hour while Roblox processes them. In the command bar, `require` caches a module until
+  Studio restarts: after a Rojo change, require a `:Clone()` of the Map folder.
   Parts named `Paint` are recoloured per instance.
 - Coplanar overlapping faces render black in Cycles and z-fight in Roblox. This was the most common modelling
   bug: tile geometry, never overlap it.
