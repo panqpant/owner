@@ -624,7 +624,8 @@ function Menus.new(ctx: Context)
 			Ui.text({
 				Size = UDim2.new(1, -40, 0, 32),
 				Position = UDim2.fromOffset(20, 14),
-				Text = `SEASON TIER {tier}/{Season.TIERS} · {season.daysLeft} DAYS LEFT`,
+				Text = `SEASON TIER {tier}/{Season.TIERS} · {season.daysLeft} `
+					.. (if season.daysLeft == 1 then "DAY LEFT" else "DAYS LEFT"),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = card,
 			}, true)

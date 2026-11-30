@@ -56,11 +56,11 @@ end)
 local function grant(player: Player, key: string, profile: { [string]: any }): boolean
 	local product = Config.Products[key]
 	if product.coins and key ~= "StarterPack" and key ~= "Crate" then
-		Data.addCoins(player, product.coins)
+		Data.addCoins(player, product.coins, true)
 		remote:FireClient(player, "Bonus", "+" .. product.coins .. " coins!")
 		return true
 	elseif key == "StarterPack" then
-		Data.addCoins(player, product.coins)
+		Data.addCoins(player, product.coins, true)
 		if not profile.starterClaimed then
 			profile.starterClaimed = true
 			profile.vehicles.EBike = true
@@ -73,7 +73,7 @@ local function grant(player: Player, key: string, profile: { [string]: any }): b
 			profile.vehicles[prize.vehicle] = true
 			remote:FireClient(player, "Bonus", "JACKPOT! " .. Config.Vehicles[prize.vehicle].name .. "!")
 		else
-			Data.addCoins(player, prize.coins)
+			Data.addCoins(player, prize.coins, true)
 			remote:FireClient(player, "Bonus", "Crate: +" .. prize.coins .. " coins!")
 		end
 		return true

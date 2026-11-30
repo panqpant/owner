@@ -168,13 +168,14 @@ function Data.wait(player: Player): { [string]: any }?
 end
 
 -- Coins go through here so the leaderboard number, the save and the lifetime stat all agree.
-function Data.addCoins(player: Player, amount: number)
+-- `bought` (Robux packs, codes): into the balance, but not "earned", so money can't top the leaderboards.
+function Data.addCoins(player: Player, amount: number, bought: boolean?)
 	local profile = profiles[player]
 	if not profile then
 		return
 	end
 	profile.coins = math.max(0, profile.coins + amount)
-	if amount > 0 then
+	if amount > 0 and not bought then
 		profile.stats.coinsEarned += amount
 		local week = math.floor(os.time() / 604800)
 		if profile.weekCoins.week ~= week then

@@ -251,7 +251,7 @@ local function endJobExtras(state: State)
 end
 
 -- Three jobs to choose from: parcels this player can carry, to addresses (or a customer on foot).
-local function makeOffers(player: Player, state: State)
+local function makeOffers(player: Player, state: State, from: Vector3?)
 	endJobExtras(state)
 	state.job = nil
 	if state.parcel then
@@ -265,7 +265,8 @@ local function makeOffers(player: Player, state: State)
 	end
 	local riding = body:GetAttribute("Vehicle") or "Scooter"
 	local month = (os.date("!*t") :: any).month
-	local fromPos = body.Position
+	-- at spawn the client owns the fresh vehicle before its position settles: measure from the spawn instead
+	local fromPos = from or body.Position
 	local open = Progress.districts(profile.level)
 	local offers: { Offer } = {}
 	local count = Config.OffersPerBoard + (if Store.hasPass(player, "ExtraOffer") then 1 else 0)
@@ -911,7 +912,7 @@ local function onCharacter(player: Player, character: Model)
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
 	sitDown(player, state)
-	makeOffers(player, state)
+	makeOffers(player, state, at.Position)
 end
 
 local function onPlayerAdded(player: Player)
@@ -1267,7 +1268,7 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			remote:FireClient(player, "Lost", "You've already used that code")
 		else
 			profile.codes[code] = true
-			Data.addCoins(player, reward.coins)
+			Data.addCoins(player, reward.coins, true)
 			remote:FireClient(player, "Bonus", `Code {code}: +{reward.coins} coins!`)
 		end
 		return
