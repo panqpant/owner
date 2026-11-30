@@ -14,8 +14,42 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
-local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+-- newer Roblox keeps PlayerModule in StarterPlayer (loaded by PlayerScriptsLoader) instead of copying it to PlayerScripts
+local playerModule = game:GetService("StarterPlayer"):FindFirstChild("PlayerModule")
+	or player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
+local playerModuleApi = require(playerModule)
+local controls = if type(playerModuleApi) == "table" and playerModuleApi.GetControls
+	then playerModuleApi:GetControls()
+	else nil
 local camera = workspace.CurrentCamera
+
+-- Move input in camera space (-Z forward, +X right), from keyboard, gamepad or the touch thumbstick.
+local function getMoveVector(): Vector3
+	if controls then
+		return controls:GetMoveVector()
+	end
+	-- new PlayerModule has no GetControls: read WASD/arrows ourselves (not while typing in chat)...
+	if not UserInputService:GetFocusedTextBox() then
+		local function held(a: Enum.KeyCode, b: Enum.KeyCode): number
+			return if UserInputService:IsKeyDown(a) or UserInputService:IsKeyDown(b) then 1 else 0
+		end
+		local keys = Vector3.new(
+			held(Enum.KeyCode.D, Enum.KeyCode.Right) - held(Enum.KeyCode.A, Enum.KeyCode.Left),
+			0,
+			held(Enum.KeyCode.S, Enum.KeyCode.Down) - held(Enum.KeyCode.W, Enum.KeyCode.Up)
+		)
+		if keys.Magnitude > 0 then
+			return keys
+		end
+	end
+	-- ...and for touch/gamepad, undo the camera-relative world direction the controls give the humanoid
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local flat = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if not humanoid or flat.Magnitude < 1e-3 then
+		return Vector3.zero
+	end
+	return CFrame.lookAt(Vector3.zero, flat):VectorToObjectSpace(humanoid.MoveDirection)
+end
 
 local presetIndex = Config.DefaultPreset
 local tune = Config.Presets[presetIndex]
@@ -527,7 +561,7 @@ RunService.PreSimulation:Connect(function(dt)
 		airSince = nil
 	end
 
-	local move = controls:GetMoveVector()
+	local move = getMoveVector()
 	local throttle = if gasHeld then 1 elseif brakeHeld then -1 else -move.Z
 	local steer = move.X
 	local v = body.AssemblyLinearVelocity
@@ -540,7 +574,7 @@ RunService.PreSimulation:Connect(function(dt)
 		local vl = v:Dot(right)
 		local dvF
 		if throttle > 0.05 then
-			dvF = if vf < 0
+			dvF = if vf < -1 -- same 1 stud/s deadband as reverse: a tiny backward creep must not block throttle
 				then math.min(tune.brake * dt, -vf)
 				else math.clamp(tune.maxSpeed * throttle - vf, -tune.brake * dt, tune.accel * dt)
 		elseif throttle < -0.05 then
