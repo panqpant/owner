@@ -101,10 +101,9 @@ def write_palette():
         metal.paste(int(m * 255), box)
         rough.paste(int(r * 255), box)
     os.makedirs(EXPORT, exist_ok=True)
-    for name, img in (("color", col), ("metal", metal), ("rough", rough)):
-        img.save(os.path.join(EXPORT, f"palette_{name}.png"))
-        # Studio reads the 4 packs' UVs upside down (not the map files'): they get a top-to-bottom flipped copy
-        img.transpose(Image.FLIP_TOP_BOTTOM).save(os.path.join(EXPORT, f"palette_{name}_flipped.png"))
+    col.save(os.path.join(EXPORT, "palette_color.png"))
+    metal.save(os.path.join(EXPORT, "palette_metal.png"))
+    rough.save(os.path.join(EXPORT, "palette_rough.png"))
 
 
 def reset():
@@ -153,7 +152,9 @@ class Mesh:
             if edges:
                 bmesh.ops.bevel(tmp, geom=edges, offset=bevel, segments=segments, profile=0.5, affect="EDGES", clamp_overlap=True)
         bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
-        uv = tmp.loops.layers.uv.verify()
+        # same name as self.bm's layer, so from_mesh merges into it instead of adding a second UV layer
+        # (Roblox reads only the first one: a second layer left every face on one corner of the palette)
+        uv = tmp.loops.layers.uv.get("UVMap") or tmp.loops.layers.uv.new("UVMap")
         u = uv_of(colour)
         for f in tmp.faces:
             for loop in f.loops:

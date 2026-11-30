@@ -13,11 +13,9 @@ find out early. Timings are rough.
 - [ ] **File → Import 3D** for each of the 4 packs in `art/export/import/` (`1_city`, `2_vehicles`, `3_deliverables`,
       `4_people`) and the 8 map files in `art/export/` (`Terrain_NW/NE/SW/SE`, `Road_Mountain`, `Road_Causeway`,
       `Road_Roundabout`, `PowerLines`). Scale unit: **Stud**. "Import as a single mesh": **off**.
-- [ ] Upload the 6 palette textures (`art/export/palette_color.png`, `palette_metal.png`, `palette_rough.png` and their
-      three `_flipped` copies) in the Asset Manager and copy their ids. New images take an hour or so before Studio
-      can show them (magenta until then; Output says "Asset content representation is being generated").
-- [ ] Command bar: `require(game.ServerStorage.Map.AssetImporter).run({ color = "rbxassetid://…", metal = "rbxassetid://…", rough = "rbxassetid://…" }, { color = …, metal = …, rough = … })`
-      (plain palette ids first, then the `_flipped` ones).
+- [ ] Upload the 3 palette textures (`art/export/palette_color.png`, `palette_metal.png`, `palette_rough.png`) in
+      the Asset Manager and copy their ids.
+- [ ] Command bar: `require(game.ServerStorage.Map.AssetImporter).run({ color = "rbxassetid://…", metal = "rbxassetid://…", rough = "rbxassetid://…" })`.
       It lists anything missing.
 - [ ] Command bar: `require(game.ServerStorage.Map.MapBuilder).build(Vector3.new(3000, 0, 0))`. Save the place.
 
