@@ -215,13 +215,20 @@ def render_base(base, variants):
         bpy.ops.render.render(write_still=True)
 
 
+# Bases Roblox moderation could read as weapons, explosives or alcohol: their cells stay empty in the sheets
+# (src/shared/ItemIcons.luau has the same list and shows a tile instead). Remove a base here only together.
+NO_ICON = {"Cannon", "Firework", "ShipInBottle"}
+
+
 def pack(ids, path):
     from PIL import Image
+
+    hidden = {it["id"] for it in spec.items() if it["base"] in NO_ICON}
 
     sheet = Image.new("RGBA", (CELL * PER_ROW, CELL * PER_ROW), (0, 0, 0, 0))
     for k, i in enumerate(ids):
         p = os.path.join(TMP, f"{i}.png")
-        if os.path.exists(p):
+        if i not in hidden and os.path.exists(p):
             sheet.paste(Image.open(p).convert("RGBA"), ((k % PER_ROW) * CELL, (k // PER_ROW) * CELL))
     sheet.save(path)
 
