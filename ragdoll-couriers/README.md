@@ -1,6 +1,7 @@
 # Ragdoll Couriers: kill test
 
 **First time in Studio? Follow [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).**
+
 **What top Roblox developers advise, checked item by item: [ADVICE_CHECKLIST.md](ADVICE_CHECKLIST.md).**
 
 The week-1 test from the plan (`docs/`): does riding a wobbly scooter with a fragile parcel feel fun on a

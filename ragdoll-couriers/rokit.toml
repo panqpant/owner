@@ -1,0 +1,5 @@
+# `rokit install` installs these exact versions (https://github.com/rojo-rbx/rokit)
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"
+lune = "lune-org/lune@0.11.1"
+stylua = "JohnnyMorganz/StyLua@2.6.0"
