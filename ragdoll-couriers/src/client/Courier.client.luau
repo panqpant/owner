@@ -481,6 +481,21 @@ RunService:BindToRenderStep("CourierChase", Enum.RenderPriority.Camera.Value + 2
 	camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * camera.CFrame
 end)
 
+-- A fresh vehicle (spawn, respawn, vehicle swap): start the camera behind it, not wherever it was.
+local lastVehicle: Model? = nil
+RunService.RenderStepped:Connect(function()
+	local model, body = myVehicle()
+	if not model or not body or model == lastVehicle or not seated() then
+		return
+	end
+	lastVehicle = model
+	local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude > 0.1 then
+		look = look.Unit
+		camera.CFrame = CFrame.lookAt(body.Position - look * 16 + Vector3.new(0, 7, 0), body.Position + look * 6)
+	end
+end)
+
 -- Jumping out of the seat by accident ruins a run on a phone, so block it while riding.
 ContextActionService:BindActionAtPriority("CourierNoJump", function()
 	return if seated() and not ragdolled then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
@@ -649,7 +664,7 @@ local function updateGuide()
 		or make("Attachment", { Name = "GuideTarget", Parent = zone })
 	local top = zone:FindFirstChild("GuideTop") :: Attachment?
 		or make("Attachment", { Name = "GuideTop", Parent = zone })
-	top.WorldPosition = zone.Position + Vector3.new(0, 160, 0)
+	top.WorldPosition = zone.Position + Vector3.new(0, 300, 0)
 	if not guideBeam then
 		guideBeam = make("Beam", {
 			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),
@@ -664,10 +679,11 @@ local function updateGuide()
 		beacon = make("Beam", {
 			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),
 			LightEmission = 1,
-			Width0 = 5,
-			Width1 = 1,
+			Brightness = 3,
+			Width0 = 10,
+			Width1 = 6,
 			FaceCamera = true,
-			Transparency = NumberSequence.new(0.15, 1),
+			Transparency = NumberSequence.new(0.05, 0.55), -- solid at the base, still clear from across the city
 			Parent = workspace,
 		})
 	end
@@ -680,14 +696,14 @@ local function updateGuide()
 	local dist = ((body.Position - zone.Position) * Vector3.new(1, 0, 1)).Magnitude
 	if dist < 80 then
 		local rate = 3 + (80 - dist) / 8
-		pillar.Width0 = 5 + 2.5 * math.sin(os.clock() * rate)
+		pillar.Width0 = 10 + 4 * math.sin(os.clock() * rate)
 		local step = math.floor(dist / 20)
 		if step < approachStep then
 			Audio.play("click", 1 + (4 - step) * 0.18, 0.45)
 		end
 		approachStep = step
 	else
-		pillar.Width0 = 5
+		pillar.Width0 = 10
 		approachStep = math.huge
 	end
 	local left = math.max(0, math.floor((job.par or 0) - (os.clock() - (job.startedAt or os.clock()))))
@@ -752,7 +768,9 @@ end)
 ---------------------------------------------------------------------------- screens
 
 local savedCollide: { [BasePart]: boolean } = {}
+local spawnedAt = os.clock() -- the first board after a (re)spawn waits a moment
 player.CharacterAdded:Connect(function()
+	spawnedAt = os.clock()
 	ragdolled = false
 	table.clear(savedCollide)
 end)
@@ -1146,7 +1164,16 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		pendingOffers = data
 		refreshJobsButton()
 		if not resultOpen then
-			showBoard(data)
+			if os.clock() - spawnedAt < 4 then
+				-- just spawned: let them see the city first, then the board
+				task.delay(2.5, function()
+					if pendingOffers == data and not job and not resultOpen then
+						showBoard(data)
+					end
+				end)
+			else
+				showBoard(data)
+			end
 		end
 	elseif kind == "Job" then
 		Ui.close()

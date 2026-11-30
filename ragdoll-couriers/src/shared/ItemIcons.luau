@@ -60,7 +60,8 @@ ItemIcons.sheets = {
 	"rbxassetid://103338888817254", -- 54
 	"rbxassetid://117000082021579", -- 55
 } :: { string }
-ItemIcons.CELL, ItemIcons.PER_ROW, ItemIcons.PER_SHEET = 128, 16, 256
+-- The sheets are 2048 px with 128 px icons, but Roblox stores uploads at 1024 px at most: 64 px per icon there.
+ItemIcons.CELL, ItemIcons.PER_ROW, ItemIcons.PER_SHEET = 64, 16, 256
 
 -- Bases whose pictures Roblox moderation could read as weapons, explosives or alcohol: their cells are left
 -- empty in the sheets (art/items/render_icons.py NO_ICON) and the UI shows the rarity tile instead.
