@@ -91,8 +91,14 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 
 	-- the 3D importer drops a Model per file into Workspace; the assets are Models inside it (or it, for single files)
 	local found: { Model } = {}
+	local city = workspace:FindFirstChild("City") -- a built city is full of placed copies: never file those
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("Model") and wanted[tidyName(d.Name)] and d.Parent ~= nil then
+		if
+			d:IsA("Model")
+			and wanted[tidyName(d.Name)]
+			and d.Parent ~= nil
+			and not (city and d:IsDescendantOf(city))
+		then
 			table.insert(found, d)
 		end
 	end
