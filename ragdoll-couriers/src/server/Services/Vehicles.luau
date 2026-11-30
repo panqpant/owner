@@ -65,6 +65,9 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		local move = (at * CFrame.new(spec.centre)) * box:Inverse() -- its bounding box centre onto the spec's
 		for _, p in look:GetDescendants() do
 			if p:IsA("BasePart") then
+				if p.Name == "Body" then
+					p.Name = "Frame" -- the Blender mesh is called Body too; FindFirstChild("Body") must find the physics part
+				end
 				p.CFrame = move * p.CFrame
 				if string.sub(p.Name, 1, 5) == "Paint" then
 					p.Color = paint

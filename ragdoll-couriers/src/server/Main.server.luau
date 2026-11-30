@@ -98,6 +98,7 @@ type State = {
 	lastV: Vector3,
 	lastParcelV: Vector3,
 	tiltSince: number?,
+	settleUntil: number?, -- no crash checks until then: just placed or seated, settling onto the ground
 	ragdolled: boolean,
 	detachedAt: number?,
 	lastPos: Vector3?,
@@ -421,6 +422,7 @@ local function placeVehicle(state: State, at: CFrame)
 		vehicle.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
 		vehicle.PrimaryPart.AssemblyAngularVelocity = Vector3.zero
 		state.lastV = Vector3.zero
+		state.settleUntil = os.clock() + 2
 		-- (the speed check's sample is left alone: a Reset right after a teleport must not hide it)
 	end
 end
@@ -432,6 +434,7 @@ local function sitDown(player: Player, state: State)
 	if humanoid and seat and humanoid.Health > 0 then
 		seat.Disabled = false
 		seat:Sit(humanoid)
+		state.settleUntil = os.clock() + 2 -- seating and streaming in the ground jolt the velocity
 	end
 end
 
@@ -1394,7 +1397,7 @@ RunService.Heartbeat:Connect(function()
 
 		-- Crash: a sudden change of velocity (hit a wall, landed badly) or lying on its side.
 		local v = body.AssemblyLinearVelocity
-		if seat.Occupant and not state.ragdolled then
+		if seat.Occupant and not state.ragdolled and now >= (state.settleUntil or 0) then
 			if (v - state.lastV).Magnitude > Handling.crashThreshold(body:GetAttribute("Vehicle") or "Scooter") then
 				crash(player, state, state.lastV)
 			elseif body.CFrame.UpVector.Y < cosTilt then
