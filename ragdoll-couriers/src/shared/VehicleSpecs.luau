@@ -3,8 +3,8 @@
 return {
 	Scooter = {
 		model = "Vehicle_Scooter",
-		size = Vector3.new(2.7, 4.144, 6.333),
-		centre = Vector3.new(0.0, 0.272, -0.067),
+		size = Vector3.new(2.93, 4.22, 6.315),
+		centre = Vector3.new(0.0, 0.31, -0.042),
 		seat = Vector3.new(0, 0.6, 0.35),
 		anchors = { Vector3.new(0, 1.3, 1.75) },
 		boxCentre = Vector3.new(0.0, 1.3, 1.75),
@@ -32,8 +32,8 @@ return {
 	},
 	EBike = {
 		model = "Vehicle_EBike",
-		size = Vector3.new(2.4, 3.95, 6.3),
-		centre = Vector3.new(0.0, 0.175, -0.05),
+		size = Vector3.new(2.63, 3.95, 6.415),
+		centre = Vector3.new(0.0, 0.175, 0.008),
 		seat = Vector3.new(0, 1.6, 0.55),
 		anchors = { Vector3.new(0, 1.3, 1.95) },
 		boxCentre = Vector3.new(0.0, 1.3, 1.95),
@@ -61,8 +61,8 @@ return {
 	},
 	CargoBike = {
 		model = "Vehicle_CargoBike",
-		size = Vector3.new(2.9, 3.56, 7.55),
-		centre = Vector3.new(0.0, -0.02, -0.575),
+		size = Vector3.new(3.13, 6.002, 7.55),
+		centre = Vector3.new(0.0, 1.201, -0.575),
 		seat = Vector3.new(0, 1.55, 0.95),
 		anchors = { Vector3.new(-0.6, -0.2, -1.75), Vector3.new(0.6, -0.2, -1.75) },
 		boxCentre = Vector3.new(0.0, -0.2, -1.75),
@@ -90,8 +90,8 @@ return {
 	},
 	Van = {
 		model = "Vehicle_Van",
-		size = Vector3.new(7.45, 6.0, 13.22),
-		centre = Vector3.new(0.0, 1.2, 0.09),
+		size = Vector3.new(7.48, 6.25, 13.22),
+		centre = Vector3.new(0.0, 1.325, 0.09),
 		seat = Vector3.new(-1.4, 1.2, -3.6),
 		anchors = {
 			Vector3.new(-1.5, 1.4, 1.3),
@@ -132,8 +132,8 @@ return {
 	},
 	RocketScooter = {
 		model = "Vehicle_RocketScooter",
-		size = Vector3.new(3.3, 4.144, 6.333),
-		centre = Vector3.new(0.0, 0.272, -0.067),
+		size = Vector3.new(3.223, 4.22, 6.6),
+		centre = Vector3.new(0.048, 0.31, 0.1),
 		seat = Vector3.new(0, 0.6, 0.35),
 		anchors = { Vector3.new(0, 1.3, 1.75) },
 		boxCentre = Vector3.new(0.0, 1.3, 1.75),

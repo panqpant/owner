@@ -1,24 +1,24 @@
 {
- "triangles": 7688,
+ "triangles": 14424,
  "parts": {
   "Paint": {
-   "triangles": 1080,
+   "triangles": 2712,
    "centre": [
-    0.0,
-    0.234,
-    -0.417
+    -0.0,
+    0.295,
+    -0.312
    ]
   },
   "Body": {
-   "triangles": 4880,
+   "triangles": 8672,
    "centre": [
-    0.0,
-    0.668,
-    0.249
+    0.048,
+    0.706,
+    0.305
    ]
   },
   "FrontWheel": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     0.0,
     -0.95,
@@ -26,7 +26,7 @@
    ]
   },
   "RearWheel": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     0.0,
     -0.95,
@@ -35,9 +35,9 @@
   }
  },
  "size_studs": [
-  3.3,
-  4.14,
-  6.33
+  3.22,
+  4.22,
+  6.6
  ],
  "seat": [
   0,

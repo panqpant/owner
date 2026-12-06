@@ -1,24 +1,24 @@
 {
- "triangles": 6948,
+ "triangles": 14428,
  "parts": {
   "Paint": {
-   "triangles": 536,
+   "triangles": 540,
    "centre": [
     0.0,
-    1.925,
-    0.178
+    1.75,
+    0.185
    ]
   },
   "Body": {
-   "triangles": 2956,
+   "triangles": 7808,
    "centre": [
     0.0,
-    1.825,
+    1.625,
     0.09
    ]
   },
   "FrontLeft": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     -2.55,
     -0.65,
@@ -26,7 +26,7 @@
    ]
   },
   "FrontRight": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     2.55,
     -0.65,
@@ -34,7 +34,7 @@
    ]
   },
   "RearLeft": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     -2.55,
     -0.65,
@@ -42,7 +42,7 @@
    ]
   },
   "RearRight": {
-   "triangles": 864,
+   "triangles": 1520,
    "centre": [
     2.55,
     -0.65,
@@ -51,8 +51,8 @@
   }
  },
  "size_studs": [
-  7.45,
-  6.0,
+  7.48,
+  6.25,
   13.22
  ],
  "seat": [
