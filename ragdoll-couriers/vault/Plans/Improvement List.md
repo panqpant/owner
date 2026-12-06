@@ -10,6 +10,6 @@ What makes it "not slop":
 - [x] [[Shelf]]: delivered items earn while you're away
 - [x] [[Test Panel]] (F2): coins, levels, vehicles, finish job, wipe save
 - [x] Vehicle remodels in Blender ([[Garage and Upgrades]])
-- [ ] New decals and billboards in Blender ([[Art Pipeline]])
+- [x] New signs, billboards and posters rendered in Blender, all 60 decal and sky ids live ([[City Map]])
 - [ ] Menus visual pass ([[Client and HUD]])
 - [ ] Phone pass, last of all

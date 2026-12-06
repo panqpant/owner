@@ -393,7 +393,8 @@ def preview(groups):
 
 
 def main():
-    decals = [depot_logo(), leaderboard_header()] + building_signs() + shop_signs() + district_signs() + billboards() + posters() + road_markings() + graffiti() + cracks()
+    # Signs, billboards and posters are rendered in Blender now (textures/render_decals.py): don't overwrite them.
+    decals = road_markings() + graffiti() + cracks()
     parts = particles()
     preview([("decals", decals), ("particles", parts)])
     print(f"textures: {len(decals)} decals, {len(parts)} particles")
