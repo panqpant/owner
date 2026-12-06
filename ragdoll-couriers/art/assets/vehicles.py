@@ -340,12 +340,12 @@ def van():
     for sx in (-1, 1):
         body.box((0.7, 0.12, 0.42), (sx * 2.5, -6.34, 0.6), "taillight", bevel=0.08)
     # Cab: soft and round, like a toy truck
-    paint.box((6.2, 4.6, 4.6), (0, 3.65, 2.35), colour, bevel=0.9, segments=4)  # tall enough for a seated rider's head
+    paint.box((6.2, 4.6, 5.2), (0, 3.65, 2.65), colour, bevel=0.9, segments=4)  # tall enough for a seated rider's head (headroom measured in play)
     body.box((6.24, 4.4, 0.32), (0, 3.65, 0.55), "cream", bevel=0.15)  # cream belt line
-    body.box((5.2, 0.2, 2.2), (0, 5.93, 3.0), "glass", rot=(-8, 0, 0), bevel=0.3)  # windscreen
-    body.box((5.4, 0.12, 2.4), (0, 5.85, 3.0), "charcoal", rot=(-8, 0, 0), bevel=0.32)  # its rubber surround
+    body.box((5.2, 0.2, 2.4), (0, 5.93, 3.3), "glass", rot=(-8, 0, 0), bevel=0.3)  # windscreen
+    body.box((5.4, 0.12, 2.6), (0, 5.85, 3.3), "charcoal", rot=(-8, 0, 0), bevel=0.32)  # its rubber surround
     for sx in (-1, 1):
-        body.box((0.15, 2.2, 1.8), (sx * 3.08, 4.3, 3.1), "glass", bevel=0.25)  # side windows
+        body.box((0.15, 2.2, 2.0), (sx * 3.08, 4.3, 3.4), "glass", bevel=0.25)  # side windows
         body.box((0.12, 0.6, 0.12), (sx * 3.12, 2.6, 1.35), "chrome", bevel=0.04)  # door handles
         body.tube((sx * 3.05, 5.2, 3.0), (sx * 3.6, 5.5, 3.0), 0.05, "charcoal")
         body.box((0.18, 0.55, 0.85), (sx * 3.65, 5.55, 2.8), "charcoal", bevel=0.08)  # mirrors
@@ -360,12 +360,12 @@ def van():
     body.box((6.4, 0.6, 0.55), (0, 6.15, -0.1), "charcoal", bevel=0.2)  # front bumper
     body.box((1.6, 0.1, 0.45), (0, 6.47, -0.1), "white", bevel=0.04)  # plate
     # Roof: a sign box with the badge, lit beacons at each end
-    body.box((3.2, 1.0, 0.9), (0, 3.6, 5.2), "white", bevel=0.25, segments=3)
-    _badge(body, (0, 4.1, 5.2), "+y", 0.36, disc="red")
-    _badge(body, (0, 3.1, 5.2), "-y", 0.36, disc="red")
+    body.box((3.2, 1.0, 0.9), (0, 3.6, 5.8), "white", bevel=0.25, segments=3)
+    _badge(body, (0, 4.1, 5.8), "+y", 0.36, disc="red")
+    _badge(body, (0, 3.1, 5.8), "-y", 0.36, disc="red")
     for sx in (-1, 1):
-        body.cyl(0.3, 0.45, (sx * 1.95, 3.6, 5.05), "neonorange", segments=16, bevel=0.1)
-        body.cyl(0.33, 0.12, (sx * 1.95, 3.6, 4.8), "charcoal", segments=16, bevel=0.03)
+        body.cyl(0.3, 0.45, (sx * 1.95, 3.6, 5.65), "neonorange", segments=16, bevel=0.1)
+        body.cyl(0.33, 0.12, (sx * 1.95, 3.6, 5.4), "charcoal", segments=16, bevel=0.03)
     # Wheel arches
     for y in (fy, ry):
         for sx in (-1, 1):
@@ -377,7 +377,7 @@ def van():
         wheels[name] = ((x, y, hz), r)
     objs = [paint.done(), body.done()] + objs
     meta = _meta(
-        seat=(-1.4, 3.6, 1.2),
+        seat=(0, 3.6, 0.2),  # centred and low: heads stay under the roof and arms inside the doors (measured in play)
         anchor=[(-1.5, -1.3, 1.4), (1.5, -1.3, 1.4), (-1.5, -4.2, 1.4), (1.5, -4.2, 1.4)],
         wheels=wheels,
         rays=[(-2.5, 3.9, -0.6), (2.5, 3.9, -0.6), (-2.5, -3.6, -0.6), (2.5, -3.6, -0.6)],

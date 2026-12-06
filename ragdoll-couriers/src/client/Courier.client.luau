@@ -712,6 +712,7 @@ end)
 ---------------------------------------------------------------------------- driving physics
 
 local airSince: number? = nil -- when all four suspension rays lost the ground
+local parkAt: Vector3? = nil -- where the vehicle came to rest with no input (the parking brake holds it there)
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -800,6 +801,26 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 		local dvL = -vl * math.min(1, tune.grip * dt)
 		body.AssemblyLinearVelocity = v + look * dvF * frac + right * dvL * frac
+		-- Parking brake: no input and barely moving, so settle to a stop. Without it the van crept sideways at
+		-- rest (its seat is off-centre, so the rider's weight tilts the springs) and anything rolled down slopes.
+		-- Measured before the hold: ~2 studs a minute of creep from suspension bobbing, even with speed zeroed.
+		local idle = math.abs(throttle) < 0.05 and math.abs(steer) < 0.05
+		local now = body.AssemblyLinearVelocity
+		local flat = now - up * now:Dot(up)
+		if idle and flat.Magnitude < 1 then
+			parkAt = parkAt or body.Position
+			local off = body.Position - (parkAt :: Vector3)
+			off -= up * off:Dot(up)
+			if off.Magnitude > 3 then -- moved by something else (reset, a hit): hold here instead
+				parkAt, off = body.Position, Vector3.zero
+			end
+			body.AssemblyLinearVelocity = now - flat - off * 5 -- stop, and ease back to the resting spot
+		else
+			parkAt = nil
+			if idle and flat.Magnitude < 6 then
+				body.AssemblyLinearVelocity = now - flat * math.min(1, 10 * dt)
+			end
+		end
 
 		-- Steering: blend the yaw rate toward the target; no steering when stopped.
 		local yaw = av:Dot(up)

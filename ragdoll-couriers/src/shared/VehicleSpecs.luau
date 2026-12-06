@@ -90,9 +90,9 @@ return {
 	},
 	Van = {
 		model = "Vehicle_Van",
-		size = Vector3.new(7.48, 7.45, 13.22),
-		centre = Vector3.new(0.0, 1.925, 0.09),
-		seat = Vector3.new(-1.4, 1.2, -3.6),
+		size = Vector3.new(7.48, 8.05, 13.22),
+		centre = Vector3.new(0.0, 2.225, 0.09),
+		seat = Vector3.new(0, 0.2, -3.6),
 		anchors = {
 			Vector3.new(-1.5, 1.4, 1.3),
 			Vector3.new(1.5, 1.4, 1.3),
