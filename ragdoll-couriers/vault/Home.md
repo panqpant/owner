@@ -7,9 +7,10 @@ feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
 [[Job Board]] → [[Riding]] → [[Delivery and Payout]] → [[Coins]] → [[Garage and Upgrades]] → better jobs
 
 ## Sections
-- **Gameplay:** [[Job Board]], [[Riding]], [[Crashes and Ragdoll]], [[Delivery and Payout]], [[Bonuses]]
+- **Gameplay:** [[Job Board]], [[Riding]], [[Crashes and Ragdoll]], [[Delivery and Payout]], [[Bonuses]], [[Delivery Chain]], [[Golden Parcels]]
 - **Collection:** [[Items and Rarity]], [[Delivery Dex]], [[Shelf]]
 - **Progression:** [[Levels and XP]], [[Districts]], [[Garage and Upgrades]], [[Promotions]]
+- **Staying (1h sessions):** [[Playtime Gifts]], [[Server Events]], [[Delivery Chain]], [[Golden Parcels]]
 - **Coming back:** [[Daily and Weekly]], [[Courier Season]], [[Events]], [[Shelf]]
 - **Together:** [[Server Goal]], [[Friends and Convoys]], [[Leaderboards]]
 - **Money:** [[Coins]], [[Game Passes]], [[Developer Products]], [[Economy]]

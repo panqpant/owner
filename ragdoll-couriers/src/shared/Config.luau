@@ -398,6 +398,38 @@ Config.AwayPerHour = 40 -- plus AwayPerLevel x your level
 Config.AwayPerLevel = 10
 Config.AwayHoursMax = 8
 Config.AwayMinHours = 1
+-- Session hooks (Session.luau): reasons to keep going for an hour.
+-- Playtime gifts: claimable once this many minutes into a session. Coins scale with level (Session.giftCoins);
+-- "lucky" adds that many minutes of Lucky pay (the Lucky 15 boost, x2: keep it small); "rare" puts a parcel of
+-- at least that rarity on the next board.
+Config.PlaytimeGifts = {
+	{ minutes = 2, coins = 100 },
+	{ minutes = 5, rare = "Rare" }, -- the next job board has a Rare (or better) parcel on it
+	{ minutes = 10, coins = 250 },
+	{ minutes = 15, lucky = 3 },
+	{ minutes = 20, coins = 400 },
+	{ minutes = 30, rare = "Epic" },
+	{ minutes = 45, coins = 700 },
+	{ minutes = 60, coins = 1200, lucky = 5 },
+}
+-- Delivery chain: deliver again within `window` seconds of your last delivery and the chain grows; each link
+-- adds `step` to the pay, up to `max` links. A long break (or leaving) ends it.
+Config.Chain = { window = 120, step = 0.05, max = 3 }
+-- Server events: one every `every` seconds, lasting `length`, the same for everyone in the server.
+Config.ServerEvents = {
+	every = 8 * 60,
+	length = 120,
+	kinds = {
+		{ id = "golden", name = "GOLDEN HOUR", text = "Every delivery pays x1.5!", mult = 1.5 },
+		{ id = "fragile", name = "FRAGILE FRENZY", text = "Fragile parcels pay x2!", mult = 2, fragileOnly = true },
+		{ id = "district", name = "BOOM TOWN", text = "Deliveries to %s pay x2!", mult = 2, district = true },
+		{ id = "rain", name = "PARCEL RAIN", text = "Golden parcels are falling on the Hub. Grab them!", rain = 12 },
+	},
+}
+-- Golden parcels: hidden around the city on the pavements; ride into one to grab it. A new one turns up
+-- somewhere else `respawn` seconds after each is taken.
+Config.GoldenParcels = { count = 25, coins = 40, respawn = 180, grabRange = 7 }
+
 -- The Shelf (Shelf.luau): your rarest deliveries on show, earning while you're away, up to capHours.
 Config.Shelf = {
 	baseSlots = 3,

@@ -153,6 +153,34 @@ local streakChip = Ui.text({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = root,
 })
+-- server events (Config.ServerEvents): what's on now, or how long until the next one
+local eventChip = Ui.text({
+	Size = UDim2.fromOffset(330, 26),
+	Position = UDim2.fromOffset(16, 206),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = C.gold,
+	Parent = root,
+})
+local eventSub = Ui.text({ -- what the event does, on its own line so it stays readable
+	Size = UDim2.fromOffset(420, 20),
+	Position = UDim2.fromOffset(16, 232),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Visible = false,
+	Parent = root,
+})
+-- the delivery chain (Config.Chain): deliver again before the time runs out and the bonus grows
+local chainChip = Ui.text({
+	Size = UDim2.fromOffset(330, 26),
+	Position = UDim2.fromOffset(16, 256),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = C.orange,
+	Visible = false,
+	Parent = root,
+})
+local shownChain = 0
 local shownStreak = 0
 local function showStreak()
 	local n = player:GetAttribute("Streak") or 0
@@ -179,6 +207,32 @@ task.spawn(function()
 		coopLabel.Text = if workspace:GetAttribute("CoopDone")
 			then `SERVER GOAL DONE!  Next in {left // 60}:{string.format("%02d", left % 60)}`
 			else `SERVER GOAL {count}/{target}  ·  {left // 60}:{string.format("%02d", left % 60)}`
+		local now = workspace:GetServerTimeNow()
+		local function clock(sec: number): string
+			sec = math.max(0, math.floor(sec))
+			return `{sec // 60}:{string.format("%02d", sec % 60)}`
+		end
+		local eventName = workspace:GetAttribute("EventName")
+		if eventName then
+			eventChip.Text = `{eventName}  {clock((workspace:GetAttribute("EventUntil") or now) - now)}`
+			eventSub.Text = workspace:GetAttribute("EventText") or ""
+			eventChip.TextColor3 = if math.floor(now * 2) % 2 == 0 then C.gold else C.orange -- it flashes: it's on now
+		else
+			eventChip.Text = `NEXT EVENT IN {clock((workspace:GetAttribute("EventNext") or now) - now)}`
+			eventSub.Text = ""
+			eventChip.TextColor3 = Color3.fromRGB(200, 205, 220)
+		end
+		eventSub.Visible = eventSub.Text ~= ""
+		local chain, chainLeft = player:GetAttribute("Chain") or 0, (player:GetAttribute("ChainUntil") or 0) - now
+		chainChip.Visible = chain >= 1 and chainLeft > 0
+		chainChip.Text = `CHAIN x{chain}  +{math.min(chain - 1, Config.Chain.max) * math.floor(
+			Config.Chain.step * 100 + 0.5
+		)}%  - next delivery within {clock(chainLeft)}`
+		chainChip.TextColor3 = if chainLeft < 20 then C.red else C.orange
+		if chain > shownChain and chain >= 2 then
+			Ui.pop(chainChip, 0.25)
+		end
+		shownChain = chain
 		task.wait(0.5)
 	end
 end)
@@ -284,7 +338,7 @@ local menuGrid = make("UIGridLayout", {
 })
 Ui.onResize(function(_, height)
 	local rows = math.max(2, math.floor((height - 90 - (if Ui.touch then 220 else 20)) / 86))
-	local cols = math.ceil(9 / rows) -- (nine buttons, two of them only sometimes shown)
+	local cols = math.ceil(10 / rows) -- (ten buttons, two of them only sometimes shown)
 	menuGrid.FillDirectionMaxCells = rows
 	menu.Size = UDim2.fromOffset(cols * 84, rows * 86)
 	menu.Position = UDim2.new(1, -16 - cols * 84, 0, 90)
@@ -310,6 +364,7 @@ local garageButton, garageSlot = menuButton("GARAGE", C.orange, "garage", "G")
 local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
 local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D")
 local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
+local giftsButton, giftsSlot = menuButton("GIFTS", C.pink, "gifts", "\u{1F381}")
 local topButton, topSlot = menuButton("TOP", C.blue, "top", "#")
 local inviteButton, inviteSlot = menuButton("INVITE", C.teal, "invite", "+")
 inviteSlot.Visible = false -- until we know this player can send invites
@@ -322,7 +377,7 @@ local function revealMenus(animate: boolean)
 	local open = deliveries >= 1
 	-- the pop is for the first delivery only; a returning player's menus just appear when their save loads
 	animate = animate and deliveries == 1
-	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot, topSlot } do
+	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot, giftsSlot, topSlot } do
 		if open and animate and not slot.Visible then
 			task.delay(3, function() -- after the Delivered screen has had its moment
 				Ui.pop(slot, 0.4)
@@ -1147,7 +1202,7 @@ local function showResult(data: any)
 		resultOpen = false
 		backToBoard()
 	end, true)
-	local c = Ui.card(s, UDim2.fromOffset(440, 590), UDim2.new(0.5, -220, 0, 70))
+	local c = Ui.card(s, UDim2.fromOffset(440, 650), UDim2.new(0.5, -220, 0, 40)) -- tall enough for ten pay lines
 	Ui.text({
 		Size = UDim2.new(1, -40, 0, 64),
 		Position = UDim2.fromOffset(20, 10),
@@ -1217,26 +1272,26 @@ local function showResult(data: any)
 	end
 	local listY = 168
 	for k, line in lines do
-		if k > 8 then
+		if k > 10 then
 			break
 		end
-		local y = listY + (k - 1) * 30
+		local y = listY + (k - 1) * 25 -- ten lines fit: records, the bonuses, chain and event
 		Ui.text({
-			Size = UDim2.fromOffset(220, 26),
+			Size = UDim2.fromOffset(220, 23),
 			Position = UDim2.fromOffset(132, y),
 			Text = line[1],
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = c,
 		}, true)
 		Ui.text({
-			Size = UDim2.fromOffset(70, 26),
+			Size = UDim2.fromOffset(70, 23),
 			Position = UDim2.new(1, -94, 0, y),
 			Text = line[2],
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = c,
 		}, true)
 	end
-	local y = math.max(listY + 100, listY + math.min(#lines, 8) * 30) + 10
+	local y = math.max(listY + 100, listY + math.min(#lines, 10) * 25) + 10
 	make("Frame", {
 		Size = UDim2.new(1, -60, 0, 3),
 		Position = UDim2.fromOffset(30, y),
@@ -1291,6 +1346,122 @@ local function showResult(data: any)
 	end)
 end
 
+-- Playtime gifts (Config.PlaytimeGifts): eight through the first hour of every visit. The button counts down
+-- to the next and says CLAIM! when one is ready; the screen shows them all.
+local giftClaimed: { [number]: boolean } = {}
+local function giftElapsed(): number
+	return workspace:GetServerTimeNow() - (player:GetAttribute("SessionStart") or workspace:GetServerTimeNow())
+end
+local function giftText(g: any): string
+	local parts = {}
+	if g.coins then
+		table.insert(parts, `{commas(g.coins)} COINS`)
+	end
+	if g.lucky then
+		table.insert(parts, `{g.lucky} MIN x2 COINS`)
+	end
+	if g.rare then
+		table.insert(parts, `{string.upper(g.rare)} JOB`)
+	end
+	return table.concat(parts, " + ")
+end
+local giftsOpen = 0 -- bumps each time the screen is built, so an old screen's timer loop stops
+local giftsScreen: Instance? = nil
+local giftsWanted = false -- the GIFTS button was pressed: open the screen when the list arrives
+local function showGifts(data: any)
+	for k, g in data.list do
+		giftClaimed[k] = g.claimed
+	end
+	giftsOpen += 1
+	local token = giftsOpen
+	local s = Ui.screen(root, "PLAYTIME GIFTS", C.pink, backToBoard)
+	giftsScreen = s
+	Ui.text({
+		Size = UDim2.fromOffset(800, 30),
+		Position = UDim2.new(0.5, -400, 0, 84),
+		Text = "Keep playing: a new gift unlocks every few minutes!",
+		Parent = s,
+	})
+	local timers = {}
+	for k, g in data.list do
+		local col, row = (k - 1) % 4, (k - 1) // 4
+		local c = Ui.card(s, UDim2.fromOffset(250, 230), UDim2.new(0.5, -530 + col * 270, 0, 130 + row * 250))
+		Ui.text({
+			Size = UDim2.new(1, -20, 0, 44),
+			Position = UDim2.fromOffset(10, 10),
+			Text = `{g.minutes} MIN`,
+			TextColor3 = C.pink,
+			Stroke = 3,
+			Parent = c,
+		})
+		Ui.text(
+			{ Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 62), Text = giftText(g), Parent = c },
+			true
+		)
+		local button = Ui.button(c, "", C.green, UDim2.new(1, -30, 0, 56), UDim2.new(0, 15, 1, -72))
+		local label = button:FindFirstChildOfClass("TextLabel") :: TextLabel
+		timers[k] = function()
+			local left = g.minutes * 60 - giftElapsed()
+			if giftClaimed[k] then
+				Ui.disable(button, "CLAIMED")
+			elseif left > 0 then
+				Ui.disable(button, string.format("%d:%02d", left // 60, math.floor(left) % 60))
+			else
+				label.Text = "CLAIM!"
+				button.Active, button.Interactable = true, true
+				button.BackgroundColor3 = C.green;
+				(button.Parent :: Frame).BackgroundColor3 = Ui.darker(C.green)
+			end
+		end
+		button.Activated:Connect(function()
+			if not giftClaimed[k] and g.minutes * 60 - giftElapsed() <= 0 then
+				giftClaimed[k] = true
+				confetti(40)
+				Audio.play("levelup", 1.2, 0.5)
+				remote:FireServer("ClaimGift", k)
+			end
+		end)
+		Ui.pop(c, 0.2 + k * 0.03)
+	end
+	task.spawn(function()
+		while token == giftsOpen and s.Parent do
+			for _, tick in timers do
+				tick()
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+giftsButton.Activated:Connect(function()
+	giftsWanted = true
+	remote:FireServer("GetGifts")
+end)
+task.spawn(function()
+	local label = giftsSlot:FindFirstChildOfClass("TextLabel") :: TextLabel
+	while true do
+		task.wait(1)
+		local nextLeft, ready = nil, false
+		for k, g in Config.PlaytimeGifts do
+			if not giftClaimed[k] then
+				local left = g.minutes * 60 - giftElapsed()
+				if left <= 0 then
+					ready = true
+				elseif not nextLeft or left < nextLeft then
+					nextLeft = left
+				end
+			end
+		end
+		label.Text = if ready
+			then "CLAIM!"
+			elseif nextLeft then string.format("%d:%02d", nextLeft // 60, math.floor(nextLeft) % 60)
+			else "GIFTS"
+		label.TextColor3 = if ready then C.gold else Color3.new(1, 1, 1)
+		if ready then
+			Ui.pop(giftsSlot, 0.3) -- a little bounce every second until they look
+		end
+	end
+end)
+
 for b, ask in
 	{
 		[garageButton] = "GetProfile",
@@ -1313,6 +1484,19 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		showGarage(data)
 	elseif kind == "Daily" then
 		showDaily(data)
+	elseif kind == "Gifts" then
+		if giftsWanted or (giftsScreen and giftsScreen.Parent) then
+			giftsWanted = false
+			showGifts(data) -- opened from the button, or refreshed after a claim
+		else
+			for k, g in data.list do
+				giftClaimed[k] = g.claimed
+			end
+		end
+	elseif kind == "Golden" then
+		Audio.play("star", 1.25, 0.7)
+		confetti(25, C.gold)
+		showPopup(`GOLDEN PARCEL! +{commas(data.coins)}`, `{data.found} found so far`, C.gold, 1.6)
 	elseif kind == "Dex" then
 		lastDex = data
 		showDex(data, nil, "objects")

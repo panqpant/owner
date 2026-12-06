@@ -144,8 +144,9 @@ paid random item shows its odds.
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
 - **Never chain a commit after a patch with `;`.** Twice a patch failed silently and the commit claimed a fix.
   Check that each edit applied.
-- **Economy:** `tests/economy.sim.luau` simulates income. The current pacing: E-Bike about 6 min, Cargo about
-  12, Van about 58, Rocket about 75; promotion stars at about 1.5, 2, 3 and 4 hours. Deliveries make up 87% of
+- **Economy:** `tests/economy.sim.luau` simulates income. The current pacing (Dec 2026, with the session hooks:
+  gifts, chains, events, golden parcels): E-Bike about 6 min, Cargo about 17, Van about 44, Rocket about 59;
+  promotion stars at about 1.3, 1.5, 2.2 and 3.4 hours. Deliveries make up 87% of
   income. The co-op goal once paid about 6,000 coins an hour each; now it pays once per round. Re-simulate after
   any reward change. Season coins (about 16k a month) aren't in the sim yet.
 

@@ -13,6 +13,7 @@ local Progress = require("../src/shared/Progress"); Progress.config = Config
 local Shop = require("../src/shared/Shop"); Shop.config = Config
 local Formula = require("../src/shared/Formula")
 local Bonuses = require("../src/shared/Bonuses"); Bonuses.config = Config
+local Session = require("../src/shared/Session"); Session.config = Config
 math.randomseed(1)
 local r = math.random
 local MONTH = tonumber((...)) or 9 -- 9: no event running
@@ -23,6 +24,8 @@ local log, sources = {}, {}
 local function earn(src, n) coins += n; sources[src] = (sources[src] or 0) + n end
 local nextVehicle = { "EBike", "CargoBike", "Van", "RocketScooter" }
 local lastCoop, lastDay = 0, -1
+-- session hooks: one-hour sessions, gifts claimed as they come due, a delivery chain, server events
+local chain, lastAt, luckyUntil, giftsDone, sessionNo = 0, nil, -1, {}, -1
 while t < 6 * 3600 do
 	local level = Progress.level(xp)
 	local board = Offers.board(level, MONTH, riding, 3, r)
@@ -42,7 +45,23 @@ while t < 6 * 3600 do
 		featured = r() < 0.05, district = "Suburbs", minute = 15, districtCount = 0, friends = 0,
 		tip = r() < Config.TipChance, express = r() < 0.25 * 0.5,
 		event = best and Bonuses.event(MONTH, best.base.id) })
-	local mult = Formula.multiplier(false, false, false, rank, Config.Promotion.payStep)
+	local session = math.floor(t / 3600)
+	if session ~= sessionNo then sessionNo, giftsDone, chain, lastAt = session, {}, 0, nil end
+	for k, g in Config.PlaytimeGifts do
+		if not giftsDone[k] and t - session * 3600 >= g.minutes * 60 then
+			giftsDone[k] = true
+			if g.coins then earn("playtime gifts", Session.giftCoins(g.coins, Progress.level(xp))) end
+			if g.lucky then luckyUntil = math.max(luckyUntil, t) + g.lucky * 60 end
+		end
+	end
+	chain = Session.chainNext(chain, lastAt, t); lastAt = t
+	local E = Config.ServerEvents
+	local event = if t % E.every < E.length then Session.eventFor(math.floor(t / E.every) + 1) else nil
+	local eventMult = Session.eventMult(event, "Suburbs", r() < 0.3, if r() < 0.2 then "Suburbs" else "Hub")
+	if event and event.rain then earn("golden parcels", event.rain // 3 * Session.giftCoins(Config.GoldenParcels.coins, Progress.level(xp))) end
+	if r() < 6 / 70 then earn("golden parcels", Session.giftCoins(Config.GoldenParcels.coins, Progress.level(xp))) end -- ~6 found an hour
+	bonus *= Session.chainMult(chain) * eventMult
+	local mult = Formula.multiplier(false, false, t < luckyUntil, rank, Config.Promotion.payStep)
 	local p = Formula.delivery(bestPay, condition, 30, 40, crashed, Config.SpeedBonus, Config.CleanBonus, 0, bonus, mult)
 	local before = Progress.level(xp)
 	earn("deliveries", p.total)

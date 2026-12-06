@@ -36,6 +36,7 @@ function Profile.default(): { [string]: any }
 			coinsEarned = 0,
 			bestWipeout = 0, -- metres
 			bestAir = 0, -- tenths of a second
+			goldenFound = 0, -- golden parcels grabbed around the city
 		},
 		daily = { day = 0, streak = 0 }, -- last claimed day number (os.time() // 86400) and the streak
 		passes = {}, -- game pass name -> true (cached; MarketplaceService is checked on join too)

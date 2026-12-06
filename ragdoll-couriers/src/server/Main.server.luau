@@ -23,6 +23,7 @@ local Bonuses = require(Shared.Bonuses)
 local Daily = require(Shared.Daily)
 local Season = require(Shared.Season)
 local Shelf = require(Shared.Shelf)
+local Session = require(Shared.Session)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -112,6 +113,18 @@ type State = {
 	lastStunt: number?,
 }
 local states: { [Player]: State } = {}
+-- This visit's hooks (Session.luau): when they joined, gifts claimed, the delivery chain, a "rare job" gift.
+type Visit = {
+	joinedAt: number,
+	claimed: { [number]: boolean },
+	chain: number,
+	lastAt: number?,
+	rare: string?,
+	lastGrab: number,
+}
+local visits: { [Player]: Visit } = {}
+local activeEvent: any = nil -- the server event running now (Config.ServerEvents), or nil
+local eventDistrict: string? = nil -- BOOM TOWN's district
 
 local function seatOf(state: State): Seat?
 	return state.vehicle and state.vehicle:FindFirstChild("Seat") :: Seat?
@@ -274,6 +287,25 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 	local items = Offers.board(profile.level, month, riding, count, math.random)
 	if profile.deliveries == 0 then
 		items[1] = Items.find(Config.FirstParcel, "Plain", "Classic") -- everyone's first job is a plain pillow
+	end
+	local visit = visits[player]
+	if visit and visit.rare and profile.deliveries > 0 then
+		-- a playtime gift: one parcel at least this rare, one their vehicle can carry
+		local floor = table.find(Items.spec.rarities, visit.rare) or 1
+		local pool = {}
+		for _, item in Items.all() do
+			if
+				(table.find(Items.spec.rarities, item.rarity) or 1) >= floor
+				and item.base.ready
+				and Offers.canCarry(item, riding)
+			then
+				table.insert(pool, item)
+			end
+		end
+		if #pool > 0 then
+			items[1] = pool[math.random(#pool)]
+			visit.rare = nil
+		end
 	end
 	for k, item in items do
 		local offer: Offer = { itemId = item.id, kind = "address", to = "", label = "", distance = 0, pay = 0 }
@@ -710,6 +742,146 @@ task.spawn(function()
 	end
 end)
 
+-- Golden parcels (Config.GoldenParcels): hidden on the pavements; ride into one to grab it. Parcel Rain drops
+-- extra ones on the Hub that vanish after a minute. The client spins and sparkles them (Golden.client).
+local goldenFolder = Instance.new("Folder")
+goldenFolder.Name = "GoldenParcels"
+goldenFolder.Parent = workspace
+local function spawnGolden(rain: boolean)
+	if not cityMode or #walks == 0 then
+		return
+	end
+	local pool = walks
+	if rain then
+		pool = {}
+		for _, w in walks do
+			if w.district == "Hub" then
+				table.insert(pool, w)
+			end
+		end
+		pool = if #pool > 0 then pool else walks
+	end
+	local walk = pool[math.random(#pool)]
+	local at = WalkMath.at(walk, math.random() * walk.length) + Vector3.new(0, 2.4, 0)
+	local p = part({
+		Name = "Golden",
+		Size = Vector3.new(2, 2, 2),
+		CFrame = CFrame.new(at),
+		Color = Color3.fromRGB(255, 200, 40),
+		Material = Enum.Material.Foil,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Parent = goldenFolder,
+	})
+	p:SetAttribute("Rain", rain)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 210, 80), 12, 2
+	light.Parent = p
+	if rain then
+		task.delay(60, function()
+			if p.Parent then
+				p:Destroy()
+			end
+		end)
+	end
+end
+for _ = 1, Config.GoldenParcels.count do
+	spawnGolden(false)
+end
+local function grabGolden(player: Player, p: BasePart)
+	local visit, profile = visits[player], Data.get(player)
+	if not visit or not profile or os.clock() - visit.lastGrab < 1 or not p.Parent then
+		return
+	end
+	visit.lastGrab = os.clock()
+	local rain = p:GetAttribute("Rain") == true
+	p:Destroy()
+	local coins = Session.giftCoins(Config.GoldenParcels.coins, profile.level)
+	Data.addCoins(player, coins)
+	profile.stats.goldenFound += 1
+	remote:FireClient(player, "Golden", { coins = coins, found = profile.stats.goldenFound })
+	if not rain then
+		task.delay(Config.GoldenParcels.respawn, spawnGolden, false)
+	end
+end
+task.spawn(function()
+	local range = Config.GoldenParcels.grabRange
+	while true do
+		task.wait(0.2)
+		for player in visits do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				for _, p in goldenFolder:GetChildren() do
+					if ((p :: BasePart).Position - root.Position).Magnitude <= range then
+						grabGolden(player, p :: BasePart)
+						break
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Server events (Config.ServerEvents): every few minutes, two minutes of something for everyone.
+task.spawn(function()
+	local E = Config.ServerEvents
+	local round = 0
+	workspace:SetAttribute("EventNext", workspace:GetServerTimeNow() + E.every / 2)
+	task.wait(E.every / 2) -- the first one comes four minutes in
+	while true do
+		round += 1
+		local event = Session.eventFor(round)
+		local text = event.text
+		eventDistrict = nil
+		if event.district then
+			local names = {}
+			for _, d in Config.Districts do
+				if d.level <= 10 then -- somewhere most players can reach
+					table.insert(names, d)
+				end
+			end
+			local d = names[math.random(#names)]
+			eventDistrict = d.name
+			text = string.format(text, d.label or d.name)
+		end
+		activeEvent = event
+		workspace:SetAttribute("EventName", event.name)
+		workspace:SetAttribute("EventText", text)
+		workspace:SetAttribute("EventUntil", workspace:GetServerTimeNow() + E.length)
+		remote:FireAllClients("Announce", { text = `{event.name}! {text}`, rarity = "Legendary" })
+		if event.rain then
+			for k = 1, event.rain do
+				task.delay(k * 0.4, spawnGolden, true)
+			end
+		end
+		task.wait(E.length)
+		activeEvent, eventDistrict = nil, nil
+		workspace:SetAttribute("EventName", nil)
+		workspace:SetAttribute("EventNext", workspace:GetServerTimeNow() + E.every - E.length)
+		task.wait(E.every - E.length)
+	end
+end)
+
+-- Playtime gifts: what each is worth to this player, and whether it's claimed.
+local function sendGifts(player: Player)
+	local visit, profile = visits[player], Data.get(player)
+	if not visit or not profile then
+		return
+	end
+	local list = {}
+	for k, g in Config.PlaytimeGifts do
+		list[k] = {
+			minutes = g.minutes,
+			coins = g.coins and Session.giftCoins(g.coins, profile.level),
+			lucky = g.lucky,
+			rare = g.rare,
+			claimed = visit.claimed[k] == true,
+		}
+	end
+	remote:FireClient(player, "Gifts", { elapsed = os.clock() - visit.joinedAt, list = list })
+end
+
 local failJob: (player: Player, state: State, reason: string) -> () -- defined below; deliver can reject
 
 local function deliver(player: Player, state: State)
@@ -760,6 +932,24 @@ local function deliver(player: Player, state: State)
 		express = job.express == true and seconds <= par * Config.Express.parFactor,
 	})
 	Social.delivered(player)
+	-- session hooks: the delivery chain and any server event running now
+	local visit = visits[player]
+	if visit then
+		visit.chain = Session.chainNext(visit.chain, visit.lastAt, os.clock())
+		visit.lastAt = os.clock()
+		player:SetAttribute("Chain", visit.chain)
+		player:SetAttribute("ChainUntil", workspace:GetServerTimeNow() + Config.Chain.window)
+		local chainMult = Session.chainMult(visit.chain)
+		if chainMult > 1 then
+			bonus *= chainMult
+			table.insert(bonusLines, `Chain x{visit.chain} +{math.floor((chainMult - 1) * 100 + 0.5)}%`)
+		end
+	end
+	local eventMult = Session.eventMult(activeEvent, eventDistrict, item.base.fragility >= 1, job.district)
+	if eventMult > 1 then
+		bonus *= eventMult
+		table.insert(bonusLines, `{activeEvent.name} x{eventMult}`)
+	end
 	local multiplier = Formula.multiplier(
 		Store.hasPass(player, "DoublePay"),
 		Store.hasPass(player, "VIP"),
@@ -1003,6 +1193,8 @@ local function onPlayerAdded(player: Player)
 			end)
 		end
 		freshChallenges(player, profile)
+		visits[player] = { joinedAt = os.clock(), claimed = {}, chain = 0, lastAt = nil, rare = nil, lastGrab = 0 }
+		player:SetAttribute("SessionStart", workspace:GetServerTimeNow()) -- the GIFTS button counts from here
 		if profile.deliveries == 0 then
 			remote:FireClient(player, "Tutorial", true) -- Tutorial.client walks them through the first job
 		end
@@ -1028,6 +1220,7 @@ Players.PlayerRemoving:Connect(function(player)
 		cleanup(state)
 		states[player] = nil
 	end
+	visits[player] = nil
 end)
 
 local lastReset: { [Player]: number } = {}
@@ -1361,6 +1554,34 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		return
 	elseif kind == "BuyVehicle" or kind == "Equip" or kind == "BuyUpgrade" then
 		onShop(player, state, kind, arg)
+		return
+	elseif kind == "GetGifts" then
+		sendGifts(player)
+		return
+	elseif kind == "ClaimGift" then
+		local visit, profile = visits[player], Data.get(player)
+		local k = tonumber(arg)
+		if not visit or not profile or not k or not Session.canClaim(k, os.clock() - visit.joinedAt, visit.claimed) then
+			return
+		end
+		visit.claimed[k] = true
+		local g = Config.PlaytimeGifts[k]
+		local parts = {}
+		if g.coins then
+			local coins = Session.giftCoins(g.coins, profile.level)
+			Data.addCoins(player, coins)
+			table.insert(parts, `+{coins} coins`)
+		end
+		if g.lucky then
+			profile.luckyUntil = math.max(profile.luckyUntil, os.time()) + g.lucky * 60
+			table.insert(parts, `{g.lucky} min of DOUBLE COINS`)
+		end
+		if g.rare then
+			visit.rare = g.rare
+			table.insert(parts, `a {string.upper(g.rare)} parcel on your next board`)
+		end
+		remote:FireClient(player, "Bonus", "GIFT: " .. table.concat(parts, " + ") .. "!")
+		sendGifts(player)
 		return
 	elseif kind == "ShelfCollect" then
 		local profile = Data.get(player)
