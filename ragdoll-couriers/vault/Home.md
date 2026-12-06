@@ -1,0 +1,18 @@
+# Ragdoll Couriers
+
+The map of the whole game. Every note is one system; the links between notes are how the systems
+feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
+
+## The core loop
+[[Job Board]] → [[Riding]] → [[Delivery and Payout]] → [[Coins]] → [[Garage and Upgrades]] → better jobs
+
+## Sections
+- **Gameplay:** [[Job Board]], [[Riding]], [[Crashes and Ragdoll]], [[Delivery and Payout]], [[Bonuses]]
+- **Collection:** [[Items and Rarity]], [[Delivery Dex]], [[Shelf]]
+- **Progression:** [[Levels and XP]], [[Districts]], [[Garage and Upgrades]], [[Promotions]]
+- **Coming back:** [[Daily and Weekly]], [[Courier Season]], [[Events]], [[Shelf]]
+- **Together:** [[Server Goal]], [[Friends and Convoys]], [[Leaderboards]]
+- **Money:** [[Coins]], [[Game Passes]], [[Developer Products]], [[Economy]]
+- **Under the hood:** [[Server Loop]], [[Saving]], [[Anti-cheat]], [[Client and HUD]], [[Audio]], [[Tutorial]]
+- **World and art:** [[City Map]], [[Art Pipeline]], [[Uploads and Asset Ids]]
+- **Plans:** [[Improvement List]], [[Launch Checklist]], [[Lessons Learned]]
