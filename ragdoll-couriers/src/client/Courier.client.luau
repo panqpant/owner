@@ -1487,10 +1487,20 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 			banner:Destroy()
 		end)
 	elseif kind == "LevelUp" then
-		Audio.play("levelup")
-		local sub = (if (data.coins or 0) > 0 then `+{commas(data.coins)} coins` else "")
-			.. (if #data.districts > 0 then "  ·  New district: " .. table.concat(data.districts, ", ") .. "!" else "")
-		showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
+		task.spawn(function()
+			while resultOpen do -- its own moment, once the Delivered card is closed (it covered the card)
+				task.wait(0.2)
+			end
+			Audio.play("levelup")
+			confetti(70)
+			local sub = (if (data.coins or 0) > 0 then `+{commas(data.coins)} coins` else "")
+				.. (
+					if #data.districts > 0
+						then "  ·  New district: " .. table.concat(data.districts, ", ") .. "!"
+						else ""
+				)
+			showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
+		end)
 		-- after a win (not on joining) is when players say yes: ask once to send game notifications
 		if not askedNotify then
 			askedNotify = true

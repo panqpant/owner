@@ -430,21 +430,19 @@ Config.JobMaxDistance = 900
 
 -- Sounds: all synthesised for this game by art/audio/synth.py (art/export/audio/*.ogg). Upload them and
 -- paste each "rbxassetid://..." here. Until then the fallbacks (built into Studio) stand in, or it's silent.
+-- Effects: Kenney CC0 recordings (art/audio/kenney/SOURCES.md), uploaded as RC_sfx_<name>.
 Config.Sounds = {
-	click = "rbxassetid://135808401534207",
-	coin = "rbxassetid://84768942112924",
-	star = "rbxassetid://139698522721861",
-	deliver = "rbxassetid://115651167806150",
-	levelup = "rbxassetid://112868659384963",
-	crash = "rbxassetid://98517605853292",
-	hit = "rbxassetid://127748757424101",
-	nearmiss = "rbxassetid://101988258726599",
-	boost = "rbxassetid://73212826141067",
-	thief = "rbxassetid://109623766900256",
+	click = "rbxassetid://77335806114757",
+	coin = "rbxassetid://96424646144063",
+	star = "rbxassetid://129953719200106",
+	deliver = "rbxassetid://79479882030346",
+	levelup = "rbxassetid://118402778526468",
+	crash = "rbxassetid://94790489199788",
+	hit = "rbxassetid://111620827829876",
+	nearmiss = "rbxassetid://115484789210299",
+	boost = "rbxassetid://128347306486072",
+	thief = "rbxassetid://95591454843483",
 	engine = "rbxassetid://71486449573321", -- a seamless loop, pitched with speed
-	music = "rbxassetid://109108475012373", -- a 30 s seamless loop
-	music2 = "rbxassetid://111268584199428", -- a second track (each session picks one)
-	ambience = "rbxassetid://94678707491200", -- city background, 20 s loop, under everything
 }
 Config.SoundFallbacks = {
 	crash = "rbxasset://sounds/uuhhh.mp3",
@@ -454,7 +452,16 @@ Config.SoundFallbacks = {
 	levelup = "rbxasset://sounds/electronicpingshort.wav",
 	hit = "rbxasset://sounds/action_jump_land.mp3",
 }
-Config.MusicVolume = 0.25
+-- Music: full-length tracks from Roblox's licensed library (APMOfficial), shuffled and played one after
+-- another, so nothing repeats for ~9 minutes (the old 30 s loop grated).
+Config.Music = {
+	"rbxassetid://9044563898", -- Sunday Chilling (a), 142 s
+	"rbxassetid://1839802242", -- Bouncy Funk, 128 s
+	"rbxassetid://9043887091", -- Lo-fi Chill A, 137 s
+	"rbxassetid://1842754293", -- Summer Days, 132 s
+}
+Config.MusicVolume = 0.14
+Config.SfxVolume = 0.6 -- every effect's volume is scaled by this (the old mix was far too loud)
 -- Engine pitch per vehicle (x the loop's pitch at rest); it rises with speed up to +EngineRev.
 Config.EnginePitch = { Scooter = 1, EBike = 1.7, CargoBike = 0.85, Van = 0.6, RocketScooter = 1.3 }
 Config.EngineRev = 1.1

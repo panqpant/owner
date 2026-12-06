@@ -1,5 +1,5 @@
--- Sound: one-shot effects, the music loop, and an engine on every vehicle (3D, pitched with its speed).
--- Ids come from Config.Sounds (our own synthesised sounds, once uploaded) or Config.SoundFallbacks.
+-- Sound: one-shot effects, the music playlist, and an engine on every vehicle (3D, pitched with its speed).
+-- Effect ids come from Config.Sounds (Kenney CC0 recordings, art/audio/kenney) or Config.SoundFallbacks.
 -- Music and effects can each be switched off; the choice is saved with the player (attributes Music/Sfx).
 
 local Players = game:GetService("Players")
@@ -31,7 +31,7 @@ function Audio.play(name: string, speed: number?, volume: number?)
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = soundId
-	s.Volume = volume or 0.7
+	s.Volume = (volume or 0.7) * Config.SfxVolume
 	s.PlaybackSpeed = speed or 1
 	s.Parent = SoundService
 	s:Play()
@@ -45,58 +45,34 @@ function Audio.play(name: string, speed: number?, volume: number?)
 	end)
 end
 
--- music (each session picks one of the tracks that are uploaded) and the city ambience under it
-local track = if math.random() < 0.5 and id("music2") then "music2" else "music"
-local music: Sound? = nil
-local ambience: Sound? = nil
-local function updateAmbience()
-	local soundId = id("ambience")
-	if not soundId then
-		return
-	end
-	if not ambience then
-		local a = Instance.new("Sound")
-		a.Name = "Ambience"
-		a.SoundId = soundId
-		a.Looped = true
-		a.Volume = 0.2
-		a.Parent = SoundService
-		ambience = a
-	end
-	local a = ambience :: Sound
-	if on("Sfx") then
-		if not a.IsPlaying then
-			a:Play()
-		end
-	else
-		a:Stop()
-	end
+-- music: the Config.Music playlist, shuffled, one track after another
+local playlist = table.clone(Config.Music)
+for k = #playlist, 2, -1 do
+	local j = math.random(k)
+	playlist[k], playlist[j] = playlist[j], playlist[k]
 end
-player:GetAttributeChangedSignal("Sfx"):Connect(updateAmbience)
-task.defer(updateAmbience)
+local trackIndex = 1
+local music = Instance.new("Sound")
+music.Name = "Music"
+music.Volume = Config.MusicVolume
+music.Parent = SoundService
 local function updateMusic()
-	local soundId = id(track)
-	if not soundId then
+	if #playlist == 0 then
 		return
 	end
-	if not music then
-		local m = Instance.new("Sound")
-		m.Name = "Music"
-		m.SoundId = soundId
-		m.Looped = true
-		m.Volume = Config.MusicVolume
-		m.Parent = SoundService
-		music = m
-	end
-	local m = music :: Sound
 	if on("Music") then
-		if not m.IsPlaying then
-			m:Play()
+		if not music.IsPlaying then
+			music.SoundId = playlist[trackIndex]
+			music:Play()
 		end
 	else
-		m:Stop()
+		music:Stop()
 	end
 end
+music.Ended:Connect(function()
+	trackIndex = trackIndex % #playlist + 1
+	updateMusic()
+end)
 player:GetAttributeChangedSignal("Music"):Connect(updateMusic)
 task.defer(updateMusic)
 
@@ -134,7 +110,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local top = Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
 		local speed = math.clamp(body.AssemblyLinearVelocity.Magnitude / top, 0, 1.4)
 		local pitch = (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
-		local volume = if sfx then 0.18 + 0.32 * math.min(speed, 1) else 0
+		local volume = if sfx then 0.05 + 0.1 * math.min(speed, 1) else 0 -- a hum under the ride, not a drone
 		s.PlaybackSpeed += (pitch - s.PlaybackSpeed) * math.min(1, dt * 8)
 		s.Volume += (volume - s.Volume) * math.min(1, dt * 8)
 	end
