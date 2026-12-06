@@ -21,6 +21,7 @@ function Profile.default(): { [string]: any }
 		rank = 0, -- promotions bought (Config.Promotion): +10% pay each
 		codes = {}, -- code -> true once redeemed
 		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played)
+		shelf = { at = 0 }, -- os.time() the Shelf was last collected (Shelf.luau); 0: never
 		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },
 		districts = { Hub = true, Suburbs = true }, -- unlocked
 		settings = { feel = 2, music = true, sfx = true, motion = true },

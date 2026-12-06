@@ -398,6 +398,14 @@ Config.AwayPerHour = 40 -- plus AwayPerLevel x your level
 Config.AwayPerLevel = 10
 Config.AwayHoursMax = 8
 Config.AwayMinHours = 1
+-- The Shelf (Shelf.luau): your rarest deliveries on show, earning while you're away, up to capHours.
+Config.Shelf = {
+	baseSlots = 3,
+	slotEvery = 5, -- one more slot every 5 levels
+	maxSlots = 12,
+	capHours = 12,
+	perHour = { Common = 8, Uncommon = 16, Rare = 35, Epic = 75, Legendary = 160, Mythic = 350 },
+}
 Config.HistoryLength = 50
 
 -- Pedestrians (city only)

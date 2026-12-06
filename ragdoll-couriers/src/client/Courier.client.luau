@@ -432,6 +432,152 @@ end
 
 local CRASH_WORDS = { "OOF!", "BONK!", "YEET!", "SPLAT!", "WHOOPS!" }
 
+local RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
+local function rarityRank(rarity: string): number
+	return table.find(RARITIES, rarity) or 1
+end
+
+-- Confetti: paper bits fall from the top of the screen, tumbling. `count` scales the party.
+local CONFETTI = { C.gold, C.pink, C.teal, C.blue, C.orange, C.green, C.purple }
+local function confetti(count: number, colour: Color3?)
+	for _ = 1, count do
+		local w = math.random(8, 16)
+		local bit = make("Frame", {
+			Size = UDim2.fromOffset(w, w * 0.6),
+			Position = UDim2.new(math.random(), 0, 0, -20),
+			Rotation = math.random(0, 360),
+			BackgroundColor3 = if colour and math.random() < 0.5 then colour else CONFETTI[math.random(#CONFETTI)],
+			BorderSizePixel = 0,
+			ZIndex = 45,
+			Parent = root,
+		})
+		local fall = 1.6 + math.random() * 1.4
+		local tween = TweenService:Create(bit, TweenInfo.new(fall, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = bit.Position + UDim2.new((math.random() - 0.5) * 0.25, 0, 1.1, 40),
+			Rotation = bit.Rotation + math.random(-540, 540),
+		})
+		task.delay(math.random() * 0.5, function()
+			tween:Play()
+		end)
+		task.delay(fall + 0.6, function()
+			bit:Destroy()
+		end)
+	end
+end
+
+-- A NEW! stamp slapped onto an icon (a first for your Delivery Dex).
+local function stampNew(parent: GuiObject, size: number)
+	local stamp = Ui.text({
+		Size = UDim2.fromOffset(size * 1.6, size * 0.6),
+		Position = UDim2.new(1, -size * 1.1, 0, -size * 0.2),
+		Rotation = -14,
+		Text = "NEW!",
+		TextColor3 = C.gold,
+		Stroke = 3,
+		ZIndex = (parent.ZIndex or 1) + 2,
+		Parent = parent,
+	})
+	Ui.pop(stamp, 0.35)
+	return stamp
+end
+
+-- The parcel reveal: taking a job shows what you've got, big, in its rarity colour, before you ride.
+-- Rarer parcels get a longer moment, spinning rays and confetti. Tap anywhere to skip.
+local revealToken = 0
+local function reveal(data: any, done: () -> ())
+	revealToken += 1
+	local token = revealToken
+	local rank = rarityRank(data.rarity)
+	local colour = Ui.rarity[data.rarity] or Ui.rarity.Common
+	local hold = 0.9 + rank * 0.25 + (if data.new then 0.3 else 0)
+	local cover = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(14, 16, 26),
+		BackgroundTransparency = 0.3,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 40,
+		Parent = root,
+	})
+	local centre = make("Frame", {
+		Size = UDim2.fromOffset(300, 300),
+		Position = UDim2.new(0.5, -150, 0.45, -150),
+		BackgroundTransparency = 1,
+		ZIndex = 41,
+		Parent = cover,
+	})
+	-- rays: thin bars in the rarity colour, spinning slowly behind the icon (Rare and up)
+	if rank >= 3 then
+		local rays =
+			make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 41, Parent = centre })
+		for k = 1, 6 do
+			make("Frame", {
+				Size = UDim2.new(0, 34, 1.6, 0),
+				Position = UDim2.new(0.5, -17, -0.3, 0),
+				Rotation = k * 30,
+				BackgroundColor3 = colour,
+				BackgroundTransparency = 0.55,
+				BorderSizePixel = 0,
+				ZIndex = 41,
+				Parent = rays,
+			})
+		end
+		TweenService:Create(rays, TweenInfo.new(hold + 1, Enum.EasingStyle.Linear), { Rotation = 60 }):Play()
+	end
+	local disc = make("Frame", {
+		Size = UDim2.fromOffset(190, 190),
+		Position = UDim2.new(0.5, -95, 0.5, -95),
+		BackgroundColor3 = C.cream,
+		ZIndex = 42,
+		Parent = centre,
+	}, { Ui.corner(95), Ui.outline(6, colour) })
+	local icon =
+		Ui.itemIcon(disc, data.itemId, data.name, colour, UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15))
+	icon.ZIndex = 43
+	Ui.pop(disc, 0.4)
+	Ui.text({
+		Size = UDim2.fromOffset(600, 40),
+		Position = UDim2.new(0.5, -300, 0.45, 160),
+		Text = string.upper(data.rarity),
+		TextColor3 = colour,
+		Stroke = 4,
+		ZIndex = 42,
+		Parent = cover,
+	})
+	local name = Ui.text({
+		Size = UDim2.fromOffset(700, 56),
+		Position = UDim2.new(0.5, -350, 0.45, 200),
+		Text = string.upper(data.name),
+		Stroke = 4,
+		ZIndex = 42,
+		Parent = cover,
+	})
+	Ui.pop(name, 0.3)
+	if data.new then
+		task.delay(0.35, function()
+			if disc.Parent then
+				stampNew(disc, 70)
+				Audio.play("star", 1.3, 0.6)
+			end
+		end)
+	end
+	Audio.play("levelup", 0.8 + rank * 0.08, 0.35 + rank * 0.06)
+	if rank >= 4 then
+		confetti(20 + rank * 10, colour)
+	end
+	local finished = false
+	local function finish()
+		if finished or token ~= revealToken then
+			return
+		end
+		finished = true
+		cover:Destroy()
+		done()
+	end
+	cover.Activated:Connect(finish)
+	task.delay(hold, finish)
+end
+
 ---------------------------------------------------------------------------- vehicle lookup
 
 local function myVehicle(): (Model?, BasePart?, Seat?)
@@ -1030,13 +1176,25 @@ local function showResult(data: any)
 			end)
 		end
 	end
-	Ui.itemIcon(
+	local resultIcon = Ui.itemIcon(
 		c,
 		data.itemId,
 		data.name,
 		Ui.rarity[data.rarity] or Ui.rarity.Common,
 		UDim2.fromOffset(96, 96),
 		UDim2.fromOffset(24, 168)
+	)
+	if data.new then
+		task.delay(0.5, function()
+			if resultIcon.Parent then
+				stampNew(resultIcon, 44)
+			end
+		end)
+	end
+	-- the party scales with the moment: a new item, a rare one, a perfect ride
+	confetti(
+		(if data.new then 25 else 0) + (rarityRank(data.rarity) - 1) * 12 + (if data.condition >= 90 then 15 else 0),
+		Ui.rarity[data.rarity]
 	)
 	local lines = { { `{data.name} at {data.condition}%`, tostring(data.base) } }
 	if data.speedBonus > 0 then
@@ -1147,6 +1305,7 @@ do
 	end)
 end
 
+local lastDex: any = nil -- the last Dex sent, so the shelf can refresh in place
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Boards" then
 		menus.showBoards(data)
@@ -1155,7 +1314,13 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "Daily" then
 		showDaily(data)
 	elseif kind == "Dex" then
+		lastDex = data
 		showDex(data, nil, "objects")
+	elseif kind == "Shelf" then
+		if lastDex then
+			lastDex.shelf = data
+			showDex(lastDex, nil, "shelf")
+		end
 	elseif kind == "Store" then
 		showStore(data)
 	elseif kind == "Offers" then
@@ -1181,17 +1346,17 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		data.startedAt = os.clock()
 		pendingOffers = nil
 		refreshJobsButton()
-		showJobCard(data)
-		if data.kind == "customer" then
-			showPopup(
-				"CUSTOMER ON FOOT!",
-				"Head for the green light: they're walking. Hand it over up close.",
-				C.green,
-				3
-			)
-		elseif data.fragile then
-			showPopup("FRAGILE!", "Slow down on bumps.", C.orange, 2.5)
-		end
+		reveal(data, function()
+			if job ~= data then
+				return -- the job ended during the reveal
+			end
+			showJobCard(data)
+			if data.kind == "customer" then
+				showPopup("CUSTOMER ON FOOT!", "Find them at the green light!", C.green, 2.5)
+			elseif data.fragile then
+				showPopup("FRAGILE!", "Go easy on bumps!", C.orange, 2)
+			end
+		end)
 	elseif kind == "Hit" then
 		shake = math.min(1, shake + data / 15)
 		Audio.play("hit", 1 + math.random() * 0.3)

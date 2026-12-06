@@ -190,6 +190,15 @@ function Data.addCoins(player: Player, amount: number, bought: boolean?)
 	end
 end
 
+-- Studio test panel only: back to a brand-new player's save (written on leave, like any change).
+function Data.wipe(player: Player)
+	local profile = profiles[player]
+	if profile then
+		table.clear(profile)
+		Profile.reconcile(profile, Profile.default())
+	end
+end
+
 function Data.bump(player: Player, stat: string, by: number?)
 	local profile = profiles[player]
 	if profile then

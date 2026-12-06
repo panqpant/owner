@@ -22,6 +22,7 @@ local Items = require(Shared.Items)
 local Bonuses = require(Shared.Bonuses)
 local Daily = require(Shared.Daily)
 local Season = require(Shared.Season)
+local Shelf = require(Shared.Shelf)
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -401,7 +402,9 @@ local function startJob(player: Player, state: State, offer: Offer)
 	state.offers = nil
 	makeParcel(player, state, offer.itemId)
 	local item = Items.get(offer.itemId) :: Items.Item
+	local profile = Data.get(player)
 	remote:FireClient(player, "Job", {
+		new = profile ~= nil and profile.collection[tostring(offer.itemId)] == nil, -- the reveal card's NEW stamp
 		itemId = offer.itemId,
 		name = item.name,
 		rarity = item.rarity,
@@ -557,6 +560,31 @@ local function crash(player: Player, state: State, velocity: Vector3)
 end
 
 -- Daily challenges: today's list (rolled fresh each day), progress, and the reward when one completes.
+-- The Shelf right now: what's on show, its rate, and the coins waiting to be collected.
+local function rarityOf(id: number): string?
+	local item = Items.get(id)
+	return item and item.rarity
+end
+local function shelfNow(profile: { [string]: any })
+	local ids = Shelf.best(profile.collection, profile.level, rarityOf)
+	local rate = Shelf.rate(ids, rarityOf)
+	return {
+		ids = ids,
+		rate = rate,
+		earned = Shelf.earned(rate, profile.shelf.at, os.time()),
+		slots = Shelf.slots(profile.level),
+		capHours = Config.Shelf.capHours,
+	}
+end
+local function collectShelf(player: Player, profile: { [string]: any }): number
+	local earned = shelfNow(profile).earned
+	profile.shelf.at = os.time()
+	if earned > 0 then
+		Data.addCoins(player, earned)
+	end
+	return earned
+end
+
 local function today(): number
 	return math.floor(os.time() / 86400)
 end
@@ -709,6 +737,7 @@ local function deliver(player: Player, state: State)
 	-- the pay: Formula.delivery (tested), from the delivery bonuses (Bonuses.luau) and the passes
 	local key = tostring(job.itemId)
 	local collection = if profileNow then profileNow.collection else {}
+	local isNew = collection[key] == nil
 	local firstOfBase = (Items.find(item.base.id, "Plain", "Classic") :: Items.Item).id
 	local variants = #Items.spec.finishes * #Items.spec.colourways
 	local have = 0
@@ -835,6 +864,7 @@ local function deliver(player: Player, state: State)
 		)
 	end
 	remote:FireClient(player, "Delivered", {
+		new = isNew, -- first time in their Dex: the result screen stamps it
 		itemId = job.itemId,
 		name = item.name,
 		rarity = item.rarity,
@@ -953,6 +983,16 @@ local function onPlayerAdded(player: Player)
 			task.delay(10, function()
 				remote:FireClient(player, "Bonus", "WEEKEND: Double XP on every delivery!")
 			end)
+		end
+		if profile.shelf.at == 0 then
+			profile.shelf.at = os.time() -- the shelf starts earning from their first visit
+		else
+			local shelf = collectShelf(player, profile)
+			if shelf > 0 then
+				task.delay(9, function()
+					remote:FireClient(player, "Bonus", `Your shelf earned +{shelf} coins while you were away!`)
+				end)
+			end
 		end
 		local streak, reward = Daily.login(profile.daily.day, profile.daily.streak, today())
 		if streak and reward then
@@ -1219,6 +1259,7 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 				history = profile.history,
 				featured = Bonuses.featured(math.floor(os.time() / 86400), Items.spec.bases),
 				streak = profile.streak,
+				shelf = shelfNow(profile),
 			})
 		end
 		return
@@ -1320,6 +1361,43 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		return
 	elseif kind == "BuyVehicle" or kind == "Equip" or kind == "BuyUpgrade" then
 		onShop(player, state, kind, arg)
+		return
+	elseif kind == "ShelfCollect" then
+		local profile = Data.get(player)
+		if profile then
+			local earned = collectShelf(player, profile)
+			if earned > 0 then
+				remote:FireClient(player, "Bonus", `Shelf: +{earned} coins`)
+			end
+			remote:FireClient(player, "Shelf", shelfNow(profile))
+		end
+		return
+	elseif kind == "Admin" then
+		-- the F2 test panel (Admin.client): Studio only, never in a live server
+		local profile = Data.get(player)
+		if not RunService:IsStudio() or not profile then
+			return
+		end
+		if arg == "coins" then
+			Data.addCoins(player, 10000, true)
+		elseif arg == "level" then
+			profile.xp += Progress.needed(profile.level) - (player:GetAttribute("XpInto") or 0)
+			syncLevel(player, profile)
+		elseif arg == "vehicles" then
+			for id in Config.Vehicles do
+				profile.vehicles[id] = true
+			end
+			sendProfile(player) -- opens the garage on them
+		elseif arg == "finish" and state.job and not state.ragdolled then
+			-- deliver now, as if ridden at par (anti-cheat still runs)
+			state.job.startedAt = os.clock() - state.job.distance / Config.ParSpeed
+			deliver(player, state)
+		elseif arg == "shelf" then
+			profile.shelf.at -= 8 * 3600 -- pretend you were away for 8 hours
+		elseif arg == "wipe" then
+			Data.wipe(player)
+			player:Kick("Save wiped. Press Play again for a brand-new player.")
+		end
 		return
 	elseif kind == "Pick" then
 		local offer = state.offers and state.offers[tonumber(arg) or 0]

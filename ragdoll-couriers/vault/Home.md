@@ -13,6 +13,6 @@ feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
 - **Coming back:** [[Daily and Weekly]], [[Courier Season]], [[Events]], [[Shelf]]
 - **Together:** [[Server Goal]], [[Friends and Convoys]], [[Leaderboards]]
 - **Money:** [[Coins]], [[Game Passes]], [[Developer Products]], [[Economy]]
-- **Under the hood:** [[Server Loop]], [[Saving]], [[Anti-cheat]], [[Client and HUD]], [[Audio]], [[Tutorial]]
+- **Under the hood:** [[Server Loop]], [[Saving]], [[Anti-cheat]], [[Client and HUD]], [[Audio]], [[Tutorial]], [[Test Panel]]
 - **World and art:** [[City Map]], [[Art Pipeline]], [[Uploads and Asset Ids]]
 - **Plans:** [[Improvement List]], [[Launch Checklist]], [[Lessons Learned]]

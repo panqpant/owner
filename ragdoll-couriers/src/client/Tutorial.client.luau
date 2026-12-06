@@ -13,13 +13,14 @@ local player = Players.LocalPlayer
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local TIPS = {
-	ride = if touch then "Hold GO to ride, steer with the stick" else "Hold W to ride, steer with A and D",
-	pick = "Pick a job! Fragile ones pay more",
-	follow = "Head for the green light, and hit that ramp on the way!",
-	jolt = "Ouch! Bumps damage the parcel. Slow down for them",
-	crash = "Crashed! You're back on in a second. Ride next to a dropped parcel to grab it",
-	arrive = "Ride into the green circle to deliver",
-	done = "Delivered! Spend your coins in the Garage, and check the Dex",
+	-- a few big words each: many players are young, and nobody reads mid-ride
+	ride = if touch then "HOLD GO TO RIDE!" else "HOLD W TO RIDE!",
+	pick = "PICK A JOB!",
+	follow = "FOLLOW THE GREEN LIGHT! HIT THE RAMP!",
+	jolt = "BUMPS HURT THE PARCEL!",
+	crash = "OOF! GRAB YOUR PARCEL!",
+	arrive = "RIDE INTO THE CIRCLE!",
+	done = "NICE! NOW TRY THE GARAGE!",
 }
 
 local gui = Instance.new("ScreenGui")

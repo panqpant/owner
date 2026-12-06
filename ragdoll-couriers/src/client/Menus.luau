@@ -453,26 +453,29 @@ function Menus.new(ctx: Context)
 		end
 		local featured = dex.featured and (Items.find(dex.featured, "Plain", "Classic") :: any).base.name or "-"
 		Ui.text({
-			Size = UDim2.fromOffset(640, 30),
-			Position = UDim2.fromOffset(460, 18),
+			Size = UDim2.fromOffset(600, 30),
+			Position = UDim2.fromOffset(500, 18),
 			Text = `{commas(have)} / {commas(total)} collected  ·  streak {dex.streak}  ·  today: {featured} x3`,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = panel,
 		}, true)
-		local tabs = Ui.row(panel, UDim2.fromOffset(440, 44), UDim2.fromOffset(16, 12))
+		local tabs = Ui.row(panel, UDim2.fromOffset(480, 44), UDim2.fromOffset(16, 12))
 		local function tabButton(label: string, on: boolean, order: number, go: () -> ())
-			local b, holder = Ui.button(tabs, label, if on then C.teal else C.grey, UDim2.fromOffset(130, 42))
+			local b, holder = Ui.button(tabs, label, if on then C.teal else C.grey, UDim2.fromOffset(112, 42))
 			holder.LayoutOrder = order
 			b.Activated:Connect(go)
 		end
-		tabButton("OBJECTS", tab ~= "history", 1, function()
+		tabButton("OBJECTS", tab ~= "history" and tab ~= "shelf", 1, function()
 			showDex(dex, nil, "objects")
 		end)
 		tabButton("HISTORY", tab == "history", 2, function()
 			showDex(dex, nil, "history")
 		end)
+		tabButton("SHELF", tab == "shelf", 3, function()
+			showDex(dex, nil, "shelf")
+		end)
 		if baseId then
-			tabButton("BACK", false, 3, function()
+			tabButton("BACK", false, 4, function()
 				showDex(dex, nil, "objects")
 			end)
 		end
@@ -486,6 +489,65 @@ function Menus.new(ctx: Context)
 			ScrollBarImageColor3 = C.ink,
 			Parent = panel,
 		})
+		if tab == "shelf" and dex.shelf then
+			-- your rarest deliveries on show, earning while you're away (src/shared/Shelf.luau)
+			local shelf = dex.shelf
+			scroll.Size = UDim2.new(1, -32, 1, -200)
+			scroll.Position = UDim2.fromOffset(16, 186)
+			Ui.text({
+				Size = UDim2.new(1, -300, 0, 34),
+				Position = UDim2.fromOffset(20, 70),
+				Text = `YOUR SHELF EARNS {commas(shelf.rate)} COINS AN HOUR`,
+				TextColor3 = C.gold,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Stroke = 3,
+				Parent = panel,
+			})
+			Ui.text({
+				Size = UDim2.new(1, -300, 0, 24),
+				Position = UDim2.fromOffset(20, 108),
+				Text = `Your {shelf.slots} rarest deliveries go on show. Deliver rarer items to earn more!`,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = panel,
+			}, true)
+			Ui.text({
+				Size = UDim2.new(1, -300, 0, 22),
+				Position = UDim2.fromOffset(20, 136),
+				Text = `Earns while you're away, up to {shelf.capHours} hours. More slots every 5 levels.`,
+				TextColor3 = Color3.fromRGB(110, 110, 120),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = panel,
+			}, true)
+			local collect = Ui.button(
+				panel,
+				if shelf.earned > 0 then `COLLECT +{commas(shelf.earned)}` else "NOTHING YET",
+				C.green,
+				UDim2.fromOffset(250, 70),
+				UDim2.new(1, -276, 0, 80)
+			)
+			if shelf.earned > 0 then
+				collect.Activated:Connect(function()
+					Ui.disable(collect, "COLLECTING...")
+					remote:FireServer("ShelfCollect")
+				end)
+			else
+				Ui.disable(collect)
+			end
+			make(
+				"UIGridLayout",
+				{ CellSize = UDim2.fromOffset(124, 124), CellPadding = UDim2.fromOffset(10, 10), Parent = scroll }
+			)
+			for k = 1, shelf.slots do
+				local id = shelf.ids[k]
+				local item = id and Items.get(id) :: any
+				if item then
+					tile(scroll, id, item.name, `{item.name}\n{item.rarity}`, Ui.rarity[item.rarity], false)
+				else
+					tile(scroll, 1, "?", "EMPTY\nDeliver more!", C.grey, true)
+				end
+			end
+			return
+		end
 		if tab == "history" then
 			make("UIListLayout", { Padding = UDim.new(0, 6), Parent = scroll })
 			if #dex.history == 0 then
