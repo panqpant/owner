@@ -64,11 +64,11 @@ def _badge(m: Mesh, loc, facing, r=0.42, ring="white", disc="red"):
     if facing in ("+y", "-y"):
         m.box((side, 0.06, side), at(0.11), "cardboard", bevel=0.02)
         m.box((side * 1.02, 0.07, side * 0.16), at(0.13), "tape", bevel=0)
-        m.box((side * 0.16, 0.07, side * 1.02), at(0.13), "tape", bevel=0)
+        m.box((side * 0.16, 0.07, side * 1.02), at(0.14), "tape", bevel=0)  # a hair in front: the crossed strips z-fought
     else:
         m.box((0.06, side, side), at(0.11), "cardboard", bevel=0.02)
         m.box((0.07, side * 1.02, side * 0.16), at(0.13), "tape", bevel=0)
-        m.box((0.07, side * 0.16, side * 1.02), at(0.13), "tape", bevel=0)
+        m.box((0.07, side * 0.16, side * 1.02), at(0.14), "tape", bevel=0)
     return flat
 
 
@@ -331,7 +331,7 @@ def van():
         body.box((0.05, 7.0, 0.3), (sx * 3.13, -2.6, 0.75), "cream", bevel=0)  # cream stripe
         _badge(body, (sx * 3.12, -2.6, 1.15), "+x" if sx > 0 else "-x", 0.5, disc="red")
         for y in (-5.9, -4.3, -0.9):
-            body.box((0.3, 0.3, 2.2), (sx * 2.98, y, 1.5), "steel", bevel=0.1)  # rail posts
+            body.box((0.44, 0.3, 2.2), (sx * 2.98, y, 1.5), "steel", bevel=0.1)  # rail posts: 0.08 proud of the bed sides each way (0.01 z-fought in play)
         body.tube((sx * 2.98, -6.2, 2.6), (sx * 2.98, 1.0, 2.6), 0.13, "steel")
         body.box((0.12, 0.6, 0.9), (sx * 2.6, -6.3, -0.75), "rubber", bevel=0.03)  # mud flaps
     paint.box((6.2, 0.28, 1.3), (0, -6.18, 1.05), colour, bevel=0.1)  # tailgate
