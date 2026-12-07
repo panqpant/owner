@@ -163,10 +163,11 @@ def _crate(m: Mesh, wall=0.18):
     m.box((0.3, 0.05, 0.1), (x, back - 0.02, z - 0.24), "red", bevel=0)
 
 
-def _loft(m: Mesh, sections, colour, n=2.6, seg=32, a0=0.0, a1=360.0, out=1.0, steps=4):
+def _loft(m: Mesh, sections, colour, n=2.6, seg=32, a0=0.0, a1=360.0, out=1.0, steps=4, ymin=None):
     """A smooth pod through cross-sections (y, half width, z bottom, z top): each one a superellipse (n > 2 is
     squarer), joined with Catmull-Rom so the outline flows. a0..a1 (degrees, 0 = +x, 90 = top) limits it to a band
-    of the surface (the glass), and `out` pushes it out from each section's centre so it sits on the body."""
+    of the surface (the glass), and `out` pushes it out from each section's centre so it sits on the body. ymin keeps
+    only the rows from there forward: a skin over part of a body, on exactly the body's curve."""
     import bmesh
     from mathutils import Matrix
 
@@ -180,6 +181,8 @@ def _loft(m: Mesh, sections, colour, n=2.6, seg=32, a0=0.0, a1=360.0, out=1.0, s
             t = st / steps
             rows.append([cr(secs[k - 1][i], secs[k][i], secs[k + 1][i], secs[k + 2][i], t) for i in range(4)])
     rows.append(list(sections[-1]))
+    if ymin is not None:
+        rows = [r for r in rows if r[0] >= ymin]
     full = a1 - a0 >= 360
     count = seg if full else seg + 1
     tmp = bmesh.new()

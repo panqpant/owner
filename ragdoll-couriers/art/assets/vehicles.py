@@ -1069,75 +1069,141 @@ def cargoboat():
     return objs, meta
 
 
+def _rrect(a, b, r, step=0.6, n=10):
+    """A rounded rectangle's outline (half sizes a, b, corner radius r), counter-clockwise, sampled about every
+    `step` along the straights: [(x, y, outward nx, ny)]."""
+    pts = []
+    corners = [(a - r, b - r, 0), (-(a - r), b - r, 90), (-(a - r), -(b - r), 180), (a - r, -(b - r), 270)]
+    for k, (cx, cy, a0) in enumerate(corners):
+        for i in range(n + 1):
+            t = math.radians(a0 + 90 * i / n)
+            pts.append((cx + math.cos(t) * r, cy + math.sin(t) * r, math.cos(t), math.sin(t)))
+        nx_, ny_, _ = corners[(k + 1) % 4]
+        x0, y0 = pts[-1][0], pts[-1][1]
+        t1 = math.radians(a0 + 90)
+        x1, y1 = nx_ + math.cos(t1) * r, ny_ + math.sin(t1) * r
+        seg = max(1, round(math.hypot(x1 - x0, y1 - y0) / step))
+        for i in range(1, seg):
+            f = i / seg
+            pts.append((x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, math.cos(t1), math.sin(t1)))
+    return pts
+
+
+def _ring_sweep(m: Mesh, outline, profile, z0, colour, wobble=None):
+    """A closed loop (a hovercraft skirt): the (s out, z up) profile swept round an outline from _rrect.
+    wobble(k) adds to s on the outermost points for scalloped fingers."""
+    rings = []
+    for k, (x, y, nx, ny) in enumerate(outline):
+        ring = []
+        for s, z, outer in profile:
+            s2 = s + (wobble(k) if wobble and outer else 0)
+            ring.append((x + nx * s2, y + ny * s2, z0 + z))
+        rings.append(ring)
+    m.loft(rings + [rings[0]], colour, cap=False)
+
+
 def hovercraft():
-    """Tier 5's Hovercraft: land and water, the shortcut machine. A fat black rubber skirt under an orange deck,
-    an open cockpit up front (no roof), the courier box midships and a big ducted fan with twin rudders at the
-    back. The fan blades are their own part ("Fan") so the game can spin them. Rays stand on land and water."""
+    """Tier 5's Hovercraft, land and water: built from photos of the Isle of Wight passenger hovercraft (the
+    Solent's Griffon 12000TD), toy-chunky. A fat black bag skirt with scalloped fingers, a long white cabin with a
+    rounded bus-like bow and a row of windows, a raised wheelhouse up front with a radar mast, a lift-fan intake,
+    and two big white ducted props side by side at the back with rudder vanes. Our own livery (factory paint and
+    the courier badge). The courier box rides on the after deck. Each prop is its own part ("FanLeft",
+    "FanRight") so the game can spin them. Rays stand on land and water."""
+    from style.heroes import _loft
+
     colour = FACTORY["Hovercraft"]
-    paint, body = Mesh("Paint"), Mesh("Body")
+    paint, body, skirt = Mesh("Paint"), Mesh("Body"), Mesh("Skirt")
     g = GROUND
-    L, W = 15.0, 7.6
-    # skirt: one big rounded cushion, with finger seams down the sides
-    body.box((W, L, 1.5), (0, 0, g + 0.75), "rubber", bevel=0.7, segments=4)
-    for k in range(11):
-        y = -L / 2 + 1.3 + k * 1.24
-        for sx in (-1, 1):
-            body.box((0.08, 0.1, 0.5), (sx * (W / 2 + 0.01), y, g + 0.75), "charcoal", bevel=0)  # on the straight part of the side
-    # deck: a rounded hull plate with a cream rub rail
-    dz = g + 1.5  # deck plate bottom
-    paint.box((W - 0.4, L - 0.4, 1.0), (0, 0, dz + 0.5), colour, bevel=0.45, segments=3)
-    deck = dz + 1.0  # walking surface
+    L, W = 20.0, 9.0
+    A, B, R = W / 2 - 1.0, L / 2 - 1.0, 2.6  # the skirt's core outline (its bag bulges about 1.1 past it)
+    outline = _rrect(A, B, R)
+    bag = [(0.85, 0.6, 0), (1.0, 0.85, 0), (1.1, 1.2, 0), (1.08, 1.55, 0), (0.95, 1.85, 0), (0.7, 2.05, 0),
+           (0.35, 2.12, 0), (0.0, 2.12, 0), (-0.7, 2.05, 0), (-0.7, 0.6, 0)]
+    _ring_sweep(skirt, outline, bag, g, "rubber")
+    fingers = [(0.72, 0.0, 1), (0.92, 0.05, 1), (0.88, 0.7, 0), (-0.5, 0.7, 0), (-0.5, 0.0, 0)]
+    _ring_sweep(skirt, outline, fingers, g, "charcoal", wobble=lambda k: 0.1 if k % 2 else -0.06)
+    # deck: a white rounded plate on top of the bag
+    rim = _rrect(A + 0.35, B + 0.35, R + 0.35)
+    body.loft([[(x, y, g + 1.85) for x, y, _, _ in rim], [(x, y, g + 2.25) for x, y, _, _ in rim]], "white")
+    deck = g + 2.25
+    # cabin: one long boxy-rounded shell (superellipse n=4), a bus-like bow; its bottom is buried in the deck.
+    # Forward it is closed (the wheelhouse sits on it); aft it is an open-topped hold round the courier box.
+    N, HW, top = 4.0, 3.6, deck + 3.1
+    cz0 = deck - 1.0
+    fwd = [(0.5, HW, cz0, top), (5.6, HW, cz0, top), (6.9, 3.45, cz0, deck + 2.75), (7.9, 3.0, cz0, deck + 2.0),
+           (8.6, 2.2, cz0, deck + 1.1), (8.95, 1.1, cz0, deck + 0.35)]
+    _loft(body, fwd, "white", n=N)
+    _loft(paint, fwd, colour, n=N, out=1.01, ymin=5.6)  # painted bow
+    hold = [(-7.5, HW, cz0, top), (0.5, HW, cz0, top)]
+    for a0, a1 in ((-40, 47), (133, 220)):  # hold walls up to where the box's rim sits on them
+        _loft(body, hold, "white", n=N, a0=a0, a1=a1)
+    _loft(body, [(-7.75, HW, cz0, top), (-7.5, HW, cz0, top)], "white", n=N)  # the hold's back wall
+    for a0, a1 in ((-9, -2), (182, 189)):  # a paint stripe low along each side, running into the bow
+        _loft(paint, [(-7.75, HW, cz0, top), (5.6, HW, cz0, top)], colour, n=N, a0=a0, a1=a1, out=1.008)
+    hh = (top - cz0) / 2
+    side_x = lambda z: HW * (1 - abs((z - (cz0 + hh)) / hh) ** N) ** (1 / N)
+    wz = deck + 1.55
+    for sx in (-1, 1):  # cabin windows, then the courier badge on the bow
+        for k in range(5):
+            body.box((0.14, 0.62, 0.9), (sx * side_x(wz), 1.3 + k * 0.82, wz), "tint", bevel=0.1)
+        _badge(body, (sx * (side_x(deck + 1.2) + 0.02 - 0.15 * (6.6 - 5.6)), 6.6, deck + 1.2), "+x" if sx > 0 else "-x", r=0.6)
+    for sx in (-1, 1):  # headlights low in the nose
+        body.cyl(0.2, 0.3, (sx * 0.9, 8.8, deck + 0.2), "headlight", rot=(90, 0, 0), segments=14, bevel=0.03)
+    # wheelhouse: raised up front, a wrap-round windscreen, side windows, radar mast
+    roof = top
+    wh = [(3.0, 1.6, roof - 0.4, roof + 1.85), (4.8, 1.65, roof - 0.4, roof + 1.9), (5.8, 1.55, roof - 0.5, roof + 1.55),
+          (6.5, 1.2, roof - 0.7, roof + 0.75)]
+    _loft(body, wh, "white")
+    _loft(body, wh, "tint", a0=-15, a1=195, out=1.012, ymin=4.6)
     for sx in (-1, 1):
-        body.box((0.2, L - 1.6, 0.3), (sx * (W / 2 - 0.15), 0, dz + 0.55), "cream", bevel=0.1)
-    # cockpit: wraparound windscreen, console, seat
-    cy = 4.6
-    body.box((5.6, 1.4, 1.2), (0, cy + 2.2, deck + 0.6), "white", bevel=0.35, segments=3)
-    body.box((5.2, 0.14, 1.1), (0, cy + 2.85, deck + 1.6), "tint", rot=(-25, 0, 0), bevel=0.15)
+        body.box((0.12, 1.0, 0.75), (sx * 1.59, 3.9, roof + 1.15), "tint", bevel=0.1)
+    body.tube((0, 3.8, roof + 1.8), (0, 3.8, roof + 3.0), 0.09, "white")
+    body.box((1.8, 0.25, 0.2), (0, 3.8, roof + 2.6), "white", bevel=0.06)
+    body.box((1.2, 0.35, 0.22), (0, 3.8, roof + 3.1), "charcoal", bevel=0.08)  # radar
     for sx in (-1, 1):
-        body.box((0.14, 1.2, 0.9), (sx * 2.65, cy + 2.2, deck + 1.55), "tint", rot=(0, 0, sx * 12), bevel=0.1)
-    body.box((0.9, 0.08, 0.5), (0.7, cy + 1.45, deck + 1.2), "screen", rot=(-30, 0, 0), bevel=0.03)
-    body.tube((-0.7, cy + 1.25, deck + 1.25), (0.7, cy + 1.25, deck + 1.25), 0.07, "charcoal")  # control yoke
-    body.tube((0, cy + 1.6, deck + 0.95), (0, cy + 1.25, deck + 1.25), 0.08, "charcoal")
+        body.tube((sx * 0.85, 3.8, roof + 2.6), (sx * 0.85, 3.8, roof + 3.7), 0.04, "white")  # aerials
+    body.sphere(0.2, (0, 3.3, roof + 1.95), "neonorange", segments=12, rings=8)  # beacon
+    # lift-fan intake: a little white duct on the roof behind the wheelhouse
+    body.lathe([(0.55, -0.3), (0.75, -0.3), (0.8, 0), (0.75, 0.3), (0.55, 0.3), (0.55, -0.3)], (-2.1, 1.7, roof + 0.55), "white", rot=(90, 0, 0), segments=24)
+    body.cyl(0.56, 0.1, (-2.1, 1.65, roof + 0.55), "black", rot=(90, 0, 0), segments=20, bevel=0.02)
+    # the courier box in the hold: its rim sits on the hold walls
+    rear = Mesh("Rear")
+    by, bd, bw, bh = -3.5, 7.6, 6.0, 2.9
+    _courier_box(rear, (0, by, deck + bh / 2), (bw, bd, bh), colour="yellow")
+    # twin ducted props at the back: white ducts on feet, guard spokes, rudder vanes behind
+    fr, fy = 2.2, -8.6
+    fz = deck + 0.3 + fr
+    fans = []
+    for sx, name in ((-1, "FanLeft"), (1, "FanRight")):
+        fx = sx * 2.3
+        rear.lathe([(fr, -0.7), (fr + 0.35, -0.7), (fr + 0.45, 0), (fr + 0.35, 0.7), (fr, 0.7), (fr, -0.7)], (fx, fy, fz), "white", rot=(90, 0, 0), segments=40)
+        rear.box((0.6, 1.2, 0.6), (fx, fy, deck + 0.25), "white", bevel=0.12)  # foot under the duct
+        for k in range(4):  # guard spokes over the duct mouth
+            t = k * math.pi / 4
+            rear.tube((fx + math.cos(t) * fr, fy + 0.6, fz + math.sin(t) * fr), (fx - math.cos(t) * fr, fy + 0.6, fz - math.sin(t) * fr), 0.04, "steel")
+        for dx in (-0.9, 0, 0.9):  # rudder vanes
+            rear.box((0.12, 0.8, fr * 1.7), (fx + dx, fy - 1.05, fz), "white", bevel=0.05)
+        rear.tube((fx - 1.1, fy - 1.05, fz + fr * 0.88), (fx + 1.1, fy - 1.05, fz + fr * 0.88), 0.06, "charcoal")
+        fan = Mesh(name)
+        fan.cyl(0.4, 0.5, (0, 0, 0), "charcoal", rot=(90, 0, 0), segments=16, bevel=0.08)
+        for k in range(5):  # blades round the fan's axis (Y), each turned and moved out along its spoke
+            t = math.radians(k * 72)
+            d = (fr - 0.25) / 2 + 0.2
+            fan.box((0.55, 0.08, fr - 0.25), (math.sin(t) * d, 0, math.cos(t) * d), "lightgrey", rot=(0, k * 72, 0), bevel=0.03)
+        fans.append((fan, (fx, fy, fz)))
     for sx in (-1, 1):
-        body.cyl(0.12, 0.35, (sx * 0.75, cy + 1.25, deck + 1.25), "rubber", rot=(0, 90, 0), segments=12)
-    body.box((1.6, 1.4, 0.45), (0, cy, deck + 0.25), "charcoal", bevel=0.2)
-    body.box((1.5, 1.2, 0.35), (0, cy, deck + 0.6), "black", bevel=0.15)
-    body.box((1.5, 0.3, 1.1), (0, cy - 0.65, deck + 1.1), "black", bevel=0.12)  # low backrest
-    for sx in (-1, 1):  # headlights in the bow
-        body.cyl(0.3, 0.2, (sx * 2.2, L / 2 - 0.25, dz + 0.55), "headlight", rot=(90, 0, 0), segments=16, bevel=0.04)
-    # courier box midships
-    by, bd, bw, bh = -0.9, 7.6, 6.0, 2.9
-    _courier_box(body, (0, by, deck + bh / 2), (bw, bd, bh), colour="yellow")
-    # ducted fan: a ring, guard bars, the blades as their own part, twin rudders behind
-    fy, fr = -6.2, 2.3
-    fz = deck + fr + 0.4
-    body.lathe([(fr, -0.6), (fr + 0.35, -0.6), (fr + 0.45, 0), (fr + 0.35, 0.6), (fr, 0.6)], (0, fy, fz), "charcoal", rot=(90, 0, 0), segments=40)
-    for sx in (-1, 1):
-        body.box((0.3, 0.6, fr + 0.4), (sx * (fr - 0.3), fy, deck + (fr + 0.4) / 2), "charcoal", bevel=0.08)  # duct legs
-    for k in range(4):  # guard bars over the duct mouth
-        a = k * math.pi / 4
-        body.tube((math.cos(a) * fr, fy + 0.65, fz + math.sin(a) * fr), (-math.cos(a) * fr, fy + 0.65, fz - math.sin(a) * fr), 0.04, "steel")
-    fan = Mesh("Fan")
-    fan.cyl(0.4, 0.5, (0, 0, 0), "chrome", rot=(90, 0, 0), segments=16, bevel=0.08)
-    for k in range(5):  # blades round the Y axis (the fan's axis): each one turned and moved out along its own spoke
-        a = math.radians(k * 72)
-        d = (fr - 0.25) / 2 + 0.2
-        fan.box((0.5, 0.08, fr - 0.25), (math.sin(a) * d, 0, math.cos(a) * d), "white", rot=(0, k * 72, 0), bevel=0.03)
-    for sx in (-1, 1):
-        paint.box((0.15, 1.2, fr * 1.6), (sx * 0.9, fy - 1.1, fz), colour, bevel=0.06)  # rudders
-    body.tube((-1.0, fy - 1.1, fz + fr * 0.8), (1.0, fy - 1.1, fz + fr * 0.8), 0.06, "charcoal")
-    body.box((0.8, 0.14, 0.3), (0, -L / 2 + 0.05, dz + 0.55), "taillight", bevel=0.05)
-    objs = [paint.done(), body.done(), fan.done((0, fy, fz))]
+        rear.box((0.7, 0.1, 0.16), (sx * 1.0, -B - 0.36, deck - 0.18), "taillight", bevel=0.04)
+    objs = [paint.done(), body.done(), skirt.done(), rear.done()] + [f.done(at) for f, at in fans]
     az = deck + 0.18 + 1.25
-    ray_z = g + 1.2  # ride height 2.0: the skirt's bottom rests on the ground or the water
+    ray_z = g + 1.2  # ride height 2.0: the fingers rest on the ground or the water
     meta = _meta(
-        seat=(0, cy, deck + 0.78),
+        seat=(0, 4.4, roof + 1.9 - 0.35 - 4.55),  # in the wheelhouse: a big avatar's head (4.55 up) clears its roof
         anchor=[(-1.4, by + 1.7, az), (1.4, by + 1.7, az), (-1.4, by - 1.7, az), (1.4, by - 1.7, az)],
         wheels={},
-        rays=[(-2.8, 5.6, ray_z), (2.8, 5.6, ray_z), (-2.8, -5.6, ray_z), (2.8, -5.6, ray_z)],
+        rays=[(-3.2, 7.5, ray_z), (3.2, 7.5, ray_z), (-3.2, -7.5, ray_z), (3.2, -7.5, ray_z)],
         capacity=4,
         size_class=4,
-        extra={"boxInnerSize": [bw - 0.4, 2.5, bd - 0.4], "medium": "both", "fan": [0, round(fz, 3), round(-fy, 3)]},
+        extra={"boxInnerSize": [bw - 0.4, 2.5, bd - 0.4], "medium": "both", "fans": [_rb(at) for _, at in fans]},
     )
     return objs, meta
 
