@@ -4,7 +4,7 @@ tags: [plans]
 # Keep, merge or cut: today's game into the Master Plan
 
 Step 1 of the [[Master Plan]]. Every system in today's game, and what happens to it in the launch game.
-**Waiting for the owner's sign-off.**
+**Signed off by the owner on 7 Dec 2026.**
 
 | System today | Decision | In the launch game |
 |---|---|---|

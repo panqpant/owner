@@ -108,7 +108,7 @@ Nothing is "done" until all of these are true:
    gifts, chains and server events fold into the live layer. *Gate:* a written keep/merge/cut list the owner approves.
 
 **Design it on paper**
-2. **Design bible.** Every tier, vehicle, job type, price, reward, unlock and prestige perk as numbers and short specs;
+2. **Design bible** ([[Design Bible]], gate passed 7 Dec 2026). Every tier, vehicle, job type, price, reward, unlock and prestige perk as numbers and short specs;
    extend `tests/economy.sim.luau` to every tier and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min,
    tier 3 ~1 h, tier 4 ~3 h, tier 5 ~8 h, tier 6 ~20 h, first prestige ~40 h). Re-run at every later step.
 3. **Style bible.** The extreme look (models, colours, UI, effects) and sound (engines, music per place), with reference

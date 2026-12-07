@@ -1,6 +1,6 @@
 # Ragdoll Couriers
 
-**Where it's going: [[Master Plan]]** (the 10-step plan to the launch game).
+**Where it's going: [[Master Plan]]** (the 20-step plan to the launch game).
 
 The map of the whole game. Every note is one system; the links between notes are how the systems
 feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
@@ -18,4 +18,4 @@ feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
 - **Money:** [[Coins]], [[Game Passes]], [[Developer Products]], [[Economy]]
 - **Under the hood:** [[Server Loop]], [[Saving]], [[Anti-cheat]], [[Client and HUD]], [[Audio]], [[Tutorial]], [[Test Panel]]
 - **World and art:** [[City Map]], [[Art Pipeline]], [[Uploads and Asset Ids]]
-- **Plans:** [[Improvement List]], [[Launch Checklist]], [[Lessons Learned]]
+- **Plans:** [[Master Plan]], [[Keep Merge Cut]], [[Design Bible]], [[Improvement List]], [[Launch Checklist]], [[Lessons Learned]]

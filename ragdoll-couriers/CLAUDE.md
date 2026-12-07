@@ -46,6 +46,7 @@ each script reads its arguments first.
 lune run tools/syntax.luau (Get-ChildItem -Recurse src -Filter *.luau).FullName   # compile check
 foreach ($t in Get-ChildItem tests -Filter *.spec.luau) { lune run $t.FullName }   # 13 test files, all pass
 lune run tests/economy.sim.luau     # economy timeline; re-run after changing any price or reward
+lune run tests/career.sim.luau      # launch career pacing (Career.luau); errors if a target is missed
 stylua src                          # format (only src: don't reformat tests)
 rojo build -o test.rbxl             # must build
 python art/map/test_plan.py         # only if you touched the map/plan

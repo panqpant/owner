@@ -1,0 +1,202 @@
+-- Career simulation (run: lune run tests/career.sim.luau): the launch game's whole climb from the moped to a
+-- second prestige, using the real delivery pay chain (Offers, Formula, Bonuses, Session) and the numbers in
+-- src/shared/Career.luau. One 60-minute session a day; fleet income also comes in while away. Errors (non-zero
+-- exit) when a pacing target in Career.Pacing is missed, so it's a gate, not just a printout.
+-- shortcut: today's economy.sim models the live game; merge the two when step 12 moves the game onto Career.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local env = setmetatable({ Vector3 = roblox.Vector3, Color3 = roblox.Color3, Enum = roblox.Enum }, { __index = _G })
+local function load(path) return luau.load(fs.readFile(path), { environment = env })() end
+local Config = load("src/shared/Config.luau")
+local Career = require("../src/shared/Career")
+local Items = require("../src/shared/Items"); Items.spec = require("../src/shared/ItemSpec")
+local Offers = require("../src/shared/Offers"); Offers.config, Offers.items = Config, Items
+Offers.sizes = load("src/shared/ParcelSpecs.luau"); Offers.vehicles = load("src/shared/VehicleSpecs.luau")
+local Progress = require("../src/shared/Progress"); Progress.config = Config
+local Formula = require("../src/shared/Formula")
+local Bonuses = require("../src/shared/Bonuses"); Bonuses.config = Config
+local Session = require("../src/shared/Session"); Session.config = Config
+local r = math.random
+local P, F, B = Career.Prestige, Career.Fleet, Career.Buildings
+local SESSION = Career.Pacing.sessionMinutes * 60
+local PLAYERS = 7 -- one random player is too noisy to gate on (seed 1 alone was 40% faster than the median)
+
+-- one player's state, reset per player by `newPlayer`
+local t, collection, nItems, perks, stars
+local function newPlayer(seed)
+	math.randomseed(seed)
+	t = 0 -- playtime, seconds
+	collection, nItems = {}, 0 -- the Dex is kept through prestige
+	perks, stars = { FastLearner = 0, GlobalPay = 0, HeadStart = 0, FastTrack = 0, ExtraSlot = 0 }, 0
+end
+
+local function play(runNo)
+	local start = t
+	local xp, coins = 0, perks.HeadStart * P.perks.HeadStart.coins
+	local tier, vehicle, owned = 1, Career.Tiers[1].vehicles[1], { Moped = true }
+	local upgrades = { engine = 0, suspension = 0, brakes = 0, padding = 0, cargo = 0 }
+	local slots, buildings, buildIncome, value = 0, 0, 0, 0
+	local run = { tierAt = {}, log = {}, sources = {}, seen = {} }
+	local function earn(src, n) coins += n; run.sources[src] = (run.sources[src] or 0) + n end
+	local function note(s) table.insert(run.log, string.format("%6.0f min  L%-2d  %s", (t - start) / 60, Progress.level(xp), s)) end
+	local chain, lastAt, luckyUntil, giftsDone, sessionNo, streak = 0, nil, -1, {}, -1, 0
+	local globalPay = 1 + perks.GlobalPay * P.perks.GlobalPay.pay
+	while t - start < 200 * 3600 do
+		local level = Progress.level(xp)
+		local T = Career.Tiers[tier]
+		local fleetRate = if tier >= F.fromTier then slots * F.perMinute * F.tierMult[tier] else 0 -- coins a minute
+		local session = t // SESSION
+		if session ~= sessionNo then
+			if sessionNo >= 0 then earn("fleet (away)", fleetRate * F.offlineShare * F.offlineHours * 60) end
+			sessionNo, giftsDone, chain, lastAt = session, {}, 0, nil
+		end
+		for k, g in Config.PlaytimeGifts do
+			if not giftsDone[k] and t - session * SESSION >= g.minutes * 60 then
+				giftsDone[k] = true
+				if g.coins then earn("playtime gifts", Session.giftCoins(g.coins, level) * T.payMult) end
+				if g.lucky then luckyUntil = math.max(luckyUntil, t) + g.lucky * 60 end
+			end
+		end
+		-- one delivery: the best job on a board of 3 that the vehicle can carry
+		local board = Offers.board(level, 9, vehicle.carriesAs, 3, r)
+		local best, bestPay = nil, -1
+		for _, item in board do
+			if Offers.canCarry(item, vehicle.carriesAs) then
+				local pay = Offers.pay(item, 250 + r() * 650)
+				if pay > bestPay then best, bestPay = item, pay end
+			end
+		end
+		local two = r() < Config.TwoDrop.chance
+		if two then bestPay = math.floor(bestPay * 1.6 * Config.TwoDrop.bonus) end
+		local crashed = r() < 0.3
+		local condition = if crashed then 60 + r() * 30 else 85 + r() * 15
+		local first = best and not run.seen[best.id] -- first-delivery bonuses count again every run (the Dex itself is kept)
+		local bonus = Bonuses.compute({ firstTime = first, condition = condition, streak = streak, setComplete = false,
+			featured = r() < 0.05, district = "Suburbs", minute = 15, districtCount = 0, friends = 0,
+			tip = r() < Config.TipChance, express = r() < 0.125, event = nil })
+		chain = Session.chainNext(chain, lastAt, t); lastAt = t
+		local E = Config.ServerEvents
+		local event = if t % E.every < E.length then Session.eventFor(t // E.every + 1) else nil
+		bonus *= Session.chainMult(chain) * Session.eventMult(event, "Suburbs", r() < 0.3, if r() < 0.2 then "Suburbs" else "Hub")
+		local mult = Formula.multiplier(false, false, t < luckyUntil, 0, 0)
+		local p = Formula.delivery(bestPay, condition, 30, 40, crashed, Config.SpeedBonus, Config.CleanBonus, 0, bonus, mult)
+		local scale = T.payMult * vehicle.pay * globalPay
+		earn("deliveries", p.total * scale)
+		xp += Progress.xpFor(p.total) * (1 + perks.FastLearner * P.perks.FastLearner.xp) -- from the pay before the tier scale: levels don't run away at the top
+		if r() < 6 / 70 then earn("golden parcels", Session.giftCoins(Config.GoldenParcels.coins, level) * T.payMult) end
+		local dt = T.jobSeconds * (if two then 1.55 else 1)
+		t += dt
+		earn("fleet", fleetRate * dt / 60)
+		earn("buildings", buildIncome * dt / 60)
+		streak = if crashed then 0 else streak + 1
+		local after = Progress.level(xp)
+		for l = level + 1, after do earn("level rewards", Config.LevelReward * l) end
+		if first then run.seen[best.id] = true end
+		if best and not collection[best.id] then
+			collection[best.id] = true; nItems += 1
+			local m = Bonuses.dexMilestone(nItems); if m then earn("dex milestones", m) end
+		end
+		if t // 86400 ~= (t - dt) // 86400 then earn("daily", 1200 * T.payMult) end
+		level = after
+
+		-- spending: the next licence first; once its level is reached, save for it (buy other things only from
+		-- what's left over), then vehicles, upgrades, courier slots, buildings
+		local nextT = Career.Tiers[tier + 1]
+		local reserve = 0
+		if nextT and level >= nextT.level then
+			local price = nextT.licence * (1 - perks.FastTrack * P.perks.FastTrack.licence)
+			if coins >= price then
+				coins -= price; value += price; tier += 1; vehicle = nextT.vehicles[1]; owned[vehicle.id] = true
+				run.tierAt[tier] = (t - start) / 60
+				note(string.format("tier %d: %s (%s), %d coins left", tier, nextT.name, vehicle.name, coins))
+				nextT = Career.Tiers[tier + 1]
+			else
+				reserve = price
+			end
+		end
+		local function afford(price) return coins - price >= reserve end
+		for _, v in Career.Tiers[tier].vehicles do
+			if not owned[v.id] and level >= (v.level or 1) and afford(v.price) then
+				owned[v.id] = true; coins -= v.price; value += v.price
+				if v.pay > vehicle.pay then vehicle = v end
+				note(v.name)
+			end
+		end
+		for key, lvl in upgrades do
+			local cost = Config.Upgrades[key].cost * (lvl + 1) ^ 2
+			if lvl < Config.UpgradeMaxLevel and afford(cost + 2000) then upgrades[key] = lvl + 1; coins -= cost end
+		end
+		if tier >= F.fromTier then
+			local price = F.slotPrice * F.slotGrowth ^ slots
+			if slots < F.slots + perks.ExtraSlot and afford(price) then
+				slots += 1; coins -= price; value += price; note("courier slot " .. slots)
+			end
+			price = B.price * B.growth ^ buildings
+			if buildings < B.count and afford(price) then
+				buildings += 1; coins -= price; value += price; buildIncome += price / B.paybackMinutes
+				note("building " .. buildings)
+			end
+		end
+		if tier >= P.tier and level >= P.level and owned[P.vehicle] then
+			run.prestigeAt = (t - start) / 60
+			local got = math.max(P.minStars, value // P.starsPerValue)
+			stars += got
+			note(string.format("GO GLOBAL %d (company value %.0fM, +%d Global Stars)", runNo, value / 1e6, got))
+			break
+		end
+	end
+	-- spend Global Stars on perks
+	local spent = true
+	while spent do
+		spent = false
+		for _, id in P.order do
+			local perk = P.perks[id]
+			if perks[id] < perk.max and stars >= perk.cost then
+				perks[id] += 1; stars -= perk.cost; spent = true
+			end
+		end
+	end
+	return run
+end
+
+-- every player climbs to a second prestige; the first player's timeline is printed
+local results = {} -- milestone -> list of minutes, one per player
+local function record(key, minutes) results[key] = results[key] or {}; table.insert(results[key], minutes or math.huge) end
+for player = 1, PLAYERS do
+	newPlayer(player)
+	local runs = { play(1), play(2) }
+	for key in Career.Pacing.targets do
+		record(key, if key == "prestige" then runs[1].prestigeAt else runs[1].tierAt[key])
+	end
+	record("second", runs[2].prestigeAt)
+	if player == 1 then
+		for runNo, run in runs do
+			print(string.format("== player 1, run %d", runNo))
+			for _, l in run.log do print(l) end
+			local total = 0
+			for _, n in run.sources do total += n end
+			for src, n in run.sources do
+				local share = math.floor(n / total * 100 + 0.5)
+				if share > 0 then print(string.format("    %-16s %3d%%", src, share)) end
+			end
+		end
+	end
+end
+
+-- the gate: the median player against each target, and a second prestige faster than the first
+local function median(list) table.sort(list); return list[(#list + 1) // 2] end
+local function range(list) return string.format("%5.0f-%-5.0f", list[1], list[#list]) end
+local targets, tol, bad = Career.Pacing.targets, Career.Pacing.tolerance, {}
+print(string.format("median of %d players (fastest-slowest):", PLAYERS))
+for _, key in { 2, 3, 4, 5, 6, "prestige" } do
+	local want, got = targets[key], median(results[key])
+	local ok = math.abs(got - want) <= want * tol
+	print(string.format("  %-9s target %5d min  got %5.0f  (%s)  %s", tostring(key), want, got, range(results[key]), if ok then "ok" else "MISSED"))
+	if not ok then table.insert(bad, tostring(key)) end
+end
+local second = median(results.second)
+print(string.format("  second prestige %5.0f min  (%s)", second, range(results.second)))
+if second >= median(results.prestige) then table.insert(bad, "second prestige not faster") end
+if #bad > 0 then error("pacing missed: " .. table.concat(bad, ", ")) end
+print("pacing ok")
