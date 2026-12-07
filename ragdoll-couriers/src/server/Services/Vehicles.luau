@@ -63,6 +63,15 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		local look = template:Clone()
 		local box = look:GetBoundingBox()
 		local move = (at * CFrame.new(spec.centre)) * box:Inverse() -- its bounding box centre onto the spec's
+		-- then a wheel onto the spec's wheel: the suspension is built around those, and the imported box can
+		-- differ from the spec (the Van's wheels floated 0.3 studs, measured)
+		for _, p in look:GetDescendants() do
+			local w = p:IsA("BasePart") and spec.wheels[p.Name]
+			if w then
+				move = CFrame.new((at * w.centre) - (move * p.CFrame).Position) * move
+				break
+			end
+		end
 		for _, p in look:GetDescendants() do
 			if p:IsA("BasePart") then
 				if p.Name == "Body" then

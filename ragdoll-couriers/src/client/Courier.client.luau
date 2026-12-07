@@ -654,6 +654,27 @@ local function seated(): boolean
 	return humanoid ~= nil and seat ~= nil and humanoid.SeatPart == seat
 end
 
+-- While seated the rider weighs nothing, so their weight can't tip the vehicle: measured, a rider at the van's
+-- front seat pitched it 5.1 degrees nose-down (back wheels lifted). Out of the seat (crash, ragdoll) the weight
+-- comes back, so ragdolls still fly properly. This client simulates both the character and the vehicle.
+local function weighRider(character: Model)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	local function apply()
+		local riding = humanoid.SeatPart ~= nil
+		for _, p in character:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Massless = riding
+			end
+		end
+	end
+	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(apply)
+	apply()
+end
+player.CharacterAdded:Connect(weighRider)
+if player.Character then
+	task.spawn(weighRider, player.Character)
+end
+
 -- Chase camera, the gentle way: Roblox's own camera stays in charge, but while you drive forwards and
 -- haven't touched the camera for a moment, it swings round behind the vehicle. Drag to look around as usual.
 local lastManual = 0
@@ -712,7 +733,7 @@ end)
 ---------------------------------------------------------------------------- driving physics
 
 local airSince: number? = nil -- when all four suspension rays lost the ground
-local parkAt: Vector3? = nil -- where the vehicle came to rest with no input (the parking brake holds it there)
+local parkAt: Vector3? = nil -- where the vehicle came to rest with no input (parking holds it there)
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -801,24 +822,24 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 		local dvL = -vl * math.min(1, tune.grip * dt)
 		body.AssemblyLinearVelocity = v + look * dvF * frac + right * dvL * frac
-		-- Parking brake: no input and barely moving, so settle to a stop. Without it the van crept sideways at
-		-- rest (its seat is off-centre, so the rider's weight tilts the springs) and anything rolled down slopes.
-		-- Measured before the hold: ~2 studs a minute of creep from suspension bobbing, even with speed zeroed.
+		-- Parking: no input and barely moving. Measured without it: ~3 studs a minute of creep at rest. Slow sliding is
+		-- eased out, then the vehicle is held where it stopped, gently and in flat world directions only: an earlier
+		-- hold pulled hard along the body's tilted plane, fought the suspension bounce and made the vehicle shake.
 		local idle = math.abs(throttle) < 0.05 and math.abs(steer) < 0.05
 		local now = body.AssemblyLinearVelocity
-		local flat = now - up * now:Dot(up)
-		if idle and flat.Magnitude < 1 then
+		local flatNow = Vector3.new(now.X, 0, now.Z)
+		if idle and flatNow.Magnitude < 1 then
 			parkAt = parkAt or body.Position
-			local off = body.Position - (parkAt :: Vector3)
-			off -= up * off:Dot(up)
-			if off.Magnitude > 3 then -- moved by something else (reset, a hit): hold here instead
+			local off = (body.Position - (parkAt :: Vector3)) * Vector3.new(1, 0, 1)
+			if off.Magnitude > 3 then -- moved by something else (a reset, a hit): hold here instead
 				parkAt, off = body.Position, Vector3.zero
 			end
-			body.AssemblyLinearVelocity = now - flat - off * 5 -- stop, and ease back to the resting spot
+			local pull = if off.Magnitude > 0.05 then -off * 2 else Vector3.zero
+			body.AssemblyLinearVelocity = Vector3.new(pull.X, now.Y, pull.Z)
 		else
 			parkAt = nil
-			if idle and flat.Magnitude < 6 then
-				body.AssemblyLinearVelocity = now - flat * math.min(1, 10 * dt)
+			if idle and flatNow.Magnitude < 6 then
+				body.AssemblyLinearVelocity = now - flatNow * math.min(1, 10 * dt)
 			end
 		end
 
@@ -847,7 +868,8 @@ end)
 ---------------------------------------------------------------------------- guide + parcel label
 
 local guideBeam: Beam? = nil
-local guideA0: Attachment? = nil
+local guideRoot: Attachment? = nil -- the route pointer's ends (Terrain-parented, moved every frame)
+local guideTip: Attachment? = nil
 local parcelGui: BillboardGui? = nil
 
 local beacon: Beam? = nil
@@ -873,12 +895,6 @@ local function updateGuide()
 		end
 		return
 	end
-	if not guideA0 or guideA0.Parent ~= body then
-		if guideA0 then
-			guideA0:Destroy()
-		end
-		guideA0 = make("Attachment", { Position = Vector3.new(0, 3, 0), Parent = body })
-	end
 	local zone = guideMarker
 	zone.Position = job.zonePos
 	zone.Parent = workspace
@@ -888,13 +904,19 @@ local function updateGuide()
 		or make("Attachment", { Name = "GuideTop", Parent = zone })
 	top.WorldPosition = zone.Position + Vector3.new(0, 300, 0)
 	if not guideBeam then
+		-- the route pointer: a short soft trail from your vehicle toward the drop-off that fades at its tip:
+		-- always there and always pointing the right way, never a line cutting across the whole city
 		guideBeam = make("Beam", {
-			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),
-			LightEmission = 1,
-			Width0 = 0.6,
-			Width1 = 0.6,
+			Color = ColorSequence.new(Color3.fromRGB(40, 210, 100)), -- no glow: on the pale road a glow washed it white
+			LightEmission = 0,
+			Width0 = 1.2,
+			Width1 = 0.3,
 			FaceCamera = true,
-			Transparency = NumberSequence.new(0.3),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.15),
+				NumberSequenceKeypoint.new(0.7, 0.4),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
 			Parent = workspace,
 		})
 		-- everyone gets a pillar of light over the drop-off and the line from you to it (navigation is never paid for)
@@ -910,8 +932,32 @@ local function updateGuide()
 		})
 	end
 	local beam = guideBeam :: Beam
-	beam.Attachment0, beam.Attachment1 = guideA0, a1
-	beam.Enabled = true
+	guideTip = guideTip or make("Attachment", { Name = "GuideTip", Parent = workspace.Terrain })
+	guideRoot = guideRoot or make("Attachment", { Name = "GuideRoot", Parent = workspace.Terrain })
+	-- along the road, from just outside the vehicle: drawn from inside it, the line cut through the cargo bed and
+	-- the parcel toward the camera whenever the drop-off was behind you (seen in play)
+	local function onGround(p: Vector3): Vector3
+		local hit = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), rayParams)
+		return if hit then hit.Position + Vector3.new(0, 0.4, 0) else p
+	end
+	-- it always starts at your front bumper, where you're looking: a drop-off behind you shows as the line
+	-- pointing back ("turn around") instead of a line drawn off-screen behind the camera;
+	-- pointing back, it starts at the front corner on the side to turn to, so it runs beside the vehicle (under
+	-- it, the vehicle hid it: seen in play)
+	local cf = body.CFrame
+	local front = body.Position + cf.LookVector * (body.Size.Z / 2 + 1.5)
+	local ahead = (zone.Position - front) * Vector3.new(1, 0, 1)
+	if ahead.Magnitude > 0.1 and ahead.Unit:Dot(cf.LookVector) < 0 then
+		local side = if ahead:Dot(cf.RightVector) >= 0 then 1 else -1
+		front += cf.RightVector * side * (body.Size.X / 2 + 1.5) * -ahead.Unit:Dot(cf.LookVector)
+	end
+	local toward = (zone.Position - front) * Vector3.new(1, 0, 1)
+	if toward.Magnitude > 2 then -- 30 studs out at most; close to the drop-off it reaches the circle
+		guideRoot.WorldPosition = onGround(front)
+		guideTip.WorldPosition = onGround(front + toward.Unit * math.min(toward.Magnitude, 30))
+	end
+	beam.Attachment0, beam.Attachment1 = guideRoot, guideTip
+	beam.Enabled = toward.Magnitude > 2
 	local pillar = beacon :: Beam
 	pillar.Attachment0, pillar.Attachment1, pillar.Enabled = a1, top, true
 	-- anticipation: close to the drop the pillar pulses (faster the closer) and a tick rises every 20 studs

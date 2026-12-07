@@ -1371,11 +1371,30 @@ local function switchVehicle(player: Player, state: State, name: string): boolea
 	if look.Magnitude > 0.1 then
 		at = CFrame.lookAt(at.Position, at.Position + look.Unit)
 	end
+	-- Off the old seat first: sat on a seat that gets destroyed, Roblox ignored the new seat's Sit and the rider
+	-- was left standing in the new vehicle (found in play: switching to the Van from the garage).
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Sit = false
+	end
 	(state.vehicle :: Model):Destroy()
 	state.vehicle = Vehicles.build(player, name, at, profile.upgrades, profile.paint)
 	state.lastV = Vector3.zero
 	state.lastPos = nil -- the new vehicle starts a fresh speed check
-	sitDown(player, state)
+	local vehicle = state.vehicle
+	task.spawn(function() -- seat them, and keep trying for a second until they really are seated
+		for _ = 1, 10 do
+			task.wait(0.1)
+			local seat = seatOf(state)
+			if states[player] ~= state or state.vehicle ~= vehicle or not seat then
+				return
+			end
+			if humanoid and humanoid.SeatPart == seat then
+				return
+			end
+			sitDown(player, state)
+		end
+	end)
 	return true
 end
 
