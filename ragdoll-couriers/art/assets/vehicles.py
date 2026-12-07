@@ -396,7 +396,7 @@ def moped():
     x, y, z, w, d, h = heroes.CRATE
     r, fy, ry = 0.78, 2.15, -2.05
     meta = _meta(
-        seat=(0, -0.45, 0.41),
+        seat=(0, -0.35, 0.41),
         anchor=[(x, y, z)],
         wheels={"FrontWheel": ((0, fy, GROUND + r), r), "RearWheel": ((0, ry, GROUND + r), r)},
         rays=[(-0.8, 2.1, -0.4), (0.8, 2.1, -0.4), (-0.8, -2.1, -0.4), (0.8, -2.1, -0.4)],

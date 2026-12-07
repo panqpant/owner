@@ -16,6 +16,10 @@ x vehicle stats x upgrades decide the handling.
 - The imported model is placed by a wheel onto the spec's wheel. All five vehicles measure a wheel gap of
   0.07–0.10 studs at rest, where the Van used to float at 0.36.
 - Switching vehicles re-seats the rider, retrying for up to a second.
+- **Beat-up Moped** (step 5, tier 1's start from step 12): the Style Bible hero with an open cardboard crate the
+  Scooter's size, so it carries what the Scooter carries. Slower (0.85 speed), tips easier (0.7 upright) and throws
+  you off sooner (0.85 crash resist), all tested. The crate sits 0.24 studs behind the rider's back (measured in Play);
+  the first build had them 0.11 studs inside it. Not in the Garage until step 12; ride it with RIDE NEXT ([[Test Panel]]).
 - Bumps damage the parcel; hard tilts and impacts crash you ([[Crashes and Ragdoll]]).
 - Traffic and pedestrians make the route; near misses pay a little.
 

@@ -124,7 +124,7 @@ def moped(game=False):
     return parts
 
 
-CRATE = (0.0, -2.0, 1.33, 2.6, 2.4, 1.8)  # centre x, y, z and outer w, d, h: the Scooter's box size
+CRATE = (0.0, -2.35, 1.33, 2.6, 2.4, 1.8)  # centre x, y, z and outer w, d, h: the Scooter's box size, clear of the rider's back
 
 
 def _crate(m: Mesh, wall=0.18):
@@ -133,9 +133,9 @@ def _crate(m: Mesh, wall=0.18):
     x, y, z, w, d, h = CRATE
     top, bottom = z + h / 2, z - h / 2
     for sx in (-1, 1):  # the rack, long enough for the big box
-        m.tube((sx * 0.55, -0.85, 0.36), (sx * 0.55, -3.1, 0.36), 0.06, "steel")
+        m.tube((sx * 0.55, -0.85, 0.36), (sx * 0.55, -3.45, 0.36), 0.06, "steel")
         m.tube((sx * 0.55, -1.25, 0.36), (sx * 0.4, -1.1, -0.3), 0.05, "steel")
-    m.tube((-0.55, -3.1, 0.36), (0.55, -3.1, 0.36), 0.06, "steel")
+    m.tube((-0.55, -3.45, 0.36), (0.55, -3.45, 0.36), 0.06, "steel")
     m.box((w - 0.04, d - 0.04, wall), (x, y, bottom + wall / 2), "cardboard", bevel=0.05)  # inset: flush faces z-fight
     for sx in (-1, 1):
         m.box((wall, d, h), (x + sx * (w / 2 - wall / 2), y, z), "cardboard", bevel=0.05)

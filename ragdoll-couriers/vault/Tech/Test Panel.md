@@ -7,6 +7,9 @@ F2 in Studio playtests: +10,000 coins, +1 level, every vehicle, finish the curre
 par, anti-cheat still runs), shelf +8 hours, wipe the save (kicks you; Play again as a new player).
 The server ignores it outside Studio.
 
+**RIDE NEXT** cycles through every vehicle that has a model (`VehicleSpecs`), in name order, including ones not on
+sale yet. It neither grants the vehicle nor changes the equipped one, because Studio Play saves to the real save.
+
 ## F3: performance budget
 F3 in Studio shows FPS, ping, memory, streamed-in parts, instances, moving physics parts, traffic, pedestrians and
 the quality level. Each budgeted number is marked OK or OVER: PC needs 55 FPS, 2.5 GB and 40k parts; a phone needs

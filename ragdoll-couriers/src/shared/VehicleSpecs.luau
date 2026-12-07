@@ -3,11 +3,11 @@
 return {
 	Moped = {
 		model = "Vehicle_Moped",
-		size = Vector3.new(3.354, 4.573, 6.205),
-		centre = Vector3.new(-0.036, 0.487, 0.173),
-		seat = Vector3.new(0, 0.41, 0.45),
-		anchors = { Vector3.new(0.0, 1.33, 2.0) },
-		boxCentre = Vector3.new(0.0, 1.33, 2.0),
+		size = Vector3.new(3.354, 4.573, 6.555),
+		centre = Vector3.new(-0.036, 0.487, 0.347),
+		seat = Vector3.new(0, 0.41, 0.35),
+		anchors = { Vector3.new(0.0, 1.33, 2.35) },
+		boxCentre = Vector3.new(0.0, 1.33, 2.35),
 		boxInner = Vector3.new(2.24, 1.62, 2.04),
 		rays = {
 			Vector3.new(-0.8, -0.4, -2.1),
