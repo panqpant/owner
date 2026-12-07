@@ -41,6 +41,7 @@ local Social = require(Services.Social) -- name tags, friends, convoy
 local Leaderboard = require(Services.Leaderboard) -- keeps the Hub's leaderboard board up to date (and the TOP menu)
 local World = require(Services.World)
 local Actors = require(Services.Actors)
+require(Services.Avatars) -- real Roblox avatars for the pedestrians
 local Vehicles = require(Services.Vehicles)
 local Ragdoll = require(Services.Ragdoll)
 local Travel = require(Services.Travel) -- between places (one shared save)

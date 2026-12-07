@@ -572,6 +572,9 @@ Config.HistoryLength = 50
 
 -- Pedestrians (city only)
 Config.PedHitSpeed = 10 -- studs/s: slower than this and you just nudge past
+-- Pedestrians are real Roblox avatars (server/Services/Avatars): this server's players plus `random` random
+-- users (ids 1..maxUserId; missing ids are skipped), at most `max` distinct looks.
+Config.PedAvatars = { random = 16, max = 24, maxUserId = 4000000000 }
 Config.PedHitDamage = 10 -- condition lost when you clip someone (and the no-crash bonus goes)
 Config.NearMissSpeed = 25 -- studs/s: brush past someone at least this fast...
 Config.NearMissRange = 8 -- ...within this many studs, without touching...

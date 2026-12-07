@@ -6,8 +6,10 @@
 -- Customers on foot and parcel thieves are different: the server announces them ("Actor") with a path,
 -- speed and server-clock start time, and every client draws them in the same place from that.
 --
--- Models: ReplicatedStorage.PedAssets.Ped_* (import art/export/Ped_*.fbx there: six MeshParts each,
--- named Torso, Head, LArm, RArm, LLeg, RLeg, front facing -Z). Until then, block people stand in.
+-- Models: real Roblox avatars from ReplicatedStorage.PedAvatars (built by server/Services/Avatars), walking with
+-- Roblox's own R15 walk and idle animations. Until those load (or with no web access): the Blender people in
+-- ReplicatedStorage.PedAssets.Ped_* (six MeshParts each, named Torso, Head, LArm, RArm, LLeg, RLeg, front
+-- facing -Z), or block people.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,7 +72,24 @@ type Ped = {
 	yaw: number,
 	missed: boolean, -- a near miss already counted for this one
 	hit: boolean,
+	-- avatars only: the anchored root is moved, the animations move the limbs
+	root: BasePart?,
+	lift: number, -- root height above the feet
+	walkTrack: AnimationTrack?,
+	idleTrack: AnimationTrack?,
 }
+
+local avatarFolder = ReplicatedStorage:WaitForChild("PedAvatars", 10)
+local WALK_ANIM, IDLE_ANIM = "rbxassetid://913402848", "rbxassetid://507766666" -- Roblox's default R15 walk and idle
+local WALK_ANIM_SPEED = 8 -- studs/s the walk cycle is made for: played faster or slower to match, so feet don't slide
+
+local function avatars(): { Model }
+	local list = if avatarFolder then avatarFolder:GetChildren() else {}
+	table.sort(list, function(a, b)
+		return a.Name < b.Name
+	end) -- the same order on every client, so a customer looks the same to everyone
+	return list :: { Model }
+end
 
 local templates: { [string]: Model } = {}
 local templateList: { Model } = {}
@@ -118,7 +137,56 @@ local pedFolder = Instance.new("Folder")
 pedFolder.Name = "Pedestrians"
 pedFolder.Parent = workspace
 
-local function newPed(walk: WalkMath.Path, s: number, modelName: string?): Ped
+local function loadTrack(animator: Animator, id: string): AnimationTrack
+	local animation = Instance.new("Animation")
+	animation.AnimationId = id
+	return animator:LoadAnimation(animation)
+end
+
+local function newAvatarPed(template: Model, walk: WalkMath.Path, s: number): Ped?
+	local model = template:Clone()
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root then
+		model:Destroy()
+		return nil
+	end
+	humanoid.EvaluateStateMachine = false -- no physics states: we place it, the animations pose it
+	root.Anchored = true
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", humanoid)
+	model.Parent = pedFolder
+	local walkTrack, idleTrack = loadTrack(animator, WALK_ANIM), loadTrack(animator, IDLE_ANIM)
+	idleTrack:Play()
+	return {
+		model = model,
+		parts = {},
+		rest = {},
+		joints = {},
+		walk = walk,
+		s = s,
+		dir = if math.random() < 0.5 then 1 else -1,
+		speed = 3.5 + math.random() * 2.5,
+		pause = 0,
+		phase = 0,
+		yaw = 0,
+		missed = false,
+		hit = false,
+		root = root,
+		lift = humanoid.HipHeight + root.Size.Y / 2,
+		walkTrack = walkTrack,
+		idleTrack = idleTrack,
+	}
+end
+
+local function newPed(walk: WalkMath.Path, s: number, modelName: string?, pick: number?): Ped
+	local list = avatars()
+	if #list > 0 then
+		local index = if pick then pick % #list + 1 else math.random(#list)
+		local ped = newAvatarPed(list[index], walk, s)
+		if ped then
+			return ped
+		end
+	end
 	local template = if modelName then templates[modelName] else nil
 	template = template or (if #templateList > 0 then templateList[math.random(#templateList)] else nil)
 	local model = if template then template:Clone() else blockPerson()
@@ -163,6 +231,23 @@ local function pose(ped: Ped, here: Vector3, face: Vector3, moving: boolean, dt:
 	local targetYaw = math.atan2(-face.X, -face.Z)
 	local turn = (targetYaw - ped.yaw + math.pi) % (2 * math.pi) - math.pi
 	ped.yaw += turn * math.min(1, dt * 8)
+	local root = ped.root
+	if root then
+		local walkTrack, idleTrack = ped.walkTrack :: AnimationTrack, ped.idleTrack :: AnimationTrack
+		if moving and not walkTrack.IsPlaying then
+			walkTrack:Play(0.2)
+			idleTrack:Stop(0.2)
+		elseif not moving and walkTrack.IsPlaying then
+			walkTrack:Stop(0.2)
+			idleTrack:Play(0.2)
+		end
+		if moving then
+			walkTrack:AdjustSpeed(ped.speed / WALK_ANIM_SPEED)
+		end
+		table.insert(moveParts, root)
+		table.insert(moveCFrames, CFrame.new(here + Vector3.new(0, ped.lift, 0)) * CFrame.Angles(0, ped.yaw, 0))
+		return
+	end
 	ped.phase += dt * (if moving then ped.speed * 1.7 else 0)
 	local swing = math.sin(ped.phase) * (if moving then math.min(0.6, ped.speed * 0.09) else 0)
 	local bob = if moving then math.abs(math.cos(ped.phase)) * 0.12 else 0
@@ -224,8 +309,54 @@ end
 
 ---------------------------------------------------------------------------- ragdolls
 
+local function fadeAndRemove(model: Model)
+	task.delay(RAGDOLL_TIME, function()
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 1 then
+				TweenService:Create(p, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+			end
+		end
+		task.wait(0.7)
+		model:Destroy()
+	end)
+end
+
+local function ragdollAvatar(ped: Ped, root: BasePart, fling: Vector3, spin: Vector3)
+	for _, track in { ped.walkTrack, ped.idleTrack } do
+		(track :: AnimationTrack):Stop(0)
+	end
+	for _, motor in ped.model:GetDescendants() do
+		if motor:IsA("Motor6D") and motor.Name ~= "Root" and motor.Part0 and motor.Part1 then
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.CFrame, a1.CFrame = motor.C0, motor.C1
+			a0.Parent, a1.Parent = motor.Part0, motor.Part1
+			local socket = Instance.new("BallSocketConstraint")
+			socket.Attachment0, socket.Attachment1 = a0, a1
+			socket.LimitsEnabled = true
+			socket.UpperAngle = 60
+			socket.Parent = motor.Parent
+			motor.Enabled = false
+		end
+	end
+	for _, p in ped.model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = p.Parent == ped.model and p ~= root -- body parts bounce off the road; accessories don't
+		end
+	end
+	root.Anchored = false
+	root.AssemblyLinearVelocity = fling
+	root.AssemblyAngularVelocity = spin
+end
+
 local function ragdoll(ped: Ped, hitVelocity: Vector3)
 	ped.hit = true
+	local fling = hitVelocity * 0.85 + Vector3.new(0, 22 + math.random() * 10, 0)
+	local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
+	if ped.root then
+		ragdollAvatar(ped, ped.root, fling, spin)
+		fadeAndRemove(ped.model)
+		return
+	end
 	local torso = ped.parts[1]
 	for k, p in ped.parts do
 		if k > 1 then
@@ -242,21 +373,13 @@ local function ragdoll(ped: Ped, hitVelocity: Vector3)
 			joint.Parent = p
 		end
 	end
-	local fling = hitVelocity * 0.85 + Vector3.new(0, 22 + math.random() * 10, 0)
-	local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
 	for _, p in ped.parts do
 		p.Anchored = false
 		p.CanCollide = true
 		p.AssemblyLinearVelocity = fling
 		p.AssemblyAngularVelocity = spin
 	end
-	task.delay(RAGDOLL_TIME, function()
-		for _, p in ped.parts do
-			TweenService:Create(p, TweenInfo.new(0.6), { Transparency = 1 }):Play()
-		end
-		task.wait(0.7)
-		ped.model:Destroy()
-	end)
+	fadeAndRemove(ped.model)
 end
 
 ---------------------------------------------------------------------------- customers and thieves (from the server)
@@ -290,7 +413,7 @@ end
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Actor" then
 		local path = WalkMath.path(data.points)
-		local ped = newPed(path, data.s0, data.model)
+		local ped = newPed(path, data.s0, data.model, data.id)
 		ped.speed = data.speed
 		if data.kind == "thief" then
 			tag(ped.model, "THIEF!", Color3.fromRGB(255, 70, 70))
@@ -311,6 +434,7 @@ end)
 ---------------------------------------------------------------------------- the loop
 
 local spawnTimer = 0
+local startedAt = os.clock()
 
 RunService.Heartbeat:Connect(function(dt)
 	local focus = camera.Focus.Position
@@ -321,7 +445,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local speed = riderVel.Magnitude
 
 	spawnTimer -= dt
-	if spawnTimer <= 0 then
+	-- hold off until a few avatars have loaded (up to 15 s), or the first crowd is all one look
+	local waiting = os.clock() - startedAt < 15 and avatarFolder ~= nil and #avatarFolder:GetChildren() < 6
+	if spawnTimer <= 0 and not waiting then
 		spawnTimer = 0.25
 		if #live < (if player:GetAttribute("LowQuality") then MAX_PEDS // 2 else MAX_PEDS) then -- Quality.client
 			trySpawn(focus)
