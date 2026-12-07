@@ -14,8 +14,8 @@ when the place is published and API access is on.
   Promotion stars stay as `rank` for now; step 18 converts them to Global Stars.
 - **A save from a newer version** (one place updated before another) is never played or written: the player is
   kicked with "please rejoin".
-- Tested on three v1 saves in `tests/fixtures/saves_v1.json`. Still to do: a check on real live saves once the
-  game is published.
+- Tested on three v1 saves in `tests/fixtures/saves_v1.json`. The owner's real v1 save (the live DataStore,
+  read from Studio) migrated cleanly on 7 Dec 2026: version 2, tier 3, coins and level kept, lock released.
 
 ## Size
 Roblox refuses a save over 4 MB. Past 3.5 MB, `Profile.fit` trims old history and receipts; a save still too big
