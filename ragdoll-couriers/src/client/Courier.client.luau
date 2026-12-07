@@ -337,12 +337,25 @@ local menuGrid = make("UIGridLayout", {
 	Parent = menu,
 })
 Ui.onResize(function(_, height)
-	local rows = math.max(2, math.floor((height - 90 - (if Ui.touch then 220 else 20)) / 86))
+	-- on PC, start below Roblox's player list (top right, a row per player): at 90 it hid JOBS in the live game.
+	-- shortcut: room for about 8 rows of players; a fuller list scrolls over the top buttons, toggle it with Tab.
+	-- Phones collapse the list behind a button, so they keep the top spot.
+	local top = if Ui.touch then 90 else math.max(90, math.floor(height * 0.36))
+	local rows = math.max(2, math.floor((height - top - (if Ui.touch then 220 else 20)) / 86))
 	local cols = math.ceil(10 / rows) -- (ten buttons, two of them only sometimes shown)
 	menuGrid.FillDirectionMaxCells = rows
 	menu.Size = UDim2.fromOffset(cols * 84, rows * 86)
-	menu.Position = UDim2.new(1, -16 - cols * 84, 0, 90)
+	menu.Position = UDim2.new(1, -16 - cols * 84, 0, top)
 end)
+
+-- Roblox's chat window opens top left, over the coins and level. On PC it goes bottom left, which is free;
+-- phones keep it collapsed behind the chat button until it's tapped.
+if not Ui.touch then
+	local chatWindow = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+	if chatWindow then
+		chatWindow.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	end
+end
 local menuCount = 0
 local function menuButton(label: string, colour: Color3, icon: string, letter: string): (TextButton, Frame)
 	menuCount += 1
