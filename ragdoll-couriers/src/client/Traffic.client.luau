@@ -35,6 +35,8 @@ type Car = {
 	model: Model?,
 	parts: { BasePart },
 	rest: { CFrame },
+	crushedUntil: number?, -- flattened by your Monster Truck (only on your screen) until then
+	fullSize: { Vector3 }?,
 }
 local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
 local cars: { Car } = {}
@@ -102,6 +104,33 @@ local function spawnCar(car: Car)
 	end
 	model.Parent = folder
 	car.model = model
+	car.crushedUntil, car.fullSize = nil, nil
+end
+
+-- The Monster Truck drives over traffic: a car it reaches is squashed flat and lets you through, then pops back
+-- up a few seconds later. Checked against the truck's footprint (plus a car's length) so it flattens before you hit.
+local CRUSH_SECONDS, CRUSH_HEIGHT = 5, 0.25
+local function crush(car: Car, now: number)
+	car.crushedUntil = now + CRUSH_SECONDS
+	car.fullSize = {}
+	for k, p in car.parts do
+		(car.fullSize :: { Vector3 })[k] = p.Size
+		p.Size *= Vector3.new(1, CRUSH_HEIGHT, 1)
+		p.CanCollide = false
+	end
+end
+local function uncrush(car: Car)
+	for k, p in car.parts do
+		p.Size = (car.fullSize :: { Vector3 })[k]
+		p.CanCollide = true
+	end
+	car.crushedUntil, car.fullSize = nil, nil
+end
+local function myMonster(): BasePart?
+	local vehicles = workspace:FindFirstChild("Vehicles")
+	local model = vehicles and vehicles:FindFirstChild(Players.LocalPlayer.Name)
+	local body = model and model:FindFirstChild("Body") :: BasePart?
+	return if body and body:GetAttribute("Vehicle") == "MonsterTruck" then body else nil
 end
 
 ---------------------------------------------------------------------------- hazards
@@ -221,8 +250,21 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 
+	local monster = myMonster()
 	for _, car in drawn do
-		local stopped = not jammed and car.lag < MAX_LAG and blocked(car, riders) -- a jammed car isn't moving anyway
+		if car.crushedUntil and now >= car.crushedUntil then
+			uncrush(car)
+		end
+		if monster and not car.crushedUntil and car.model then
+			local d = ((car.pos :: Vector3) - monster.Position) * Vector3.new(1, 0, 1)
+			local fwd = monster.CFrame.LookVector * Vector3.new(1, 0, 1)
+			local along = d:Dot(fwd.Unit)
+			if math.abs(along) < 13 and (d - fwd.Unit * along).Magnitude < 7 then
+				crush(car, now)
+			end
+		end
+		local crushed = car.crushedUntil ~= nil
+		local stopped = crushed or not jammed and car.lag < MAX_LAG and blocked(car, riders) -- a jammed car isn't moving anyway
 		car.lag = if stopped then car.lag + car.speed * dt else math.max(0, car.lag - car.speed * CATCH_UP * dt)
 		if not car.model then
 			spawnCar(car)
@@ -231,7 +273,11 @@ RunService.Heartbeat:Connect(function(dt)
 		local velocity = if stopped or jammed then Vector3.zero else look * car.speed
 		for k, p in car.parts do
 			table.insert(moveParts, p)
-			table.insert(moveCFrames, CFrame.lookAt(pos, pos + look) * car.rest[k])
+			local rest = car.rest[k]
+			if crushed then -- flattened onto its underside
+				rest = CFrame.new(rest.Position * Vector3.new(1, CRUSH_HEIGHT, 1)) * rest.Rotation
+			end
+			table.insert(moveCFrames, CFrame.lookAt(pos, pos + look) * rest)
 			p.AssemblyLinearVelocity = velocity -- so a hit shoves you along with it
 		end
 	end

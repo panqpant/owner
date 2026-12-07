@@ -1,0 +1,245 @@
+{
+ "triangles": 21516,
+ "parts": {
+  "FrontLeft": {
+   "triangles": 1520,
+   "centre": [
+    -2.7,
+    -0.45,
+    -5.8
+   ]
+  },
+  "FrontRight": {
+   "triangles": 1520,
+   "centre": [
+    2.7,
+    -0.45,
+    -5.8
+   ]
+  },
+  "RearLeft": {
+   "triangles": 1520,
+   "centre": [
+    -2.85,
+    -0.45,
+    3.9
+   ]
+  },
+  "RearRight": {
+   "triangles": 1520,
+   "centre": [
+    2.85,
+    -0.45,
+    3.9
+   ]
+  },
+  "Paint": {
+   "triangles": 564,
+   "centre": [
+    0.0,
+    3.35,
+    -3.35
+   ]
+  },
+  "Body": {
+   "triangles": 5512,
+   "centre": [
+    0.0,
+    3.7,
+    -1.555
+   ]
+  },
+  "TrailerBody": {
+   "triangles": 3280,
+   "centre": [
+    0.0,
+    3.2,
+    13.815
+   ]
+  },
+  "TrailerWheelL1": {
+   "triangles": 1520,
+   "centre": [
+    -2.85,
+    -0.45,
+    20.4
+   ]
+  },
+  "TrailerWheelR1": {
+   "triangles": 1520,
+   "centre": [
+    2.85,
+    -0.45,
+    20.4
+   ]
+  },
+  "TrailerWheelL2": {
+   "triangles": 1520,
+   "centre": [
+    -2.85,
+    -0.45,
+    22.2
+   ]
+  },
+  "TrailerWheelR2": {
+   "triangles": 1520,
+   "centre": [
+    2.85,
+    -0.45,
+    22.2
+   ]
+  }
+ },
+ "size_studs": [
+  8.5,
+  10.35,
+  34.76
+ ],
+ "seat": [
+  0,
+  0.4,
+  -2.4
+ ],
+ "parcelAnchors": [
+  [
+   -1.8,
+   3.7,
+   9.0
+  ],
+  [
+   1.8,
+   3.7,
+   9.0
+  ],
+  [
+   -1.8,
+   3.7,
+   18.4
+  ],
+  [
+   1.8,
+   3.7,
+   18.4
+  ]
+ ],
+ "wheels": {
+  "FrontLeft": {
+   "centre": [
+    -2.7,
+    -0.45,
+    -5.8
+   ],
+   "radius": 1.35
+  },
+  "FrontRight": {
+   "centre": [
+    2.7,
+    -0.45,
+    -5.8
+   ],
+   "radius": 1.35
+  },
+  "RearLeft": {
+   "centre": [
+    -2.85,
+    -0.45,
+    3.9
+   ],
+   "radius": 1.35
+  },
+  "RearRight": {
+   "centre": [
+    2.85,
+    -0.45,
+    3.9
+   ],
+   "radius": 1.35
+  }
+ },
+ "rayPoints": [
+  [
+   -2.6,
+   -0.6,
+   -5.8
+  ],
+  [
+   2.6,
+   -0.6,
+   -5.8
+  ],
+  [
+   -2.6,
+   -0.6,
+   3.9
+  ],
+  [
+   2.6,
+   -0.6,
+   3.9
+  ]
+ ],
+ "capacity": 4,
+ "sizeClass": 5,
+ "rideHeight": 2.2,
+ "groundY": -1.8,
+ "boxInnerSize": [
+  7.0,
+  4.4,
+  20.6
+ ],
+ "trailer": {
+  "kingpin": [
+   0,
+   0.8,
+   3.6
+  ],
+  "body": [
+   6.6,
+   0.5,
+   21.4
+  ],
+  "bodyCentre": [
+   0,
+   1.25,
+   13.7
+  ],
+  "wheels": {
+   "TrailerWheelL1": {
+    "centre": [
+     -2.85,
+     -0.45,
+     20.4
+    ],
+    "radius": 1.35,
+    "width": 1.5
+   },
+   "TrailerWheelR1": {
+    "centre": [
+     2.85,
+     -0.45,
+     20.4
+    ],
+    "radius": 1.35,
+    "width": 1.5
+   },
+   "TrailerWheelL2": {
+    "centre": [
+     -2.85,
+     -0.45,
+     22.2
+    ],
+    "radius": 1.35,
+    "width": 1.5
+   },
+   "TrailerWheelR2": {
+    "centre": [
+     2.85,
+     -0.45,
+     22.2
+    ],
+    "radius": 1.35,
+    "width": 1.5
+   }
+  }
+ }
+}

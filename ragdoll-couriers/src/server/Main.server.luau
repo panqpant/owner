@@ -150,7 +150,7 @@ local function attachParcel(state: State)
 	if not parcel or not vehicle or not vehicle.PrimaryPart then
 		return
 	end
-	local anchor = vehicle.PrimaryPart:FindFirstChild("ParcelAnchor") :: Attachment
+	local anchor = vehicle:FindFirstChild("ParcelAnchor", true) :: Attachment -- on the body, or on a trailer
 	parcel.CFrame = anchor.WorldCFrame
 	parcel.AssemblyLinearVelocity = vehicle.PrimaryPart.AssemblyLinearVelocity
 	local ap = parcel:FindFirstChild("AlignPosition") :: AlignPosition

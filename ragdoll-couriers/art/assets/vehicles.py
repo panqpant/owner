@@ -18,7 +18,7 @@ import math
 from lib import Mesh
 
 GROUND = -1.8
-FACTORY = {"Moped": "coral", "StuntBike": "lime", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
+FACTORY = {"Moped": "coral", "StuntBike": "lime", "BoxVan": "blue", "PickupTruck": "teal", "DeliveryTruck": "red", "Semi": "purple", "Snowmobile": "magenta", "MonsterTruck": "lime", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
 
 
 def _wheel(name, r, w, y, x=0.0, hub="chrome", cap="white"):
@@ -316,15 +316,51 @@ def cargobike():
     return objs, meta
 
 
-def van():
-    """Rounded cab-over delivery truck with an open, railed bed so parcels can fly out."""
-    colour = FACTORY["Van"]
+def van(box=False):
+    """Rounded cab-over delivery truck with an open, railed bed so parcels can fly out. box=True is tier 3's Box
+    Van: the same cab with a tall courier box, open at the back so the chase camera sees the load."""
+    colour = FACTORY["BoxVan" if box else "Van"]
     paint, body = Mesh("Paint"), Mesh("Body")
     r = 1.15
     fy, ry = 3.9, -3.6
     hz = GROUND + r
     # Chassis and bed
     body.box((5.4, 12.6, 0.6), (0, -0.2, -0.25), "charcoal", bevel=0.12)
+    if box:
+        _box_body(paint, body, colour)
+    else:
+        _open_bed(paint, body, colour)
+    for sx in (-1, 1):
+        body.box((0.12, 0.6, 0.9), (sx * 2.6, -6.3, -0.75), "rubber", bevel=0.03)  # mud flaps
+    body.box((6.4, 0.5, 0.5), (0, -6.45, -0.25), "charcoal", bevel=0.18)  # rear bumper
+    for sx in (-1, 1):
+        body.box((0.7, 0.12, 0.42), (sx * (2.15 if box else 2.5), -6.5 if box else -6.34, 0.6), "taillight", bevel=0.08)
+    _cabover(paint, body, colour)
+    # Wheel arches
+    for y in (fy, ry):
+        for sx in (-1, 1):
+            body.box((0.45, 2.9, 0.4), (sx * 3.0, y, hz + r + 0.25), "black", bevel=0.15)
+    wheels, objs = {}, []
+    for name, y in (("FrontLeft", fy), ("FrontRight", fy), ("RearLeft", ry), ("RearRight", ry)):
+        x = -2.55 if "Left" in name else 2.55
+        objs.append(_wheel(name, r, 0.9, y, x=x, hub="white"))
+        wheels[name] = ((x, y, hz), r)
+    objs = [paint.done(), body.done()] + objs
+    az, inner = (2.25, [5.7, 3.6, 7.0]) if box else (1.4, [5.7, 2.5, 7.2])  # anchors sit half the box height up off the floor (0.45)
+    meta = _meta(
+        seat=(0, 3.6, 0.2),  # centred and low: heads stay under the roof and arms inside the doors (measured in play)
+        anchor=[(-1.5, -1.3, az), (1.5, -1.3, az), (-1.5, -4.2, az), (1.5, -4.2, az)],
+        wheels=wheels,
+        rays=[(-2.5, 3.9, -0.6), (2.5, 3.9, -0.6), (-2.5, -3.6, -0.6), (2.5, -3.6, -0.6)],
+        capacity=4,
+        size_class=3,
+        extra={"boxInnerSize": inner},
+    )
+    return objs, meta
+
+
+def _open_bed(paint, body, colour):
+    """The Van's bed: low painted sides, steel rails, a tailgate."""
     paint.box((6.2, 7.4, 0.4), (0, -2.6, 0.25), colour, bevel=0.14)  # bed floor
     for sx in (-1, 1):
         paint.box((0.28, 7.4, 1.3), (sx * 2.98, -2.6, 1.05), colour, bevel=0.1)  # bed sides
@@ -333,13 +369,213 @@ def van():
         for y in (-5.9, -4.3, -0.9):
             body.box((0.44, 0.3, 2.2), (sx * 2.98, y, 1.5), "steel", bevel=0.1)  # rail posts: 0.08 proud of the bed sides each way (0.01 z-fought in play)
         body.tube((sx * 2.98, -6.2, 2.6), (sx * 2.98, 1.0, 2.6), 0.13, "steel")
-        body.box((0.12, 0.6, 0.9), (sx * 2.6, -6.3, -0.75), "rubber", bevel=0.03)  # mud flaps
     paint.box((6.2, 0.28, 1.3), (0, -6.18, 1.05), colour, bevel=0.1)  # tailgate
     _badge(body, (0, -6.33, 1.05), "-y", 0.48, disc="red")
-    body.box((6.4, 0.5, 0.5), (0, -6.45, -0.25), "charcoal", bevel=0.18)  # rear bumper
+
+
+def _box_body(paint, body, colour, y=-2.6, d=7.4, z0=0.45, h=4.95, w=6.2, badge="red"):
+    """A courier box over a truck bed: painted outside, cream inside so the load reads, open at the back with the
+    shutter rolled up, a big badge, speed stripes and a reflective band down each side. z0 is the deck's top."""
+    zc, hw = z0 + h / 2, w / 2
+    body.box((w, d, 0.4), (0, y, z0 - 0.2), "charcoal", bevel=0.1)  # floor
+    body.box((w - 0.6, d - 0.4, 0.06), (0, y, z0 + 0.02), "wood", bevel=0)  # deck boards, inside only
     for sx in (-1, 1):
-        body.box((0.7, 0.12, 0.42), (sx * 2.5, -6.34, 0.6), "taillight", bevel=0.08)
-    # Cab: soft and round, like a toy truck
+        paint.box((0.12, d, h), (sx * (hw - 0.06), y, zc), colour, bevel=0.05)  # outer skin
+        body.box((0.12, d - 0.3, h - 0.1), (sx * (hw - 0.18), y + 0.05, zc), "cream", bevel=0.03)  # inner lining
+        body.box((0.04, d - 0.4, 0.45), (sx * (hw + 0.01), y, z0 + 0.75), "white", bevel=0)  # reflective band
+        _badge(body, (sx * hw, y + d * 0.15, z0 + h * 0.54), "+x" if sx > 0 else "-x", h * 0.21, disc=badge)
+        for k, c in enumerate(("yellow", "orange", "red")):  # speed stripes raking back, proud of the band
+            body.box((0.04, 0.42 * h / 4.95, h * 0.85), (sx * (hw + 0.07), y - d * 0.22 - k * 0.62 * h / 4.95, zc), c, rot=(-28, 0, 0), bevel=0)
+        for k in range(4):
+            body.box((0.06, 0.3, 0.16), (sx * (hw + 0.01), y + d / 2 - 0.6 - k * (d - 1.2) / 3, z0 + 0.3), "orange", bevel=0.03)  # side markers
+        body.box((0.36, 0.34, h + 0.1), (sx * (hw - 0.15), y - d / 2 - 0.05, zc), "steel", bevel=0.08)  # rear corner posts
+    paint.box((w, 0.24, h), (0, y + d / 2 - 0.12, zc), colour, bevel=0.05)  # front wall, against the cab
+    paint.box((w + 0.24, d + 0.24, 0.3), (0, y, z0 + h + 0.1), colour, bevel=0.12)  # roof
+    body.box((w - 0.2, d - 0.3, 0.06), (0, y + 0.05, z0 + h - 0.08), "cream", bevel=0)  # ceiling lining
+    body.box((w, 0.36, 0.75), (0, y - d / 2 - 0.05, z0 + h - 0.3), "steel", bevel=0.08)  # rear header
+    body.cyl(0.42, w - 0.7, (0, y - d / 2 + 0.4, z0 + h - 0.55), "charcoal", rot=(0, 90, 0), segments=20, bevel=0.05)  # rolled-up shutter
+    for sx in (-1, 1):
+        body.box((0.25, 0.1, 0.25), (sx * (hw - 0.6), y - d / 2 - 0.25, z0 + h + 0.05), "orange", bevel=0.04)  # top clearance lights
+
+
+def _offroad_wheel(name, r, w, y, x, hub):
+    """A big knobbly tyre: the toy tyre plus chunky tread blocks round the outside."""
+    m = Mesh(name).tire(r, w, (0, 0, 0), "rubber", hub)
+    for k in range(18):
+        a = k * math.tau / 18
+        for sx in (-1, 1):
+            m.box((w * 0.42, 0.34, 0.2), (sx * w * 0.22, math.cos(a) * (r + 0.04), math.sin(a) * (r + 0.04)), "rubber", rot=(-math.degrees(a) + 90, 0, 0), bevel=0.05)
+    for sx in (-1, 1):
+        m.cyl(r * 0.3, 0.08, (sx * w * 0.5, 0, 0), "chrome", rot=(0, 90, 0), segments=16, bevel=0.03)
+        for k in range(6):
+            a = k * math.tau / 6
+            m.cyl(0.07, 0.06, (sx * w * 0.52, math.cos(a) * r * 0.42, math.sin(a) * r * 0.42), "charcoal", rot=(0, 90, 0), segments=8, bevel=0)
+    return m.done((x, y, GROUND + r))
+
+
+def pickup():
+    """Tier 4's Pickup Truck, the depot boss's own ride: a bonneted cab, a bull bar, a roll bar of spotlights and an
+    open bed with tie-down rails (a Van-sized load, lashed down)."""
+    colour = FACTORY["PickupTruck"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    r = 1.15
+    fy, ry = 4.6, -4.4
+    hz = GROUND + r
+    body.box((5.2, 14.4, 0.6), (0, -0.6, -0.3), "charcoal", bevel=0.12)  # chassis
+    # Bonnet: long, a bulge down the middle
+    paint.box((6.0, 3.8, 1.9), (0, 4.95, 0.95), colour, bevel=0.55, segments=3)
+    paint.box((2.2, 3.4, 0.4), (0, 4.95, 1.9), colour, bevel=0.18)  # bulge
+    body.box((0.5, 0.8, 0.12), (0, 4.0, 2.1), "charcoal", bevel=0.04)  # scoop
+    # Grille, lights, bull bar
+    body.box((4.4, 0.24, 1.3), (0, 6.82, 0.95), "chrome", bevel=0.12)
+    for i in range(4):
+        body.box((3.8, 0.12, 0.14), (0, 6.95, 0.5 + i * 0.3), "charcoal", bevel=0.03)
+    _badge(body, (0, 6.95, 0.95), "+y", 0.32, disc="red")
+    for sx in (-1, 1):
+        body.box((0.9, 0.2, 0.6), (sx * 2.45, 6.82, 1.25), "chrome", bevel=0.1)
+        body.box((0.72, 0.22, 0.44), (sx * 2.45, 6.86, 1.25), "headlight", bevel=0.08)
+        body.box((0.5, 0.16, 0.2), (sx * 2.45, 6.86, 0.7), "orange", bevel=0.05)
+        body.tube((sx * 1.6, 7.35, -0.3), (sx * 1.6, 7.35, 1.6), 0.12, "steel")  # bull bar uprights
+    body.sweep([(-2.6, 7.3, 0.2), (-2.4, 7.4, 1.6), (2.4, 7.4, 1.6), (2.6, 7.3, 0.2)], 0.12, "steel")
+    body.box((6.4, 0.6, 0.6), (0, 7.0, -0.2), "charcoal", bevel=0.2)  # front bumper
+    body.box((1.5, 0.1, 0.42), (0, 7.32, -0.2), "white", bevel=0.04)  # plate
+    # Cab: tall enough for a seated rider (the Van's 5.25 roof, measured in play)
+    paint.box((6.0, 4.0, 5.0), (0, 1.05, 2.75), colour, bevel=0.6, segments=3)
+    body.box((6.04, 3.9, 0.3), (0, 1.05, 0.7), "charcoal", bevel=0.12)  # belt line
+    body.box((5.0, 0.2, 2.2), (0, 3.08, 3.6), "glass", rot=(-14, 0, 0), bevel=0.25)  # windscreen
+    body.box((5.2, 0.12, 2.4), (0, 3.0, 3.6), "charcoal", rot=(-14, 0, 0), bevel=0.28)
+    body.box((4.4, 0.15, 1.5), (0, -0.97, 3.8), "glass", bevel=0.2)  # rear window
+    for sx in (-1, 1):
+        body.box((0.15, 3.0, 1.9), (sx * 3.03, 1.1, 3.6), "glass", bevel=0.25)  # side windows
+        body.box((0.12, 0.6, 0.12), (sx * 3.07, 0.3, 2.2), "chrome", bevel=0.04)  # door handles
+        body.tube((sx * 3.0, 2.8, 2.9), (sx * 3.55, 3.2, 2.9), 0.05, "charcoal")
+        body.box((0.18, 0.55, 0.8), (sx * 3.6, 3.25, 2.7), "charcoal", bevel=0.08)  # mirrors
+        body.box((0.6, 4.2, 0.16), (sx * 3.1, 0.9, -0.55), "steel", bevel=0.05)  # running boards
+    # Roof: a light bar of four round spotlights
+    body.box((4.2, 0.6, 0.4), (0, 2.0, 5.4), "charcoal", bevel=0.15)
+    for k in range(4):
+        x = -1.5 + k
+        body.cyl(0.32, 0.3, (x, 2.3, 5.45), "chrome", rot=(90, 0, 0), segments=18, bevel=0.05)
+        body.cyl(0.25, 0.32, (x, 2.33, 5.45), "headlight", rot=(90, 0, 0), segments=18, bevel=0.03)
+    # Bed: low sides with tie-down rails and yellow hooks, a tailgate
+    by, bd = -5.0, 6.8
+    body.box((6.0, bd, 0.4), (0, by, 0.2), "charcoal", bevel=0.1)  # floor
+    body.box((5.4, bd - 0.4, 0.06), (0, by, 0.42), "steel", bevel=0)  # ribbed liner
+    for k in range(6):
+        body.box((5.4, 0.12, 0.08), (0, by - bd / 2 + 0.7 + k * 1.08, 0.48), "charcoal", bevel=0)
+    for sx in (-1, 1):
+        paint.box((0.3, bd, 1.5), (sx * 2.95, by, 1.0), colour, bevel=0.1)
+        body.tube((sx * 2.95, by - bd / 2 + 0.2, 1.95), (sx * 2.95, by + bd / 2 - 0.2, 1.95), 0.08, "chrome")  # rail
+        for k in range(4):
+            yk = by - bd / 2 + 0.8 + k * (bd - 1.6) / 3
+            body.tube((sx * 2.95, yk, 1.75), (sx * 2.95, yk, 1.95), 0.06, "chrome")  # rail posts
+            body.box((0.12, 0.3, 0.22), (sx * 2.75, yk, 1.45), "yellow", bevel=0.04)  # tie-down hooks
+        _badge(body, (sx * 3.1, by + 1.6, 1.0), "+x" if sx > 0 else "-x", 0.5, disc="red")
+        body.box((0.12, 0.6, 0.9), (sx * 2.6, by - bd / 2 + 0.2, -0.75), "rubber", bevel=0.03)  # mud flaps
+        body.box((0.6, 0.15, 0.75), (sx * 2.45, by - bd / 2 - 0.12, 1.0), "taillight", bevel=0.08)
+    paint.box((5.6, 0.28, 1.4), (0, by - bd / 2 + 0.14, 0.95), colour, bevel=0.1)  # tailgate
+    _badge(body, (0, by - bd / 2, 1.0), "-y", 0.45, disc="red")
+    body.box((6.4, 0.5, 0.5), (0, by - bd / 2 - 0.3, -0.25), "charcoal", bevel=0.18)  # rear bumper
+    # Roll bar behind the cab with two more spotlights
+    for sx in (-1, 1):
+        body.tube((sx * 2.6, -1.6, 1.8), (sx * 2.3, -1.6, 4.4), 0.14, "chrome")
+        body.cyl(0.3, 0.3, (sx * 1.2, -1.45, 4.75), "chrome", rot=(90, 0, 0), segments=18, bevel=0.05)
+        body.cyl(0.23, 0.32, (sx * 1.2, -1.42, 4.75), "headlight", rot=(90, 0, 0), segments=18, bevel=0.03)
+    body.tube((-2.3, -1.6, 4.4), (2.3, -1.6, 4.4), 0.14, "chrome")
+    # Flared arches
+    for y in (fy, ry):
+        for sx in (-1, 1):
+            body.box((0.6, 3.0, 0.45), (sx * 3.05, y, hz + r + 0.25), "black", bevel=0.18)
+    wheels, objs = {}, []
+    for name, y in (("FrontLeft", fy), ("FrontRight", fy), ("RearLeft", ry), ("RearRight", ry)):
+        x = -2.55 if "Left" in name else 2.55
+        objs.append(_offroad_wheel(name, r, 0.95, y, x, "white"))
+        wheels[name] = ((x, y, hz), r)
+    objs = [paint.done(), body.done()] + objs
+    az = 0.45 + 1.25  # half the 2.5 load height above the bed floor
+    meta = _meta(
+        seat=(0, 1.05, 0.2),
+        anchor=[(-1.4, -3.4, az), (1.4, -3.4, az), (-1.4, -6.6, az), (1.4, -6.6, az)],
+        wheels=wheels,
+        rays=[(-2.5, fy, -0.6), (2.5, fy, -0.6), (-2.5, ry, -0.6), (2.5, ry, -0.6)],
+        capacity=4,
+        size_class=3,
+        extra={"boxInnerSize": [5.3, 2.5, 6.2]},
+    )
+    return objs, meta
+
+
+def deliverytruck():
+    """Tier 4's Delivery Truck, the backbone of the fleet: a big square cab-over with a sun visor and air horns,
+    wide rear tyres, a chrome fuel tank and a huge courier box."""
+    colour = FACTORY["DeliveryTruck"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    r = 1.35
+    fy, ry = 5.4, -4.9
+    hz = GROUND + r
+    z0 = 1.15  # deck top
+    body.box((5.6, 16.4, 0.7), (0, -0.6, 0.05), "charcoal", bevel=0.14)  # chassis
+    _box_body(body, body, "white", y=-3.0, d=10.6, z0=z0, h=5.6, w=7.4, badge="red")  # a fleet-white box: only the cab takes the paint job
+    # Cab: square and tall, a big flat windscreen
+    cy, cd, cw, ch = 6.0, 4.6, 7.2, 6.6
+    paint.box((cw, cd, ch), (0, cy, ch / 2 - 0.25), colour, bevel=0.45, segments=3)
+    body.box((cw + 0.04, cd - 0.3, 0.35), (0, cy, 1.0), "white", bevel=0.12)  # belt line
+    body.box((6.2, 0.2, 2.6), (0, cy + cd / 2 + 0.02, 4.0), "glass", rot=(-6, 0, 0), bevel=0.3)
+    body.box((6.4, 0.12, 2.8), (0, cy + cd / 2 - 0.06, 4.0), "charcoal", rot=(-6, 0, 0), bevel=0.32)
+    body.box((6.8, 0.9, 0.25), (0, cy + cd / 2 + 0.35, 5.55), "charcoal", rot=(8, 0, 0), bevel=0.08)  # sun visor
+    for k in range(5):
+        body.box((0.3, 0.12, 0.2), (-2.4 + k * 1.2, cy + cd / 2 + 0.05, ch - 0.45), "orange", bevel=0.05)  # roof markers
+    # Grille: tall chrome slats, square headlights, a deep bumper with fog lamps
+    body.box((3.4, 0.22, 2.0), (0, cy + cd / 2 + 0.02, 1.55), "chrome", bevel=0.15)
+    for i in range(6):
+        body.box((0.24, 0.14, 1.7), (-1.25 + i * 0.5, cy + cd / 2 + 0.12, 1.55), "charcoal", bevel=0.04)
+    _badge(body, (0, cy + cd / 2 + 0.14, 2.9), "+y", 0.4, disc="red")
+    for sx in (-1, 1):
+        body.box((1.3, 0.2, 0.75), (sx * 2.6, cy + cd / 2 + 0.02, 1.55), "chrome", bevel=0.1)
+        body.box((1.1, 0.22, 0.56), (sx * 2.6, cy + cd / 2 + 0.06, 1.55), "headlight", bevel=0.08)
+        body.box((0.15, 2.4, 2.0), (sx * (cw / 2 + 0.02), cy + 0.6, 4.1), "glass", bevel=0.25)  # side windows
+        body.tube((sx * (cw / 2), cy + 1.6, 4.3), (sx * (cw / 2 + 0.7), cy + 2.0, 4.3), 0.06, "chrome")
+        body.box((0.2, 0.6, 1.3), (sx * (cw / 2 + 0.75), cy + 2.05, 4.0), "charcoal", bevel=0.08)  # tall mirrors
+        body.cyl(0.18, 1.3, (sx * 0.9, cy - 0.6, ch - 0.1), "chrome", rot=(90, 0, 0), r2=0.3, segments=16, bevel=0.03)  # air horns
+        body.box((0.6, 0.6, 0.3), (sx * (cw / 2 - 0.1), cy - 0.4, -0.35), "steel", bevel=0.05)  # steps
+        body.box((0.6, 0.6, 0.3), (sx * (cw / 2 - 0.1), cy - 0.4, 0.25), "steel", bevel=0.05)
+    body.box((7.6, 0.8, 0.8), (0, cy + cd / 2 + 0.3, 0.0), "charcoal", bevel=0.25)  # bumper
+    for sx in (-1, 1):
+        body.cyl(0.24, 0.2, (sx * 2.9, cy + cd / 2 + 0.72, 0.0), "headlight", rot=(90, 0, 0), segments=16, bevel=0.03)  # fog lamps
+    body.box((1.8, 0.1, 0.5), (0, cy + cd / 2 + 0.72, 0.0), "white", bevel=0.04)  # plate
+    # Under the box: a chrome fuel tank, side guards, mud flaps
+    body.cyl(0.6, 2.4, (3.0, 0.3, -0.1), "chrome", rot=(90, 0, 0), segments=24, bevel=0.1)
+    for sx in (-1, 1):
+        body.box((0.12, 5.0, 0.25), (sx * 3.5, -2.0, 0.0), "steel", bevel=0.04)
+        body.box((0.12, 5.0, 0.25), (sx * 3.5, -2.0, -0.6), "steel", bevel=0.04)
+        body.box((0.12, 0.9, 1.1), (sx * 3.0, ry - 1.9, -0.6), "rubber", bevel=0.03)
+        body.box((0.9, 0.15, 0.5), (sx * 2.8, -8.45, 0.5), "taillight", bevel=0.08)
+    body.box((7.2, 0.5, 0.5), (0, -8.5, -0.2), "charcoal", bevel=0.18)  # rear bumper
+    # Arches
+    for y in (fy, ry):
+        for sx in (-1, 1):
+            body.box((0.6, 3.4, 0.45), (sx * 3.35, y, hz + r + 0.25), "black", bevel=0.18)
+    wheels, objs = {}, []
+    for name, y, w in (("FrontLeft", fy, 1.0), ("FrontRight", fy, 1.0), ("RearLeft", ry, 1.5), ("RearRight", ry, 1.5)):
+        x = (-1 if "Left" in name else 1) * (2.65 if w < 1.2 else 2.9)
+        objs.append(_wheel(name, r, w, y, x=x, hub="white"))
+        wheels[name] = ((x, y, hz), r)
+    objs = [paint.done(), body.done()] + objs
+    az = z0 + 2.2
+    meta = _meta(
+        seat=(0, 5.8, 0.9),  # the cab floor sits higher than the Van's: seat and roof keep the Van's headroom
+        anchor=[(-1.8, -0.8, az), (1.8, -0.8, az), (-1.8, -5.2, az), (1.8, -5.2, az)],
+        wheels=wheels,
+        rays=[(-2.6, fy, -0.6), (2.6, fy, -0.6), (-2.6, ry, -0.6), (2.6, ry, -0.6)],
+        capacity=4,
+        size_class=4,
+        extra={"boxInnerSize": [6.6, 4.4, 9.4]},
+    )
+    return objs, meta
+
+
+def _cabover(paint, body, colour):
+    """The Van family's cab: soft and round like a toy truck, a smiling grille and a roof sign."""
     paint.box((6.2, 4.6, 5.2), (0, 3.65, 2.65), colour, bevel=0.9, segments=4)  # tall enough for a seated rider's head (headroom measured in play)
     body.box((6.24, 4.4, 0.32), (0, 3.65, 0.55), "cream", bevel=0.15)  # cream belt line
     body.box((5.2, 0.2, 2.4), (0, 5.93, 3.3), "glass", rot=(-8, 0, 0), bevel=0.3)  # windscreen
@@ -366,26 +602,6 @@ def van():
     for sx in (-1, 1):
         body.cyl(0.3, 0.45, (sx * 1.95, 3.6, 5.65), "neonorange", segments=16, bevel=0.1)
         body.cyl(0.33, 0.12, (sx * 1.95, 3.6, 5.4), "charcoal", segments=16, bevel=0.03)
-    # Wheel arches
-    for y in (fy, ry):
-        for sx in (-1, 1):
-            body.box((0.45, 2.9, 0.4), (sx * 3.0, y, hz + r + 0.25), "black", bevel=0.15)
-    wheels, objs = {}, []
-    for name, y in (("FrontLeft", fy), ("FrontRight", fy), ("RearLeft", ry), ("RearRight", ry)):
-        x = -2.55 if "Left" in name else 2.55
-        objs.append(_wheel(name, r, 0.9, y, x=x, hub="white"))
-        wheels[name] = ((x, y, hz), r)
-    objs = [paint.done(), body.done()] + objs
-    meta = _meta(
-        seat=(0, 3.6, 0.2),  # centred and low: heads stay under the roof and arms inside the doors (measured in play)
-        anchor=[(-1.5, -1.3, 1.4), (1.5, -1.3, 1.4), (-1.5, -4.2, 1.4), (1.5, -4.2, 1.4)],
-        wheels=wheels,
-        rays=[(-2.5, 3.9, -0.6), (2.5, 3.9, -0.6), (-2.5, -3.6, -0.6), (2.5, -3.6, -0.6)],
-        capacity=4,
-        size_class=3,
-        extra={"boxInnerSize": [5.7, 2.5, 7.2]},
-    )
-    return objs, meta
 
 
 def moped():
@@ -483,6 +699,275 @@ def stuntbike():
     return objs, meta
 
 
+def semi():
+    """Tier 5's Semi with Trailer: a long-nosed tractor (chrome grille, twin stacks, a sleeper) and a 22-stud box
+    trailer on a kingpin. The trailer is its own physics body in the game (see Vehicles.luau): it sways and can
+    jack-knife. Trailer parts are named Trailer* so the game welds them to the trailer, not the tractor."""
+    colour = FACTORY["Semi"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    r = 1.35
+    fy, ry = 5.8, -3.9
+    hz = GROUND + r
+    body.box((5.2, 15.2, 0.7), (0, 1.0, 0.05), "charcoal", bevel=0.14)  # chassis
+    # Long bonnet and a tall chrome grille
+    paint.box((6.4, 4.6, 2.7), (0, 6.5, 1.55), colour, bevel=0.6, segments=3)
+    body.box((4.2, 0.3, 2.6), (0, 8.85, 1.35), "chrome", bevel=0.2)
+    for i in range(7):
+        body.box((0.22, 0.16, 2.2), (-1.5 + i * 0.5, 9.0, 1.35), "charcoal", bevel=0.04)
+    _badge(body, (0, 8.95, 2.95), "+y", 0.38, disc="red")
+    for sx in (-1, 1):
+        body.box((1.1, 0.3, 0.7), (sx * 2.65, 8.7, 1.65), "chrome", bevel=0.12)
+        body.box((0.9, 0.32, 0.5), (sx * 2.65, 8.73, 1.65), "headlight", bevel=0.1)
+        for k in range(3):
+            body.box((0.25, 0.12, 0.18), (sx * (0.9 + k * 0.6), 7.8, 2.95), "orange", bevel=0.04)  # bonnet markers
+    body.box((7.4, 0.9, 0.9), (0, 9.2, -0.15), "chrome", bevel=0.3)  # bumper
+    body.box((1.8, 0.1, 0.45), (0, 9.66, -0.15), "white", bevel=0.04)
+    # Cab and sleeper: the Van's headroom over the seat (roof 5.2 above it, measured in play)
+    paint.box((6.6, 3.6, 5.5), (0, 2.4, 2.95), colour, bevel=0.55, segments=3)
+    paint.box((6.6, 2.8, 6.3), (0, -0.7, 3.35), colour, bevel=0.55, segments=3)  # sleeper
+    body.box((6.64, 6.2, 0.35), (0, 1.1, 0.9), "white", bevel=0.12)  # belt stripe
+    body.box((5.4, 0.2, 2.1), (0, 4.22, 4.1), "glass", rot=(-10, 0, 0), bevel=0.25)
+    body.box((5.6, 0.12, 2.3), (0, 4.15, 4.1), "charcoal", rot=(-10, 0, 0), bevel=0.28)
+    body.box((5.8, 1.2, 0.3), (0, 4.6, 5.5), "charcoal", rot=(10, 0, 0), bevel=0.1)  # visor
+    for sx in (-1, 1):
+        body.box((0.15, 2.4, 1.9), (sx * 3.32, 2.6, 4.0), "glass", bevel=0.25)
+        body.box((0.15, 1.2, 0.9), (sx * 3.32, -0.7, 4.6), "glass", bevel=0.2)  # sleeper bunk window
+        body.tube((sx * 3.3, 3.6, 4.4), (sx * 4.1, 4.2, 4.4), 0.06, "chrome")
+        body.box((0.2, 0.6, 1.5), (sx * 4.15, 4.25, 4.0), "chrome", bevel=0.08)  # west-coast mirrors
+        # twin chrome stacks behind the cab
+        body.tube((sx * 3.55, -2.3, 0.3), (sx * 3.55, -2.3, 8.2), 0.26, "chrome")
+        body.cyl(0.3, 0.5, (sx * 3.55, -2.3, 8.3), "charcoal", segments=16, bevel=0.05)
+        body.box((0.12, 1.2, 1.6), (sx * 3.45, -2.3, 4.3), "steel", bevel=0.04)  # heat shields
+        body.cyl(0.75, 2.6, (sx * 3.0, 1.6, -0.05), "chrome", rot=(90, 0, 0), segments=24, bevel=0.12)  # fuel tanks
+        body.box((0.6, 0.7, 0.28), (sx * 3.25, 3.2, 0.25), "steel", bevel=0.05)  # steps
+        body.box((0.12, 0.9, 1.2), (sx * 2.9, ry - 1.9, -0.55), "rubber", bevel=0.03)  # mud flaps
+    # Roof air horns and a light bar
+    for sx in (-1, 1):
+        body.cyl(0.2, 1.4, (sx * 0.8, 1.5, 5.85), "chrome", rot=(90, 0, 0), r2=0.34, segments=16, bevel=0.03)
+    for k in range(5):
+        body.box((0.3, 0.14, 0.22), (-2.0 + k, 4.05, 5.85), "orange", bevel=0.05)
+    body.cyl(1.25, 0.25, (0, -3.6, 0.55), "steel", segments=28, bevel=0.05)  # fifth wheel
+    # Arches
+    for y in (fy, ry):
+        for sx in (-1, 1):
+            body.box((0.6, 3.4, 0.45), (sx * 3.3, y, hz + r + 0.25), "black", bevel=0.18)
+    wheels, objs = {}, []
+    for name, y, w in (("FrontLeft", fy, 1.0), ("FrontRight", fy, 1.0), ("RearLeft", ry, 1.5), ("RearRight", ry, 1.5)):
+        x = (-1 if "Left" in name else 1) * (2.7 if w < 1.2 else 2.85)
+        objs.append(_wheel(name, r, w, y, x=x, hub="white"))
+        wheels[name] = ((x, y, hz), r)
+
+    # The trailer: a fleet-white box on a kingpin just behind the sleeper
+    trailer = Mesh("TrailerBody")
+    ty, td, tz0, th, tw = -13.7, 22.0, 1.5, 5.8, 7.6
+    kingpin = (0, -3.6, 0.8)
+    _box_body(trailer, trailer, "white", y=ty, d=td, z0=tz0, h=th, w=tw, badge="red")
+    trailer.box((5.0, td - 1.0, 0.5), (0, ty, tz0 - 0.55), "charcoal", bevel=0.1)  # frame rails
+    for sx in (-1, 1):
+        trailer.box((0.3, 0.3, 1.9), (sx * 2.2, -7.5, 0.0), "steel", bevel=0.05)  # landing gear legs
+        trailer.box((0.8, 0.5, 0.15), (sx * 2.2, -7.5, -0.9), "charcoal", bevel=0.04)
+        trailer.box((0.1, 9.0, 0.9), (sx * 3.6, -12.5, 0.75), "steel", bevel=0.04)  # side skirts
+        trailer.box((0.12, 0.9, 1.2), (sx * 3.0, -23.6, -0.55), "rubber", bevel=0.03)  # mud flaps
+        trailer.box((1.0, 0.15, 0.5), (sx * 3.0, ty - td / 2 - 0.15, 0.9), "taillight", bevel=0.08)
+    trailer.box((6.4, 0.3, 0.3), (0, ty - td / 2 - 0.2, -0.3), "steel", bevel=0.08)  # under-ride bar
+    trailer.cyl(0.35, 0.3, kingpin, "steel", segments=16, bevel=0.03)
+    objs += [paint.done(), body.done(), trailer.done()]
+    twheels = {}
+    for name, x, y in (("TrailerWheelL1", -2.85, -20.4), ("TrailerWheelR1", 2.85, -20.4), ("TrailerWheelL2", -2.85, -22.2), ("TrailerWheelR2", 2.85, -22.2)):
+        objs.append(_wheel(name, r, 1.5, y, x=x, hub="white"))
+        twheels[name] = (x, y, hz)
+    rb = lambda v: [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
+    meta = _meta(
+        seat=(0, 2.4, 0.4),
+        anchor=[(-1.8, -9.0, tz0 + 2.2), (1.8, -9.0, tz0 + 2.2), (-1.8, -18.4, tz0 + 2.2), (1.8, -18.4, tz0 + 2.2)],
+        wheels=wheels,
+        rays=[(-2.6, fy, -0.6), (2.6, fy, -0.6), (-2.6, ry, -0.6), (2.6, ry, -0.6)],
+        capacity=4,
+        size_class=5,
+        extra={
+            "boxInnerSize": [tw - 0.6, 4.4, td - 1.4],
+            # physics: a slab under the deck on a ball joint at the kingpin, four free-rolling wheels
+            "trailer": {
+                "kingpin": rb(kingpin),
+                "body": [tw - 1.0, 0.5, td - 0.6],
+                "bodyCentre": rb((0, ty, 1.25)),
+                "wheels": {n: {"centre": rb(c), "radius": r, "width": 1.5} for n, c in twheels.items()},
+            },
+        },
+    )
+    return objs, meta
+
+
+def snowmobile():
+    """Tier 6's Snowmobile: skis in front, a rubber track, and a hitched cargo sled behind (it carries a Van's
+    load). No spinning wheels: the suspension rays sit on the skis and the sled's runners."""
+    colour = FACTORY["Snowmobile"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    g = GROUND
+    # Skis: long, upturned tips, chrome struts up to the hood
+    for sx in (-1, 1):
+        x = sx * 1.55
+        body.box((0.55, 3.4, 0.14), (x, 4.3, g + 0.1), "black", bevel=0.05)
+        body.box((0.55, 0.9, 0.14), (x, 6.25, g + 0.35), "black", rot=(35, 0, 0), bevel=0.05)
+        body.box((0.12, 3.0, 0.12), (x, 4.3, g + 0.2), "neonorange", bevel=0)  # keel stripe
+        body.tube((x, 4.3, g + 0.2), (sx * 0.9, 3.9, -0.6), 0.12, "chrome")
+        body.tube((x, 4.0, g + 0.2), (sx * 0.8, 2.6, -0.7), 0.09, "chrome")
+        body.cyl(0.18, 0.9, (sx * 1.2, 3.7, -0.9), "yellow", rot=(25 * sx, 0, 0), segments=12, bevel=0.04)  # shock
+    # Hood: a fat rounded nose with twin headlights and a tinted screen
+    paint.sphere(1, (0, 3.4, -0.35), colour, scale=(1.55, 2.6, 0.95), segments=28, rings=16)
+    paint.box((3.0, 3.6, 0.8), (0, 1.3, -0.75), colour, bevel=0.3, segments=3)  # side panels
+    body.box((3.1, 6.6, 0.5), (0, 0.6, -1.15), "charcoal", bevel=0.2)  # belly pan
+    for sx in (-1, 1):
+        body.cyl(0.33, 0.2, (sx * 0.65, 5.75, -0.2), "chrome", rot=(70, 0, 0), segments=20, bevel=0.03)
+        body.cyl(0.26, 0.22, (sx * 0.65, 5.8, -0.18), "headlight", rot=(70, 0, 0), segments=20, bevel=0.03)
+        body.box((0.06, 2.6, 0.18), (sx * 1.52, 2.6, -0.4), "neonorange", bevel=0)  # side flash
+        _badge(body, (sx * 1.5, 1.2, -0.75), "+x" if sx > 0 else "-x", 0.38, disc="red")
+    body.box((2.2, 0.12, 1.3), (0, 2.45, 0.6), "tint", rot=(-35, 0, 0), bevel=0.15)  # windscreen
+    body.tube((-1.1, 1.75, 0.75), (1.1, 1.75, 0.75), 0.07, "charcoal")  # handlebar
+    body.tube((0, 2.3, 0.2), (0, 1.8, 0.75), 0.1, "charcoal")
+    for sx in (-1, 1):
+        body.cyl(0.12, 0.42, (sx * 1.0, 1.75, 0.75), "rubber", rot=(0, 90, 0), segments=12)
+        body.box((0.3, 0.12, 0.3), (sx * 0.9, 1.95, 0.8), "black", bevel=0.05)  # hand guards
+    # Track: a rubber belt with lugs, bogie wheels showing at the sides
+    body.box((2.2, 5.6, 1.1), (0, -1.6, g + 0.6), "rubber", bevel=0.45, segments=3)
+    for k in range(14):
+        body.box((2.24, 0.16, 0.12), (0, -4.1 + k * 0.38, g + 0.06), "black", bevel=0.02)
+    for sx in (-1, 1):
+        for k in range(4):
+            body.cyl(0.32, 0.12, (sx * 1.13, -3.6 + k * 1.3, g + 0.5), "charcoal", rot=(0, 90, 0), segments=16, bevel=0.03)
+    # Seat, grab rail, tail light, snow flap
+    body.box((1.5, 3.2, 0.5), (0, -0.9, 0.15), "black", bevel=0.22, segments=3)
+    body.box((1.54, 1.2, 0.08), (0, -1.5, 0.42), "neonorange", bevel=0.02)
+    body.tube((-0.8, -2.6, 0.2), (0.8, -2.6, 0.2), 0.06, "chrome")
+    paint.box((2.6, 1.6, 0.45), (0, -3.3, -0.5), colour, bevel=0.18)  # tunnel cover
+    body.box((0.7, 0.14, 0.24), (0, -4.12, -0.45), "taillight", bevel=0.05)
+    body.box((2.0, 0.08, 0.7), (0, -4.3, -1.0), "black", bevel=0.03)  # snow flap
+    body.tube((0.7, -3.4, -0.9), (0.9, -4.2, -0.4), 0.1, "chrome")  # exhaust
+    # Hitch and the cargo sled: wooden tub on steel runners, the courier badge on the back
+    body.tube((0, -4.1, -1.0), (0, -5.4, -1.0), 0.1, "steel")
+    body.tube((-1.2, -5.4, -1.0), (1.2, -5.4, -1.0), 0.08, "steel")
+    sy, sd, sw = -9.2, 7.6, 6.2
+    for sx in (-1, 1):
+        x = sx * 2.6
+        body.box((0.3, sd, 0.14), (x, sy, g + 0.1), "steel", bevel=0.05)
+        body.box((0.3, 0.8, 0.14), (x, sy + sd / 2 + 0.3, g + 0.3), "steel", rot=(30, 0, 0), bevel=0.05)
+        for k in range(3):
+            body.tube((x, sy - 2.8 + k * 2.8, g + 0.15), (x * 0.95, sy - 2.8 + k * 2.8, -1.0), 0.07, "steel")  # stanchions
+        body.tube((x, sy + sd / 2 - 0.1, -1.0), (sx * 1.2, -5.4, -1.0), 0.07, "steel")  # A-frame to the hitch
+    body.box((sw, sd, 0.4), (0, sy, -1.0), "wood", bevel=0.1)  # deck: top at -0.8
+    for sx in (-1, 1):
+        body.box((0.25, sd, 1.4), (sx * (sw / 2 - 0.125), sy, -0.1), "wood", bevel=0.06)
+        body.box((0.06, sd - 0.4, 0.25), (sx * (sw / 2 + 0.01), sy, 0.1), "neonorange", bevel=0)
+    body.box((sw, 0.25, 1.4), (0, sy + sd / 2 - 0.125, -0.1), "wood", bevel=0.06)
+    body.box((sw, 0.25, 1.4), (0, sy - sd / 2 + 0.125, -0.1), "wood", bevel=0.06)
+    for sx in (-1, 1):
+        for sy2 in (-1, 1):
+            body.box((0.35, 0.35, 1.6), (sx * (sw / 2 - 0.1), sy + sy2 * (sd / 2 - 0.1), -0.05), "steel", bevel=0.08)
+    _badge(body, (0, sy - sd / 2, -0.1), "-y", 0.5, disc="red")
+    for sx in (-1, 1):
+        body.box((0.5, 0.14, 0.25), (sx * 2.4, sy - sd / 2 - 0.08, 0.35), "taillight", bevel=0.05)
+    objs = [paint.done(), body.done()]
+    az = -0.8 + 1.25
+    meta = _meta(
+        seat=(0, -0.7, 0.45),
+        anchor=[(-1.4, sy + 1.7, az), (1.4, sy + 1.7, az), (-1.4, sy - 1.7, az), (1.4, sy - 1.7, az)],
+        wheels={},
+        rays=[(-1.55, 4.6, -0.6), (1.55, 4.6, -0.6), (-2.6, sy - 2.8, -0.6), (2.6, sy - 2.8, -0.6)],
+        capacity=4,
+        size_class=3,
+        extra={"boxInnerSize": [sw - 0.5, 2.5, sd - 0.5]},
+    )
+    return objs, meta
+
+
+def monstertruck():
+    """Tier 6's Monster Truck: chest-high tyres on long chrome shocks, a blower through the bonnet, a roll cage,
+    flames down the sides and a bed up top for the load."""
+    colour = FACTORY["MonsterTruck"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    r = 2.3
+    fy, ry = 5.4, -4.8
+    hz = GROUND + r
+    wx = 4.3  # wheel centres, either side
+    # Chassis: tube frame, axles, shocks
+    body.box((3.4, 14.0, 0.7), (0, 0.3, 1.6), "charcoal", bevel=0.15)
+    for y in (fy, ry):
+        body.tube((-wx, y, hz), (wx, y, hz), 0.35, "charcoal")  # axle
+        body.cyl(0.8, 0.9, (0, y, hz), "steel", rot=(0, 90, 0), segments=20, bevel=0.1)  # diff
+        for sx in (-1, 1):
+            for dy in (-0.6, 0.6):
+                body.tube((sx * 2.6, y + dy, hz + 0.2), (sx * 1.7, y + dy * 0.5, 2.75), 0.2, "chrome")  # long shocks, tops under the bed floor
+                body.tube((sx * 2.55, y + dy, hz + 0.5), (sx * 1.85, y + dy * 0.6, 2.4), 0.3, "yellow")  # springs
+    # Bonnet with a chrome blower and twin intakes, the cab, the bed
+    z0 = 2.0
+    paint.box((6.6, 4.6, 2.2), (0, 5.5, z0 + 1.1), colour, bevel=0.6, segments=3)
+    body.box((1.8, 1.8, 0.9), (0, 5.3, z0 + 2.6), "chrome", bevel=0.2)  # blower
+    for sx in (-1, 1):
+        body.cyl(0.4, 0.8, (sx * 0.45, 5.3, z0 + 3.4), "chrome", segments=16, bevel=0.05)
+        body.cyl(0.32, 0.82, (sx * 0.45, 5.3, z0 + 3.42), "black", segments=16, bevel=0)
+    body.box((4.2, 0.24, 1.5), (0, 7.82, z0 + 1.0), "chrome", bevel=0.15)
+    for i in range(5):
+        body.box((3.6, 0.12, 0.14), (0, 7.95, z0 + 0.45 + i * 0.28), "charcoal", bevel=0.03)
+    for sx in (-1, 1):
+        body.cyl(0.42, 0.2, (sx * 2.5, 7.85, z0 + 1.3), "chrome", rot=(90, 0, 0), segments=20, bevel=0.03)
+        body.cyl(0.34, 0.22, (sx * 2.5, 7.88, z0 + 1.3), "headlight", rot=(90, 0, 0), segments=20, bevel=0.03)
+    body.box((7.2, 0.7, 0.7), (0, 8.1, z0 - 0.1), "charcoal", bevel=0.25)
+    cz0 = 3.1  # cab floor: the seat sits on it, the roof 5.2 above (the Van's headroom, measured in play)
+    paint.box((6.6, 4.0, 5.6), (0, 1.3, cz0 + 2.5), colour, bevel=0.6, segments=3)
+    body.box((5.2, 0.2, 2.2), (0, 3.32, cz0 + 3.4), "tint", rot=(-12, 0, 0), bevel=0.25)
+    body.box((4.4, 0.15, 1.5), (0, -0.72, cz0 + 3.6), "tint", bevel=0.2)
+    for sx in (-1, 1):
+        body.box((0.15, 2.8, 1.9), (sx * 3.33, 1.4, cz0 + 3.4), "tint", bevel=0.25)
+        # flames licking back from the bonnet
+        for k, (c, ln, dz) in enumerate((("red", 2.6, 0.0), ("orange", 2.0, 0.42), ("yellow", 1.4, 0.84))):  # on the doors, clear of the fenders
+            body.box((0.06, ln, 0.36), (sx * 3.34, 2.7 - ln / 2, cz0 + 0.9 + dz), c, bevel=0.04)
+            body.box((0.06, 0.7, 0.3), (sx * 3.34, 2.7 - ln - 0.2, cz0 + 1.05 + dz), c, rot=(-30, 0, 0), bevel=0.04)
+        body.tube((sx * 3.6, 4.6, z0 + 1.2), (sx * 3.6, 4.6, cz0 + 6.4), 0.22, "chrome")  # side stacks
+        body.cyl(0.26, 0.4, (sx * 3.6, 4.6, cz0 + 6.5), "charcoal", segments=16, bevel=0.04)
+    # Roll cage over the cab with four spotlights
+    for sx in (-1, 1):
+        body.tube((sx * 2.9, 3.1, cz0 + 5.0), (sx * 2.9, -0.8, cz0 + 5.0), 0.12, "chrome")
+    for y in (3.1, -0.8):
+        body.tube((-2.9, y, cz0 + 5.0), (2.9, y, cz0 + 5.0), 0.12, "chrome")
+    for k in range(4):
+        x = -1.8 + k * 1.2
+        body.cyl(0.32, 0.3, (x, 3.3, cz0 + 5.2), "chrome", rot=(90, 0, 0), segments=18, bevel=0.05)
+        body.cyl(0.25, 0.32, (x, 3.33, cz0 + 5.2), "headlight", rot=(90, 0, 0), segments=18, bevel=0.03)
+    # Bed: high sides, a tailgate with the badge
+    by, bd = -4.9, 7.8
+    bz = 3.1  # floor top
+    body.box((6.6, bd, 0.4), (0, by, bz - 0.2), "charcoal", bevel=0.1)
+    for sx in (-1, 1):
+        paint.box((0.3, bd, 1.8), (sx * 3.15, by, bz + 0.7), colour, bevel=0.1)
+        body.box((0.06, bd - 0.6, 0.3), (sx * 3.31, by, bz + 0.9), "white", bevel=0)
+        _badge(body, (sx * 3.3, by - 1.8, bz + 0.65), "+x" if sx > 0 else "-x", 0.5, disc="red")
+    paint.box((6.0, 0.3, 1.8), (0, by - bd / 2 + 0.15, bz + 0.7), colour, bevel=0.1)
+    _badge(body, (0, by - bd / 2, bz + 0.7), "-y", 0.5, disc="red")
+    for sx in (-1, 1):
+        body.box((0.8, 0.15, 0.5), (sx * 2.4, by - bd / 2 - 0.05, bz + 1.4), "taillight", bevel=0.08)
+    # Fenders over each tyre
+    for y in (fy, ry):
+        for sx in (-1, 1):
+            body.box((2.4, 3.6, 0.3), (sx * wx, y, hz + r + 0.35), "black", rot=(0, -8 * sx, 0), bevel=0.12)
+    wheels, objs = {}, []
+    for name, y in (("FrontLeft", fy), ("FrontRight", fy), ("RearLeft", ry), ("RearRight", ry)):
+        x = -wx if "Left" in name else wx
+        objs.append(_offroad_wheel(name, r, 2.0, y, x, "neonorange"))
+        wheels[name] = ((x, y, hz), r)
+    objs = [paint.done(), body.done()] + objs
+    az = bz + 1.25
+    meta = _meta(
+        seat=(0, 1.3, cz0 + 0.2),
+        anchor=[(-1.4, by + 1.7, az), (1.4, by + 1.7, az), (-1.4, by - 1.7, az), (1.4, by - 1.7, az)],
+        wheels=wheels,
+        rays=[(-wx, fy, hz), (wx, fy, hz), (-wx, ry, hz), (wx, ry, hz)],  # from the hubs: the long travel
+        capacity=4,
+        size_class=4,
+        extra={"boxInnerSize": [5.7, 2.5, bd - 0.6]},
+    )
+    return objs, meta
+
+
 ASSETS = {
     "Vehicle_Moped": moped,
     "Vehicle_StuntBike": stuntbike,
@@ -490,5 +975,11 @@ ASSETS = {
     "Vehicle_EBike": ebike,
     "Vehicle_CargoBike": cargobike,
     "Vehicle_Van": van,
+    "Vehicle_BoxVan": lambda: van(box=True),
+    "Vehicle_PickupTruck": pickup,
+    "Vehicle_DeliveryTruck": deliverytruck,
+    "Vehicle_Semi": semi,
+    "Vehicle_Snowmobile": snowmobile,
+    "Vehicle_MonsterTruck": monstertruck,
     "Vehicle_RocketScooter": lambda: scooter(rocket=True),
 }

@@ -21,12 +21,53 @@ end
 local PAINT = {
 	Moped = "ff7b5c",
 	StuntBike = "a6e34a",
+	BoxVan = "3a7bf0",
+	PickupTruck = "1fb5a8",
+	DeliveryTruck = "e8443a",
+	Semi = "8b5cf6",
+	Snowmobile = "e83e8c",
+	MonsterTruck = "a6e34a",
 	Scooter = "e8443a",
 	EBike = "3a7bf0",
 	CargoBike = "43b85c",
 	Van = "ff9a2e",
 	RocketScooter = "8b5cf6",
 }
+
+-- Exhaust smoke, server-side so everyone sees it: where each pipe ends (vehicle root space, from the Blender
+-- models in art/assets/vehicles.py and art/style/heroes.py) and which way it blows. The beat-up moped never stops
+-- smoking (Design Bible); the big rigs puff from their stacks.
+local EXHAUST: { [string]: { { at: Vector3, dir: Enum.NormalId, rate: number } } } = {
+	Moped = { { at = Vector3.new(0.55, -0.95, 2.45), dir = Enum.NormalId.Back, rate = 7 } },
+	Semi = {
+		{ at = Vector3.new(-3.55, 8.6, 2.3), dir = Enum.NormalId.Top, rate = 4 },
+		{ at = Vector3.new(3.55, 8.6, 2.3), dir = Enum.NormalId.Top, rate = 4 },
+	},
+	MonsterTruck = {
+		{ at = Vector3.new(-3.6, 9.85, -4.6), dir = Enum.NormalId.Top, rate = 5 },
+		{ at = Vector3.new(3.6, 9.85, -4.6), dir = Enum.NormalId.Top, rate = 5 },
+	},
+}
+
+local function smoke(body: BasePart, at: CFrame, dir: Enum.NormalId, rate: number)
+	local a = Instance.new("Attachment")
+	a.Name = "Exhaust"
+	a.CFrame = body.CFrame:ToObjectSpace(at)
+	a.Parent = body
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(70, 70, 75), Color3.fromRGB(150, 150, 155))
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 2.2) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(1, 1.6)
+	e.Speed = NumberRange.new(1.5, 3)
+	e.Acceleration = Vector3.new(0, 2, 0)
+	e.RotSpeed = NumberRange.new(-40, 40)
+	e.Rotation = NumberRange.new(0, 360)
+	e.EmissionDirection = dir
+	e.Rate = rate
+	e.Parent = a
+end
 
 local function colourOf(name: string, hex: string?): Color3
 	return Color3.fromHex(if hex and hex ~= "" then hex else PAINT[name] or PAINT.Scooter)
@@ -51,7 +92,7 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 	local root = at * CFrame.new(spec.bodyCentre)
 	local body = part({ Name = "Body", Size = spec.body, CFrame = root, Transparency = 1, Parent = model })
 	body.Anchored = false
-	body.CustomPhysicalProperties = PhysicalProperties.new(if name == "Van" then 3 else 1.5, 0.3, 0.2)
+	body.CustomPhysicalProperties = PhysicalProperties.new(if spec.capacity >= 4 then 3 else 1.5, 0.3, 0.2) -- vans and trucks are heavy
 	model.PrimaryPart = body
 	at = root * CFrame.new(-spec.bodyCentre) -- `at` is the vehicle root from here on
 
@@ -61,6 +102,61 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		p.CanQuery = false -- suspension rays see the road, not the vehicle's own parts
 		p.Massless = true
 		p.Parent = model
+	end
+
+	-- A trailer (the Semi): its own body on a ball joint at the kingpin, rolling on free wheels that grip sideways,
+	-- so it follows the tractor, sways through turns and jack-knifes when you brake hard into one.
+	local trailer: BasePart? = nil
+	local axles: { [string]: BasePart } = {}
+	if spec.trailer then
+		local t = spec.trailer
+		local tb = part({
+			Name = "Trailer",
+			Size = t.body,
+			CFrame = at * CFrame.new(t.bodyCentre),
+			Transparency = 1,
+			Parent = model,
+		})
+		tb.Anchored = false
+		tb.CanQuery = false -- the tractor's suspension rays see the road, not its own trailer
+		tb.CustomPhysicalProperties = PhysicalProperties.new(0.6, 0.3, 0.2)
+		local apart = Instance.new("NoCollisionConstraint")
+		apart.Part0, apart.Part1 = body, tb
+		apart.Parent = tb
+		-- the joint's X axis points up: its twist is the trailer's swing, its cone is pitch and roll over bumps
+		local pin = at * CFrame.new(t.kingpin) * CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, Vector3.zAxis)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "Kingpin", "Kingpin"
+		a0.CFrame, a1.CFrame = body.CFrame:ToObjectSpace(pin), tb.CFrame:ToObjectSpace(pin)
+		a0.Parent, a1.Parent = body, tb
+		local joint = Instance.new("BallSocketConstraint")
+		joint.Attachment0, joint.Attachment1 = a0, a1
+		joint.LimitsEnabled, joint.UpperAngle = true, 25
+		joint.TwistLimitsEnabled, joint.TwistLowerAngle, joint.TwistUpperAngle = true, -75, 75
+		joint.Parent = tb
+		for wheelName, w in t.wheels do
+			local axle = part({
+				Name = "Axle_" .. wheelName,
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(w.width, w.radius * 2, w.radius * 2),
+				CFrame = at * CFrame.new(w.centre),
+				Transparency = 1,
+				Parent = model,
+			})
+			axle.Anchored, axle.CanCollide, axle.CanQuery = false, true, false
+			axle.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1, 0.1)
+			local h0, h1 = Instance.new("Attachment"), Instance.new("Attachment")
+			h0.CFrame = tb.CFrame:ToObjectSpace(axle.CFrame)
+			h0.Parent, h1.Parent = tb, axle
+			local hinge = Instance.new("HingeConstraint") -- unpowered: the wheel just rolls
+			hinge.Attachment0, hinge.Attachment1 = h0, h1
+			hinge.Parent = axle
+			local free = Instance.new("NoCollisionConstraint")
+			free.Part0, free.Part1 = tb, axle
+			free.Parent = axle
+			axles[wheelName] = axle
+		end
+		trailer = tb
 	end
 
 	-- looks: the imported model if there is one, else blocks
@@ -96,6 +192,8 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 				attach(p)
 				if spec.wheels[p.Name] then
 					wheels[p.Name] = p
+				elseif trailer and string.sub(p.Name, 1, 7) == "Trailer" then
+					weld(axles[p.Name] or trailer, p) -- trailer wheels turn with their axles
 				else
 					weld(body, p)
 				end
@@ -133,7 +231,9 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		motor.Parent = body
 	end
 
-	-- Cargo box around the parcel anchors. Walls collide so the parcel rattles around inside.
+	-- Cargo box around the parcel anchors (on the trailer, if there is one). Walls collide so the parcel rattles
+	-- around inside.
+	local cargo = trailer or body
 	local inner, centre = spec.boxInner, at * CFrame.new(spec.boxCentre)
 	local t = 0.3
 	for _, wall in
@@ -154,12 +254,12 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		})
 		attach(p)
 		p.CanCollide = true
-		weld(body, p)
+		weld(cargo, p)
 	end
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "ParcelAnchor"
-	anchor.CFrame = body.CFrame:ToObjectSpace(at * CFrame.new(spec.anchors[1]))
-	anchor.Parent = body
+	anchor.CFrame = cargo.CFrame:ToObjectSpace(at * CFrame.new(spec.anchors[1]))
+	anchor.Parent = cargo
 
 	local seat = Instance.new("Seat")
 	seat.Name = "Seat"
@@ -170,6 +270,10 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 	seat.CanQuery = false
 	seat.Parent = model
 	weld(body, seat)
+
+	for _, x in EXHAUST[name] or {} do
+		smoke(body, at * CFrame.new(x.at), x.dir, x.rate)
+	end
 
 	-- Suspension ray origins; the client raycasts down from these.
 	for i, offset in spec.rays do
@@ -186,6 +290,12 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 	end
 	model.Parent = vehiclesFolder
 	body:SetNetworkOwner(owner)
+	if trailer then
+		trailer:SetNetworkOwner(owner)
+		for _, axle in axles do
+			axle:SetNetworkOwner(owner)
+		end
+	end
 	return model
 end
 

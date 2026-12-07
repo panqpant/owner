@@ -104,6 +104,12 @@ return {
 	["2_vehicles"] = {
 		"Vehicle_Moped",
 		"Vehicle_StuntBike",
+		"Vehicle_BoxVan",
+		"Vehicle_PickupTruck",
+		"Vehicle_DeliveryTruck",
+		"Vehicle_Semi",
+		"Vehicle_Snowmobile",
+		"Vehicle_MonsterTruck",
 		"Vehicle_Scooter",
 		"Vehicle_EBike",
 		"Vehicle_CargoBike",

@@ -58,4 +58,15 @@ assert(Handling.crashThreshold("Moped") < Handling.crashThreshold("Scooter"), "m
 local bmx, ebike = Handling.tune(Config.DefaultPreset, "StuntBike"), Handling.tune(Config.DefaultPreset, "EBike")
 assert(bmx.maxSpeed > ebike.maxSpeed, "BMX must be faster than the E-Bike")
 assert(Handling.crashThreshold("StuntBike") > Handling.crashThreshold("EBike"), "BMX takes harder landings")
+-- the step 5 trucks: heavier and harder to tip than the Van; the Monster Truck takes the hardest hits
+local van = Handling.tune(Config.DefaultPreset, "Van")
+for _, id in { "BoxVan", "DeliveryTruck", "Semi", "MonsterTruck" } do
+	local t = Handling.tune(Config.DefaultPreset, id)
+	assert(t.upright > van.upright, id .. " must be harder to tip than the Van")
+end
+assert(Handling.tune(Config.DefaultPreset, "Semi").maxSpeed > 0, "semi drives")
+for _, id in { "Van", "BoxVan", "PickupTruck", "DeliveryTruck", "Semi", "Snowmobile" } do
+	assert(Handling.crashThreshold("MonsterTruck") > Handling.crashThreshold(id), "Monster Truck shrugs off more than the " .. id)
+end
+assert(Handling.tune(Config.DefaultPreset, "Snowmobile").grip < Handling.tune(Config.DefaultPreset, "Scooter").grip, "snowmobile slides")
 print("handling ok")
