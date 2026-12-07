@@ -62,6 +62,27 @@ x vehicle stats x upgrades decide the handling.
   1.0, head 1.0). Everyone seats, and the torso clears the cargo box by 0.30 (Moped) to 7.97 (Snowmobile) studs.
   The head and hats sit below the roof top on every cab: 0.49 Pickup, 0.55 Monster Truck, 0.89 Delivery Truck,
   0.95 Semi, 1.5 Box Van. Not tested: Rthro-style tall bodies.
+- **Water and air (step 6, ridden in Play 7 Dec 2026).** Body's `Medium` attribute decides what the rays stand on:
+  ground vehicles ignore the Water parts (drive off the quay and you sink), boats see only the water, the hovercraft
+  both.
+  - **Cargo Boat:** launched at the slipway off the Docks quay. It floats at y −0.3 and rocks: each ray's rest height
+    swings with `Config.Waves`. The rays start 6 studs above the hull, because a ray that starts under the water's
+    top face never hits it (the first boat sank to the seabed). Boats only get jobs at the 8 quay addresses within
+    100 studs of open sea (`World.docks`). The drop circle sits on the water by the wall. Jobs pay little (48–366
+    coins), because the quay is close to the slipway.
+  - **Hovercraft:** spawns wherever you are, drives up the beach from the sea (56 studs/s, upright).
+  - **Cargo Helicopter** (`Config.Flight`): hold up to lift off, then it cruises at about 73 studs/s and stops when
+    you let go. The crate hangs about 10 studs below on a rope and swings. It lands when two skid rays touch (on a
+    hillside all four never did, and it hovered).
+  - **Cargo Plane:** take-off at 50 studs/s plus up; climbed to 113 at 109 studs/s, dived down and touched down on
+    grass upright. There is no runway yet (the airfield is step 8). From the depot it rolls into the Hub fountain,
+    and on the quay road its 27-stud wings hit the gantry cranes. The Docks spine (x −560) works.
+  - Deliveries count only within `Config.DropHeight` (25) of the circle's height. No stunt scoring in the air.
+  - **The world's edge** (`Config.Edge`, 1,350 studs from the centre): you can't go further out, and the nose swings
+    back in. A boat sailed straight off the end of the sea before this.
+  - Rotors, fans and props are `Turn_` Motor6Ds that spin up while seated (Rider.client).
+  - The camera starts further back and higher for big craft (1.1 × length, 1.4 × height): level with the
+    hovercraft's ducts, you couldn't see the rider.
 
 Leads to: [[Delivery and Payout]] · Tuned by: [[Garage and Upgrades]]
 Code: `src/client/Courier.client.luau` (driving physics), `src/shared/Handling.luau`, `src/client/Rider.client.luau`, `src/client/Traffic.client.luau`, `src/client/Pedestrians.client.luau`

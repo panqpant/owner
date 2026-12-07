@@ -130,7 +130,10 @@ Nothing is "done" until all of these are true:
 5. **Ground vehicles** (nearly done, 7 Dec 2026: all eight are built, imported, rider-fitted and ridden in Play: Moped, Stunt BMX, Box Van, Pickup, Delivery Truck, Semi with trailer, Snowmobile with sled and Monster Truck. Each has the owner's recorded engine in [[Audio]]; see [[Riding]] for the measurements. Big avatars fit (measured); Rthro-style tall bodies not tested). One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
    trucks and snowmobiles, each with its own recorded engine sound. *Gate:* each one measured and played; the
    rider fits every vehicle (heads, arms, big avatars).
-6. **Water and air vehicles.** Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
+6. **Water and air vehicles** (physics done 7 Dec 2026: Cargo Boat, Hovercraft, Cargo Helicopter and Cargo Plane
+   built, imported and ridden in Play, published as version 28; see [[Riding]]. Still open: their engine sounds (the
+   owner picks them), the rope-delivery and airdrop job types, a seaplane, big-avatar fit, and a runway, which comes
+   with the airfield in step 8). Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
 7. **Workshop and identity.** Build-from-parts machines, upgrades, skins, trails, horns, outfits. *Gate:* builds save
    and load within the size cap; no build can break physics or beat the speed checks.
 
