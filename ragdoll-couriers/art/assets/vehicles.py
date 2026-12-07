@@ -18,7 +18,7 @@ import math
 from lib import Mesh
 
 GROUND = -1.8
-FACTORY = {"Moped": "coral", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
+FACTORY = {"Moped": "coral", "StuntBike": "lime", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
 
 
 def _wheel(name, r, w, y, x=0.0, hub="chrome", cap="white"):
@@ -405,8 +405,87 @@ def moped():
     return objs, meta
 
 
+def stuntbike():
+    """Tier 2's Stunt BMX: small fat wheels, a low frame, tall riser bars with a crossbar pad, a gyro on the head
+    tube, four chrome pegs and a race plate. The courier box is the E-Bike's size (it carries E-Bike parcels)."""
+    colour = FACTORY["StuntBike"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    r = 0.82
+    fy, ry = 1.85, -1.75
+    hz = GROUND + r
+    front_hub, rear_hub = (0, fy, hz), (0, ry, hz)
+    bb = (0, 0.05, -0.85)
+    seat_top = (0, -0.45, 0.35)
+    head_top, head_bot = (0, 1.3, 0.4), (0, 1.48, -0.15)
+    # Frame: fat tubes, a gusset plate at the head
+    paint.tube(head_top, seat_top, 0.17, colour)
+    paint.tube(bb, head_bot, 0.2, colour)
+    paint.tube(bb, seat_top, 0.17, colour)
+    paint.tube(head_top, head_bot, 0.19, colour)
+    paint.box((0.12, 0.55, 0.35), (0, 1.0, 0.12), colour, rot=(30, 0, 0), bevel=0.05)  # gusset
+    for sx in (-1, 1):
+        paint.tube((sx * 0.18, ry, hz), (sx * 0.1, bb[1], bb[2]), 0.1, colour)  # chainstays
+        paint.tube((sx * 0.18, ry, hz), (sx * 0.1, -0.4, 0.25), 0.1, colour)  # seatstays
+        body.tube((sx * 0.2, fy, hz), (sx * 0.13, head_bot[1], head_bot[2]), 0.1, "chrome")  # fork
+        # pegs: chrome tubes off both hubs
+        for y in (fy, ry):
+            body.cyl(0.12, 0.42, (sx * 0.52, y, hz), "chrome", rot=(0, 90, 0), segments=16, bevel=0.03)
+            body.cyl(0.13, 0.04, (sx * 0.74, y, hz), "charcoal", rot=(0, 90, 0), segments=16, bevel=0.01)
+    # Gyro: a chrome ring round the head tube so the bars can spin all the way
+    body.cyl(0.36, 0.1, (0, 1.42, 0.05), "chrome", rot=(-18, 0, 0), segments=24, bevel=0.03)
+    body.cyl(0.24, 0.12, (0, 1.42, 0.05), "charcoal", rot=(-18, 0, 0), segments=24, bevel=0.02)
+    # Drivetrain: a star chainring, cranks, fat platform pedals
+    body.cyl(0.42, 0.06, (0.26, bb[1], bb[2]), "chrome", rot=(0, 90, 0), segments=10, bevel=0.01)
+    body.cyl(0.18, 0.08, (0.28, bb[1], bb[2]), "magenta", rot=(0, 90, 0), segments=16, bevel=0.02)
+    body.cyl(0.13, 0.08, (0.26, ry, hz), "chrome", rot=(0, 90, 0), segments=12, bevel=0.01)  # rear sprocket
+    for sz in (-1, 1):
+        body.tube((0.26, bb[1], bb[2] + sz * 0.4), (0.26, ry, hz + sz * 0.12), 0.025, "charcoal")  # chain
+    for sx in (-1, 1):
+        body.tube((sx * 0.3, bb[1], bb[2]), (sx * 0.42, bb[1] + 0.4 * sx, bb[2] - 0.3), 0.06, "charcoal")  # cranks
+        body.box((0.5, 0.42, 0.1), (sx * 0.62, bb[1] + 0.4 * sx, bb[2] - 0.3), "black", bevel=0.03)  # pedals
+        for k in (-1, 1):
+            body.box((0.52, 0.06, 0.12), (sx * 0.62, bb[1] + 0.4 * sx + k * 0.17, bb[2] - 0.3), "magenta", bevel=0)  # pins
+    # Cockpit: short stem, tall riser bars with a crossbar and pad
+    gy, gz = 1.2, 1.45
+    body.tube(head_top, (0, 1.28, 0.72), 0.12, "charcoal")  # stem
+    body.box((0.5, 0.3, 0.16), (0, 1.28, 0.72), "charcoal", bevel=0.05)  # clamp
+    for sx in (-1, 1):
+        body.tube((sx * 0.22, 1.28, 0.72), (sx * 0.5, gy, gz), 0.07, "chrome")  # risers
+        body.tube((sx * 0.5, gy, gz), (sx * 0.98, gy - 0.05, gz + 0.03), 0.07, "chrome")
+        body.cyl(0.13, 0.42, (sx * 0.95, gy - 0.05, gz + 0.03), "magenta", rot=(0, 90, 0), segments=12)  # grips
+        body.cyl(0.15, 0.05, (sx * 1.18, gy - 0.05, gz + 0.03), "black", rot=(0, 90, 0), segments=12, bevel=0.01)  # bar ends
+    body.tube((-0.38, gy + 0.02, 1.12), (0.38, gy + 0.02, 1.12), 0.06, "chrome")  # crossbar
+    body.cyl(0.13, 0.62, (0, gy + 0.02, 1.12), "black", rot=(0, 90, 0), segments=12, bevel=0.04)  # crossbar pad
+    # Race plate on the bars: white, a big black disc
+    body.box((0.8, 0.08, 0.62), (0, 1.5, 0.72), "white", bevel=0.06)
+    body.cyl(0.24, 0.04, (0, 1.55, 0.72), "black", rot=(90, 0, 0), segments=20, bevel=0.01)
+    body.cyl(0.16, 0.05, (0, 1.56, 0.72), "lime", rot=(90, 0, 0), segments=20, bevel=0.01)
+    # Saddle: a slim padded seat, low
+    body.tube(seat_top, (0, -0.42, 0.62), 0.08, "chrome")
+    body.box((0.5, 0.95, 0.22), (0, -0.38, 0.7), "black", bevel=0.1, segments=3)
+    body.box((0.52, 0.5, 0.05), (0, -0.52, 0.79), "magenta", bevel=0.02)  # logo stripe
+    # Rear rack and the courier box (teal, magenta badge: loud against lime)
+    bx, by, bz = 0, -2.3, 0.85
+    for sx in (-1, 1):
+        body.tube((sx * 0.45, ry, hz), (sx * 0.55, by, 0.02), 0.05, "charcoal")
+        body.tube((sx * 0.3, -0.45, 0.28), (sx * 0.55, -1.2, 0.02), 0.05, "charcoal")
+    body.box((1.3, 1.9, 0.1), (bx, by, 0.02), "charcoal", bevel=0.02)
+    _courier_box(body, (bx, by, bz), (2.3, 2.2, 1.6), "teal", "white", "magenta")
+    body.box((0.32, 0.14, 0.16), (0, by - 1.18, 0.3), "taillight", bevel=0.05)
+    objs = [paint.done(), body.done(), _wheel("FrontWheel", r, 0.5, fy, hub="magenta"), _wheel("RearWheel", r, 0.55, ry, hub="magenta")]
+    meta = _meta(
+        seat=(0, -0.38, 0.92),
+        anchor=[(bx, by, bz)],
+        wheels={"FrontWheel": (front_hub, r), "RearWheel": (rear_hub, r)},
+        rays=[(-0.6, 1.8, -0.4), (0.6, 1.8, -0.4), (-0.6, -1.7, -0.4), (0.6, -1.7, -0.4)],
+        extra={"boxInnerSize": [1.94, 1.46, 1.84]},
+    )
+    return objs, meta
+
+
 ASSETS = {
     "Vehicle_Moped": moped,
+    "Vehicle_StuntBike": stuntbike,
     "Vehicle_Scooter": scooter,
     "Vehicle_EBike": ebike,
     "Vehicle_CargoBike": cargobike,

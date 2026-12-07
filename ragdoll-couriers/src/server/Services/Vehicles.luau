@@ -20,6 +20,7 @@ end
 -- Paint colour per vehicle for the stand-in blocks and the imported Paint parts.
 local PAINT = {
 	Moped = "ff7b5c",
+	StuntBike = "a6e34a",
 	Scooter = "e8443a",
 	EBike = "3a7bf0",
 	CargoBike = "43b85c",

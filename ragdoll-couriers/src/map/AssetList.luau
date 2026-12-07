@@ -103,6 +103,7 @@ return {
 	},
 	["2_vehicles"] = {
 		"Vehicle_Moped",
+		"Vehicle_StuntBike",
 		"Vehicle_Scooter",
 		"Vehicle_EBike",
 		"Vehicle_CargoBike",

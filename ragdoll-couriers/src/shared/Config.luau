@@ -158,6 +158,21 @@ Config.Vehicles = {
 		protect = 0.25,
 		crashResist = 1.5,
 	},
+	-- Tier 2's stunt bike (Design Bible): sharp, quick off the line, lands hard drops; carries E-Bike parcels.
+	-- Ridden from RIDE NEXT until step 12 puts the career vehicles in the Garage.
+	StuntBike = {
+		name = "Stunt BMX",
+		price = 12000,
+		level = 14,
+		speed = 1.15,
+		accel = 1.35,
+		turn = 1.25,
+		grip = 1.0,
+		upright = 0.9,
+		brake = 1.15,
+		protect = 0,
+		crashResist = 1.2,
+	},
 	RocketScooter = {
 		name = "Rocket Scooter",
 		price = 55000,

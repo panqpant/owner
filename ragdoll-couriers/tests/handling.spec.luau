@@ -54,4 +54,8 @@ local moped, scooter = Handling.tune(Config.DefaultPreset, "Moped"), Handling.tu
 assert(moped.maxSpeed < scooter.maxSpeed, "moped must be slower than the scooter")
 assert(moped.upright < scooter.upright, "moped must tip more easily than the scooter")
 assert(Handling.crashThreshold("Moped") < Handling.crashThreshold("Scooter"), "moped throws you off sooner")
+-- the stunt BMX: sharper and quicker than the E-Bike, and survives harder landings
+local bmx, ebike = Handling.tune(Config.DefaultPreset, "StuntBike"), Handling.tune(Config.DefaultPreset, "EBike")
+assert(bmx.maxSpeed > ebike.maxSpeed, "BMX must be faster than the E-Bike")
+assert(Handling.crashThreshold("StuntBike") > Handling.crashThreshold("EBike"), "BMX takes harder landings")
 print("handling ok")

@@ -30,6 +30,35 @@ return {
 		},
 		capacity = 1,
 	},
+	StuntBike = {
+		model = "Vehicle_StuntBike",
+		size = Vector3.new(2.65, 3.53, 6.245),
+		centre = Vector3.new(0.0, -0.035, 0.452),
+		seat = Vector3.new(0, 0.92, 0.38),
+		anchors = { Vector3.new(0, 0.85, 2.3) },
+		boxCentre = Vector3.new(0.0, 0.85, 2.3),
+		boxInner = Vector3.new(1.94, 1.46, 1.84),
+		rays = {
+			Vector3.new(-0.6, -0.4, -1.8),
+			Vector3.new(0.6, -0.4, -1.8),
+			Vector3.new(-0.6, -0.4, 1.7),
+			Vector3.new(0.6, -0.4, 1.7),
+		},
+		rideHeight = 2.333,
+		body = Vector3.new(2.0, 0.8, 4.5),
+		bodyCentre = Vector3.new(0, 0.0, -0.05),
+		wheels = {
+			FrontWheel = {
+				centre = Vector3.new(0, -0.98, -1.85),
+				radius = 0.82,
+			},
+			RearWheel = {
+				centre = Vector3.new(0, -0.98, 1.75),
+				radius = 0.82,
+			},
+		},
+		capacity = 1,
+	},
 	Scooter = {
 		model = "Vehicle_Scooter",
 		size = Vector3.new(2.95, 4.22, 6.325),
