@@ -48,12 +48,47 @@ your own plane flies you between cities). After launch: The Moon.
 - **Badges, photo mode and replays:** Roblox badges for big moments; a photo mode; auto-replays of your best crashes.
 - **Money (fair):** cosmetics, premium season track, extra courier slots, VIP, time skips. Never pay-to-navigate.
 
+## The world: Hubtown 2.0 (the launch map, about 8x today's city)
+Today's city becomes the downtown of a whole region: about 6,000 x 6,000 studs (today: 2,000 x 2,000), streamed in
+around the player so phones cope. Mountains are built with Roblox Smooth Terrain from a generated heightmap (cheap
+at huge sizes); buildings, roads and props keep coming from our Blender kits and the plan generator.
+
+**Downtown** (today's city, rebuilt bigger)
+- Skyscraper core with a rooftop network you can ride across, a spiral car park, rooftop helipads.
+- An elevated monorail line you can ride along the top of, and subway tunnels underneath the streets.
+- A spaghetti-junction highway interchange, the highway ring, on- and off-ramps.
+- A river through the middle with bridges and a drawbridge that opens under you.
+
+**The mountains** (the big one)
+- A real mountain range behind the city: a switchback road to the summit, hairpins with no barriers.
+- A dam with a spillway you can ride down, waterfalls with caves behind them.
+- An abandoned mine with rail-cart tracks running through the mountain.
+- A cable car to a summit observatory (deliveries to the top), cliff jumps, a ridge road above the clouds.
+- Forest trails, a lake, a campsite, a fire lookout tower.
+
+**Around the city**
+- Beach and boardwalk with a pier and a theme park (a rollercoaster track you can ride a vehicle along).
+- Countryside: farms, windmills, long country roads, a quarry with a giant conveyor, a train line with crossings.
+- Industrial zone with a factory, the stadium (a city-building project players unlock), the Business Park.
+- The airfield at the edge: the link to Skyport and the other places.
+
+**Built for replaying**
+- Exploration: the map starts fogged; discovering districts and spots fills it in (with badges).
+- 100 hidden gnomes across the world (find them all for a badge and a cosmetic).
+- Secret shortcuts that open once found, time trials on every big road, photo-mode scenic spots.
+- **Easter eggs:** a crashed UFO in the forest, a secret lab under the dam, a giant parcel statue, a golden moped
+  hidden somewhere absurd, a locked door at the summit observatory that opens in the Moon update.
+- Big landmarks in every area, so you find your way by sight as well as by GPS.
+
+**The other places get the same treatment:** each is big, has its own set pieces, hidden gnomes and easter eggs:
+Port City, Island Chain (with a volcano island), Snowpeak, Canyon, Skyport.
+
 ## Release approach
 Everything except the Moon is built and in the launch game. What players *see* is scheduled: places open on a
 live-event calendar in the first weeks after launch, so the game still gets the "new update" rhythm the Roblox
 algorithm rewards. The calendar is config, not new code.
 
-## The 20 development steps (each ends with a verification gate: measured in-game, nothing called done untested)
+## The 22 development steps (each ends with a verification gate: measured in-game, nothing called done untested)
 **Plan the game**
 1. **Economy bible.** Every tier, price, reward, unlock and prestige perk as numbers; extend `tests/economy.sim.luau`
    to all tiers and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min, tier 3 ~1 h, tier 4 ~3 h,
@@ -75,33 +110,39 @@ algorithm rewards. The calendar is config, not new code.
 9. **UI v2 and phone controls.** Every screen in the new style, the career and company screens, touch controls
    for every vehicle class. *Gate:* tested on phone-sized screens.
 
-**Build Hubtown 2.0 and the career**
-10. **Hubtown 2.0 map.** Generator upgrades and new Blender kits: highway ring, bridges, a tunnel, rooftops, alleys,
-    landmarks, waterfront. *Gate:* `test_plan.py` extended; within budget.
-11. **Spectacle.** Mega-ramps, a loop, a drawbridge, launch pads, weather, day/night, replays and photo mode.
+**Build the world and the career**
+10. **World generator v2.** Smooth Terrain mountains from a heightmap, rivers, the region layout, the road
+    network on terrain (switchbacks, highway, bridges, tunnels), chunked streaming. *Gate:* `test_plan.py` extended to
+    the whole region (every road connected, every address reachable); within budget.
+11. **Hubtown 2.0 districts and kits.** Downtown rebuilt (rooftops, monorail, subway, interchange), mountains (dam,
+    mine, cable car, observatory), beach and theme park, countryside, industrial zone, airfield. New Blender kits.
+    *Gate:* each area driven end to end and within budget.
+12. **Secrets and exploration.** Map fog and discovery, 100 hidden gnomes, secret shortcuts, time trials, scenic
+    spots, the easter eggs. *Gate:* every secret reachable; a list kept in the vault.
+13. **Spectacle.** Mega-ramps, a loop, a drawbridge, launch pads, weather, day/night, replays and photo mode.
     *Gate:* each set piece run and filmed.
-12. **Career tiers 1-3.** The moped start, tier-up ceremonies, new job types, a new first 5 minutes.
+14. **Career tiers 1-3.** The moped start, tier-up ceremonies, new job types, a new first 5 minutes.
     *Gate:* fresh-player test of the first 30 minutes.
 
 **Build the company**
-13. **Business Park and depot plots.** Building, decor, Dex showroom, stunt park, visiting friends. *Gate:* 20 plots
+15. **Business Park and depot plots.** Building, decor, Dex showroom, stunt park, visiting friends. *Gate:* 20 plots
     in one server, within budget.
-14. **Company sim.** Hired couriers (visible vans plus idle income), contracts, buildings you buy and brand, company
+16. **Company sim.** Hired couriers (visible vans plus idle income), contracts, buildings you buy and brand, company
     value board. *Gate:* idle income matches the economy bible.
-15. **Together.** Crews, co-op mega parcels, rival races, Courier Wars, city-building projects.
+17. **Together.** Crews, co-op mega parcels, rival races, Courier Wars, city-building projects.
     *Gate:* multiplayer test with real players.
 
 **Build the new places**
-16. **Port City and Island Chain** (tier 5): trucks, ships, boats, their kits and jobs. *Gate:* playtested, within budget.
-17. **Snowpeak, Canyon and Skyport** (tier 6): helicopters, planes, snowmobiles, monster trucks, flying between
+18. **Port City and Island Chain** (tier 5): trucks, ships, boats, their kits and jobs. *Gate:* playtested, within budget.
+19. **Snowpeak, Canyon and Skyport** (tier 6): helicopters, planes, snowmobiles, monster trucks, flying between
     cities. *Gate:* same.
 
 **Live game and launch**
-18. **Live layer.** The Big Delivery, mega-events, the reveal calendar, living-city demand, daily/weekly/season,
+20. **Live layer.** The Big Delivery, mega-events, the reveal calendar, living-city demand, daily/weekly/season,
     badges, prestige. *Gate:* full-length economy sim plus a long playtest.
-19. **Shop and analytics.** Cosmetics, passes, products, premium season (set up on the Creator Dashboard with the
+21. **Shop and analytics.** Cosmetics, passes, products, premium season (set up on the Creator Dashboard with the
     owner), funnel analytics, moderation-safe assets. *Gate:* every purchase tested end to end.
-20. **Launch.** Balance pass, real phones, store page and thumbnails from real gameplay, closed beta with friends,
+22. **Launch.** Balance pass, real phones, store page and thumbnails from real gameplay, closed beta with friends,
     fixes, public launch, then start the Moon update. *Gate:* beta numbers (day-1 return, session length).
 
 ## After launch
