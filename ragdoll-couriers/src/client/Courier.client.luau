@@ -716,6 +716,21 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
+-- Big vehicles push the camera out: Roblox's default zoom (12.5) put it inside the Monster Truck's cab and the
+-- Semi's trailer. Bikes stay at the player's own zoom (their minimum works out below 12.5).
+local zoomFor: BasePart? = nil
+RunService.Heartbeat:Connect(function()
+	local model, body = myVehicle()
+	local target = if model and seated() then body else nil
+	if target == zoomFor then
+		return
+	end
+	zoomFor = target
+	player.CameraMinZoomDistance = if model and target
+		then math.max(0.5, model:GetExtentsSize().Magnitude * 0.8)
+		else 0.5
+end)
+
 -- Chase camera, the gentle way: Roblox's own camera stays in charge, but while you drive forwards and
 -- haven't touched the camera for a moment, it swings round behind the vehicle. Drag to look around as usual.
 local lastManual = 0
