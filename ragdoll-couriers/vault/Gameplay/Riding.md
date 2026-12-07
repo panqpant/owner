@@ -47,6 +47,21 @@ x vehicle stats x upgrades decide the handling.
   back and wheels on the ground (0.04 gap), measured in Play. Engine sound waits for the owner ([[Audio]]).
 - Bumps damage the parcel; hard tilts and impacts crash you ([[Crashes and Ragdoll]]).
 - Traffic and pedestrians make the route; near misses pay a little.
+- **Pedestrians are real Roblox avatars** (7 Dec 2026, owner: "actual roblox avatars").
+  - Where they come from: `server/Services/Avatars` builds R15 rigs into `ReplicatedStorage.PedAvatars` from the
+    players in the server plus random Roblox users (`Config.PedAvatars`: 16 random, at most 24 looks; ids that
+    don't exist are skipped). In Play, 16 built within about 20 s.
+  - On the client: each ped is a clone with an anchored root, walking with Roblox's default R15 walk and idle
+    animations. The walk cycle's speed matches the walking pace (8 studs/s per cycle).
+  - Customers and thieves pick their avatar from the server's actor id, so every player sees the same person.
+  - Hitting one swaps their joints for ball sockets and they fly off limp (checked in Play), then fade out.
+  - Spawning waits until 6 looks are ready (at most 15 s), so the first crowd isn't all copies of you.
+  - With no web access, the Blender people (or blocks) still stand in.
+  - This is an exception to the "all art in Blender" rule, at the owner's request (like the bacon hair).
+- **Big avatars fit every step 5 vehicle** (measured in Play at the largest standard size: height 1.05, width
+  1.0, head 1.0). Everyone seats, and the torso clears the cargo box by 0.30 (Moped) to 7.97 (Snowmobile) studs.
+  The head and hats sit below the roof top on every cab: 0.49 Pickup, 0.55 Monster Truck, 0.89 Delivery Truck,
+  0.95 Semi, 1.5 Box Van. Not tested: Rthro-style tall bodies.
 
 Leads to: [[Delivery and Payout]] · Tuned by: [[Garage and Upgrades]]
 Code: `src/client/Courier.client.luau` (driving physics), `src/shared/Handling.luau`, `src/client/Rider.client.luau`, `src/client/Traffic.client.luau`, `src/client/Pedestrians.client.luau`

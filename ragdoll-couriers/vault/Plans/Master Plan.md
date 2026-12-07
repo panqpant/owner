@@ -127,7 +127,7 @@ Nothing is "done" until all of these are true:
    (join, play, leave, rejoin); migration tested on real old saves (the owner's v1 save migrated in Studio, 7 Dec 2026).
 
 **Build the vehicles**
-5. **Ground vehicles** (nearly done, 7 Dec 2026: all eight are built, imported, rider-fitted and ridden in Play: Moped, Stunt BMX, Box Van, Pickup, Delivery Truck, Semi with trailer, Snowmobile with sled and Monster Truck. Each has the owner's recorded engine in [[Audio]]; see [[Riding]] for the measurements. Still open from the gate: the fit with big avatars). One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
+5. **Ground vehicles** (nearly done, 7 Dec 2026: all eight are built, imported, rider-fitted and ridden in Play: Moped, Stunt BMX, Box Van, Pickup, Delivery Truck, Semi with trailer, Snowmobile with sled and Monster Truck. Each has the owner's recorded engine in [[Audio]]; see [[Riding]] for the measurements. Big avatars fit (measured); Rthro-style tall bodies not tested). One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
    trucks and snowmobiles, each with its own recorded engine sound. *Gate:* each one measured and played; the
    rider fits every vehicle (heads, arms, big avatars).
 6. **Water and air vehicles.** Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
