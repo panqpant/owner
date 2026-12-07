@@ -141,6 +141,8 @@ paid random item shows its odds.
 - StyLua 2.6 crashes on `//` inside a table constructor field; use `math.floor(a / b)` there.
 - StyLua reformatting broke later exact-match patches more than once. Re-read the file before editing it.
 - Vector2/Vector3 table keys compare by identity: use numeric bucket keys.
+- Remote messages sent before any client listener connects all go to the FIRST listener. A script that connects late
+  misses them (live only: Studio loads too fast to show it). `Courier.client` buffers from its first lines for this.
 - Lune tests can't see Roblox. Modules take injected config, and tests load `Config.luau` through `luau.load`
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
 - **Never chain a commit after a patch with `;`.** Twice a patch failed silently and the commit claimed a fix.
