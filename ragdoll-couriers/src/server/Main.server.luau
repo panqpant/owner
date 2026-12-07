@@ -480,6 +480,11 @@ local function sitDown(player: Player, state: State)
 	local seat = seatOf(state)
 	if humanoid and seat and humanoid.Health > 0 then
 		seat.Disabled = false
+		if humanoid.SeatPart ~= seat then
+			-- Rider onto the seat first: welded from wherever they stood (e.g. dropped off a truck's high seat on a
+			-- switch), the client pulled the new vehicle 2 studs into the ground to meet them (found in play: E-Bike).
+			character:PivotTo(seat.CFrame * CFrame.new(0, seat.Size.Y / 2 + 1.5, 0)) -- where the SeatWeld puts the root
+		end
 		seat:Sit(humanoid)
 		state.settleUntil = os.clock() + 2 -- seating and streaming in the ground jolt the velocity
 	end

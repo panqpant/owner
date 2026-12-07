@@ -49,6 +49,11 @@ Config.DefaultPreset = 2
 
 Config.RideHeight = 2.2 -- studs from the ray points to the ground at rest
 
+-- Air time (client). Leaving a Ramp adds speed x rampKick of upward speed; gravity x gravity while airborne;
+-- a level landing falls no faster than landSpeed (studs/s) so it doesn't trip the crash check.
+Config.Air = { rampKick = 0.6, gravity = 0.3, landSpeed = 12 }
+Config.AutoResetSeconds = 1.5 -- flipped and stuck this long: stood back up automatically
+
 -- Crashing. Read on the server, which watches the scooter's velocity.
 Config.CrashDeltaV = 34 -- sudden speed change (studs/s) in one step that throws you off
 Config.TiltCrashDegrees = 70 -- lying past this...

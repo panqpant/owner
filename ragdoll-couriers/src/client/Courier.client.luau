@@ -694,6 +694,28 @@ if player.Character then
 	task.spawn(weighRider, player.Character)
 end
 
+-- Auto-reset: tipped past 60 degrees and nearly stopped for a moment = stuck on its side or roof, so stand
+-- it back up (the same request as the Reset button). Owner: "an auto reset when flipped would be good".
+local flippedSince: number? = nil
+RunService.Heartbeat:Connect(function()
+	local _, body = myVehicle()
+	if
+		body
+		and seated()
+		and not ragdolled
+		and body.CFrame.UpVector.Y < 0.5
+		and body.AssemblyLinearVelocity.Magnitude < 10
+	then
+		flippedSince = flippedSince or os.clock()
+		if os.clock() - (flippedSince :: number) > Config.AutoResetSeconds then
+			flippedSince = nil
+			remote:FireServer("Reset")
+		end
+	else
+		flippedSince = nil
+	end
+end)
+
 -- Chase camera, the gentle way: Roblox's own camera stays in charge, but while you drive forwards and
 -- haven't touched the camera for a moment, it swings round behind the vehicle. Drag to look around as usual.
 local lastManual = 0
@@ -752,6 +774,18 @@ end)
 ---------------------------------------------------------------------------- driving physics
 
 local airSince: number? = nil -- when all four suspension rays lost the ground
+local wasOnRamp = false -- a suspension ray touched the top of a Ramp last step (leaving it launches you)
+-- A ray hit near the top end of a Ramp. Only there: a bounce at the ramp's foot used to get the full kick too.
+local function atRampTop(hit: RaycastResult): boolean
+	local ramp = hit.Instance
+	if ramp.Name ~= "Ramp" or not ramp:IsA("BasePart") then
+		return false
+	end
+	local r, size = ramp.CFrame, ramp.Size
+	local top = r.Y
+		+ 0.5 * (math.abs(r.XVector.Y) * size.X + math.abs(r.YVector.Y) * size.Y + math.abs(r.ZVector.Y) * size.Z)
+	return hit.Position.Y > top - 1.2
+end
 local parkAt: Vector3? = nil -- where the vehicle came to rest with no input (parking holds it there)
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -788,21 +822,48 @@ RunService.PreSimulation:Connect(function(dt)
 
 	local grounded = 0
 	local normal = Vector3.zero
+	local onRamp = false
+	local hits: { { origin: Vector3, hit: RaycastResult } } = {}
 	for i = 1, 4 do
 		local a = body:FindFirstChild("Ray" .. i) :: Attachment
 		local origin = a.WorldPosition
 		local hit = workspace:Raycast(origin, -up * (rh + 0.6), rayParams)
 		if hit then
-			local compression = rh - hit.Distance
-			if compression > 0 then
-				local vUp = body:GetVelocityAtPosition(origin):Dot(up)
-				local force = math.max(0, k * compression - c * vUp)
-				body:ApplyImpulseAtPosition(up * force * dt, origin)
-			end
+			onRamp = onRamp or atRampTop(hit)
+			table.insert(hits, { origin = origin, hit = hit })
 			grounded += 1
 			normal += hit.Normal
 		end
 	end
+	-- Half on the ground (front wheels past a ramp's lip, a kerb edge): the springs push through the centre of
+	-- mass, so only the self-righting sets the angle. Pushing at the rear wheels alone flipped the nose down at
+	-- the lip and the bike nose-dived off the Hub ramp.
+	local partial = grounded < 4
+	for _, h in hits do
+		local origin, hit = h.origin, h.hit
+		local compression = rh - hit.Distance
+		if compression > 0 then
+			local vUp = body:GetVelocityAtPosition(origin):Dot(up)
+			local force = math.max(0, k * compression - c * vUp)
+			body:ApplyImpulseAtPosition(up * force * dt, if partial then body.AssemblyCenterOfMass else origin)
+		end
+	end
+
+	-- Air: leaving a ramp kicks you up, and gravity is lighter while airborne, so a ramp at full speed gives about
+	-- a second of hang time (real gravity gave ~0.13 s and half a stud of height). A level landing is cushioned
+	-- so the suspension can catch it; a nose-dive still crashes on the tilt check.
+	if grounded == 0 then
+		if wasOnRamp and not airSince then
+			local vel = body.AssemblyLinearVelocity
+			local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+			body.AssemblyLinearVelocity = vel + Vector3.yAxis * speed * Config.Air.rampKick
+		end
+		body:ApplyImpulse(Vector3.yAxis * mass * g * (1 - Config.Air.gravity) * dt)
+	elseif airSince and up.Y > 0.85 then
+		local vel = body.AssemblyLinearVelocity
+		body.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, -Config.Air.landSpeed), vel.Z)
+	end
+	wasOnRamp = onRamp
 
 	-- a hard landing thumps (sound, a little shake, a dust puff)
 	if grounded == 0 then
@@ -840,7 +901,10 @@ RunService.PreSimulation:Connect(function(dt)
 			dvF = -math.sign(vf) * math.min(math.abs(vf), 8 * dt) -- coasting drag
 		end
 		local dvL = -vl * math.min(1, tune.grip * dt)
-		body.AssemblyLinearVelocity = v + look * dvF * frac + right * dvL * frac
+		-- on the gas uphill, cancel gravity's pull back down the slope: a 15-degree ramp pulled ~50 studs/s^2,
+		-- more than any engine, so you crawled up ramps and hills
+		local climb = if throttle > 0.05 and look.Y > 0 then g * look.Y * dt else 0
+		body.AssemblyLinearVelocity = v + look * (dvF + climb) * frac + right * dvL * frac
 		-- Parking: no input and barely moving. Measured without it: ~3 studs a minute of creep at rest. Slow sliding is
 		-- eased out, then the vehicle is held where it stopped, gently and in flat world directions only: an earlier
 		-- hold pulled hard along the body's tilted plane, fought the suspension bounce and made the vehicle shake.
@@ -874,8 +938,11 @@ RunService.PreSimulation:Connect(function(dt)
 	local angle = math.asin(math.clamp(axis.Magnitude, 0, 1))
 	if math.deg(angle) < tune.uprightLimit then
 		local nonYaw = av - up * av:Dot(up)
-		local correct = if axis.Magnitude > 1e-4 then axis.Unit * angle * tune.upright else Vector3.zero
-		av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * (if grounded > 0 then 6 else 2)))
+		-- In the air: gentle and critically damped (rate 6 = 4 x gain 1.5). It was gain `upright` (9) at rate 2,
+		-- which overshot level into a 57-degree nose-dive off the Hub ramp and flipped the bike on landing.
+		local gain = if grounded > 0 then tune.upright else 1.5
+		local correct = if axis.Magnitude > 1e-4 then axis.Unit * angle * gain else Vector3.zero
+		av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * 6))
 	end
 	body.AssemblyAngularVelocity = av
 
