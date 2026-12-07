@@ -537,13 +537,18 @@ Config.SfxVolume = 0.6 -- every effect's volume is scaled by this (the old mix w
 -- Engine pitch per vehicle (x the loop's pitch at rest); it rises with speed up to +EngineRev.
 Config.EnginePitch = { Scooter = 1, EBike = 1.7, CargoBike = 0.85, Van = 0.6, RocketScooter = 1.3 }
 Config.EngineRev = 1.1
--- Recorded engine loops per vehicle (Roblox's licensed ProSoundEffects library), approved by the owner on 7 Dec 2026
--- after measuring (vault: Audio). gain evens out the recordings' loudness (to about -26 dB); vehicles not
--- listed use Config.Sounds.engine.
+-- Recorded engine loops per vehicle (Roblox's licensed ProSoundEffects library), each picked by the owner by ear
+-- on 7 Dec 2026 after measuring (vault: Audio). gain evens out the recordings' loudness (to about -26 dB; the
+-- moped sits lower: the owner wants it quieter). Vehicles not listed use Config.Sounds.engine.
 Config.EngineSounds = {
+	Moped = { id = "rbxassetid://9120434251", gain = 0.5 }, -- Virage go kart, -24.9 dB
+	StuntBike = { id = "rbxassetid://9112909168", gain = 4 }, -- 10-speed bicycle, -47 dB (a bike is near-silent)
 	BoxVan = { id = "rbxassetid://9112945424", gain = 1.46 }, -- Cadillac, -29.3 dB
+	PickupTruck = { id = "rbxassetid://9112988132", gain = 0.8 }, -- Chevy pickup idle, -24.1 dB
 	DeliveryTruck = { id = "rbxassetid://9112735322", gain = 0.35 }, -- dump truck, -16.9 dB
-	Snowmobile = { id = "rbxassetid://9112787430", gain = 1.0 }, -- snow kart, -26.1 dB
+	Semi = { id = "rbxassetid://9112971190", gain = 1.0 }, -- 1979 Mack, -26.1 dB
+	Snowmobile = { id = "rbxassetid://9112787430", gain = 1.0 }, -- go kart, -26.1 dB
+	MonsterTruck = { id = "rbxassetid://9114833653", gain = 2.5 }, -- hot rod idle, -35.4 dB
 }
 
 return Config

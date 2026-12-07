@@ -76,7 +76,8 @@ end)
 player:GetAttributeChangedSignal("Music"):Connect(updateMusic)
 task.defer(updateMusic)
 
--- engines: a looping Sound in each vehicle's body; louder and higher the faster it goes
+-- engines: a looping Sound in each vehicle's body, silent at a standstill (no idling drone), louder and higher the
+-- faster it goes. Recorded loops bend pitch less than the old synth loop, so they don't turn into chipmunks.
 local engines: { [BasePart]: Sound } = {}
 RunService.Heartbeat:Connect(function(dt)
 	local soundId = id("engine")
@@ -110,10 +111,13 @@ RunService.Heartbeat:Connect(function(dt)
 		local v = Config.Vehicles[vehicle]
 		local top = Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
 		local speed = math.clamp(body.AssemblyLinearVelocity.Magnitude / top, 0, 1.4)
-		local pitch = (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
 		local own = Config.EngineSounds[vehicle]
+		local pitch = if own
+			then 0.9 + 0.35 * speed
+			else (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
 		local gain = if own then own.gain else 1
-		local volume = if sfx then (0.05 + 0.1 * math.min(speed, 1)) * gain else 0 -- a hum under the ride, not a drone
+		local moving = math.clamp((speed - 0.03) / 0.15, 0, 1) -- fades in over the first few studs/s
+		local volume = if sfx then 0.1 * moving * math.min(speed + 0.3, 1) * gain else 0
 		s.PlaybackSpeed += (pitch - s.PlaybackSpeed) * math.min(1, dt * 8)
 		s.Volume += (volume - s.Volume) * math.min(1, dt * 8)
 	end

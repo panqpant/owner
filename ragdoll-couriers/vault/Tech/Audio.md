@@ -20,16 +20,31 @@ Sources and originals: `art/audio/kenney/SOURCES.md`. Uploaded as `RC_sfx_<name>
 **Music:** a shuffled playlist of 4 full-length tracks from Roblox's licensed library (APMOfficial),
 ~9 minutes before a repeat: Sunday Chilling, Bouncy Funk, Lo-fi Chill A, Summer Days.
 
-**Mix:** effects x0.6 (`Config.SfxVolume`), music 0.14, engine a quiet hum. The old city ambience
-layer is gone. Engine is still the old synth loop, just quieter (no licensed loop found).
+**Mix:** effects x0.6 (`Config.SfxVolume`), music 0.14, engines silent when stopped. The old city ambience
+layer is gone. The launch vehicles still use the old synth engine loop; every step 5 vehicle has a recorded one (below).
 
 ## Engine sounds for the step 5 vehicles
-**Owner's verdict (7 Dec 2026):** approved the Box Van (Cadillac), Delivery Truck (dump truck 2) and Snowmobile
-(snow kart); these are in `Config.EngineSounds` with a gain that evens out loudness. Rejected as awful: the moped,
-BMX and Semi picks (and the Cadillac isn't approved for the Pickup). The monster truck pick couldn't be played on its
-store page (a player upload). Those five need new candidates.
+Every step 5 vehicle now has a recorded loop the owner picked by ear (7 Dec 2026), in `Config.EngineSounds`:
 
-### Second shortlist (measured 7 Dec 2026, waiting for the owner to listen)
+| Vehicle | Sound | Id | Gain |
+|---|---|---|---|
+| Moped | Virage Go Kart 2 | 9120434251 | 0.5 (the owner wants it quieter) |
+| Stunt BMX | 10 Speed Bicycle 1 | 9112909168 | 4 (a bike is near-silent) |
+| Box Van | Cadillac | 9112945424 | 1.46 |
+| Pickup | 1988 Chevy Pickup Idle 2 | 9112988132 | 0.8 |
+| Delivery Truck | 1982 Diesel Dump Truck 2 | 9112735322 | 0.35 |
+| Semi | 1979 Mack Semi 2 | 9112971190 | 1.0 |
+| Snowmobile | Go Kart Engine Constant 1 | 9112787430 | 1.0 |
+| Monster Truck | Hot Rod Humming Idle 1 | 9114833653 | 2.5 |
+
+**How engines play (owner, 7 Dec 2026: "too loud", and only when driving):** silent at a standstill, fading in over
+the first few studs/s; peak volume 0.1 x gain (was 0.15, with a 0.05 idle hum). Recorded loops bend pitch only
+0.9 to about 1.4, so they don't turn into chipmunks; the old vehicles keep the old loop. Checked in Play on the
+moped: volume 0 when stopped, about 0.05 riding, pitch 0.9 to 1.32.
+
+First round: the owner approved the Box Van, Delivery Truck and Snowmobile picks and rejected the rest.
+
+### Second shortlist (measured 7 Dec 2026; the owner picked one per vehicle, see above)
 All ProSoundEffects (playable on the store page). For clips over 20 s "seam" compares the start with the 20 s mark, not
 the true loop point. The approved Snowmobile sound is "Go Kart Engine Constant 1", so the moped options are other
 karts and engines.
