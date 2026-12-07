@@ -49,4 +49,9 @@ for _, tier in Career.Tiers do
 		assert(v.class == nil or Config.ClassTopSpeed[v.class], v.id .. " has an unknown class")
 	end
 end
+-- the beat-up moped (tier 1 start): slower and easier to tip than the scooter it leads to
+local moped, scooter = Handling.tune(Config.DefaultPreset, "Moped"), Handling.tune(Config.DefaultPreset, "Scooter")
+assert(moped.maxSpeed < scooter.maxSpeed, "moped must be slower than the scooter")
+assert(moped.upright < scooter.upright, "moped must tip more easily than the scooter")
+assert(Handling.crashThreshold("Moped") < Handling.crashThreshold("Scooter"), "moped throws you off sooner")
 print("handling ok")

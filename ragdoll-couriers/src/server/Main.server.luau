@@ -1370,13 +1370,16 @@ Store.handlers.Banana = function(player: Player): boolean
 end
 
 -- Rebuilds the player's vehicle as `name` where they are, facing the same way, and sits them on it.
-local function switchVehicle(player: Player, state: State, name: string): boolean
+-- `test` (the Studio test panel): ride it without owning it, and leave the save's equipped vehicle alone.
+local function switchVehicle(player: Player, state: State, name: string, test: boolean?): boolean
 	local profile = Data.get(player)
 	local body = state.vehicle and state.vehicle.PrimaryPart
-	if not profile or not body or not profile.vehicles[name] then
+	if not profile or not body or not (test or profile.vehicles[name]) then
 		return false
 	end
-	profile.equipped = name
+	if not test then
+		profile.equipped = name
+	end
 	local at = body.CFrame + Vector3.new(0, 2, 0)
 	local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude > 0.1 then
@@ -1643,6 +1646,20 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			-- deliver now, as if ridden at par (anti-cheat still runs)
 			state.job.startedAt = os.clock() - state.job.distance / Config.ParSpeed
 			deliver(player, state)
+		elseif arg == "ride" then
+			-- every vehicle with a model, in turn, even ones not on sale yet (Studio Play saves to the real save)
+			local ids = {}
+			for id in VehicleSpecs do
+				table.insert(ids, id)
+			end
+			table.sort(ids)
+			local riding = state.vehicle
+				and state.vehicle.PrimaryPart
+				and state.vehicle.PrimaryPart:GetAttribute("Vehicle")
+			local id = ids[(table.find(ids, riding) or 0) % #ids + 1]
+			if switchVehicle(player, state, id, true) then
+				remote:FireClient(player, "Bonus", "Test ride: " .. id)
+			end
 		elseif arg == "shelf" then
 			profile.shelf.at -= 8 * 3600 -- pretend you were away for 8 hours
 		elseif arg == "wipe" then

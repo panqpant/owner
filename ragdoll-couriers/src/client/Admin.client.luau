@@ -22,12 +22,13 @@ local gui = Ui.make("ScreenGui", {
 	Parent = player:WaitForChild("PlayerGui"),
 })
 local root = Ui.root(gui)
-local card = Ui.card(root, UDim2.fromOffset(220, 446), UDim2.new(0, 16, 0.5, -223), Ui.colour.dark)
+local card = Ui.card(root, UDim2.fromOffset(220, 512), UDim2.new(0, 16, 0.5, -256), Ui.colour.dark)
 Ui.text({ Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 8), Text = "TEST PANEL (F2)", Parent = card })
 local BUTTONS = {
 	{ "+10,000 COINS", "coins", Ui.colour.gold },
 	{ "+1 LEVEL", "level", Ui.colour.blue },
 	{ "ALL VEHICLES", "vehicles", Ui.colour.orange },
+	{ "RIDE NEXT", "ride", Ui.colour.purple },
 	{ "FINISH JOB", "finish", Ui.colour.green },
 	{ "SHELF +8 HOURS", "shelf", Ui.colour.teal },
 	{ "WIPE SAVE", "wipe", Ui.colour.red },

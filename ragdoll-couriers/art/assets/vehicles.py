@@ -18,7 +18,7 @@ import math
 from lib import Mesh
 
 GROUND = -1.8
-FACTORY = {"Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
+FACTORY = {"Moped": "coral", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
 
 
 def _wheel(name, r, w, y, x=0.0, hub="chrome", cap="white"):
@@ -388,7 +388,25 @@ def van():
     return objs, meta
 
 
+def moped():
+    """Tier 1's Beat-up Moped: the style-bible hero (style/heroes.py) with an open crate for cargo."""
+    from style import heroes
+
+    objs = heroes.moped(game=True)
+    x, y, z, w, d, h = heroes.CRATE
+    r, fy, ry = 0.78, 2.15, -2.05
+    meta = _meta(
+        seat=(0, -0.45, 0.41),
+        anchor=[(x, y, z)],
+        wheels={"FrontWheel": ((0, fy, GROUND + r), r), "RearWheel": ((0, ry, GROUND + r), r)},
+        rays=[(-0.8, 2.1, -0.4), (0.8, 2.1, -0.4), (-0.8, -2.1, -0.4), (0.8, -2.1, -0.4)],
+        extra={"boxInnerSize": [round(w - 0.36, 3), round(h - 0.18, 3), round(d - 0.36, 3)]},
+    )
+    return objs, meta
+
+
 ASSETS = {
+    "Vehicle_Moped": moped,
     "Vehicle_Scooter": scooter,
     "Vehicle_EBike": ebike,
     "Vehicle_CargoBike": cargobike,

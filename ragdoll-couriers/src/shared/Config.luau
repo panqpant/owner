@@ -91,6 +91,21 @@ Config.Places = {
 -- Vehicles: each multiplies the chosen Feel preset. price in coins, level needed to buy.
 -- protect: share of parcel damage the vehicle soaks up; crashResist: multiplies CrashDeltaV (harder to fall off).
 Config.Vehicles = {
+	-- Tier 1's start vehicle (Career, Design Bible): slow, twitchy, tips easily. Not in VehicleOrder (the Garage)
+	-- until step 12 makes it the start; until then it's ridden from the Studio test panel (RIDE NEXT).
+	Moped = {
+		name = "Beat-up Moped",
+		price = 0,
+		level = 1,
+		speed = 0.85,
+		accel = 0.8,
+		turn = 1.05,
+		grip = 0.9,
+		upright = 0.7,
+		brake = 0.8,
+		protect = 0,
+		crashResist = 0.85,
+	},
 	Scooter = {
 		name = "Scooter",
 		price = 0,

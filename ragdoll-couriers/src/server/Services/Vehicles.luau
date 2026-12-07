@@ -18,7 +18,14 @@ local function weld(a: BasePart, b: BasePart)
 end
 
 -- Paint colour per vehicle for the stand-in blocks and the imported Paint parts.
-local PAINT = { Scooter = "e8443a", EBike = "3a7bf0", CargoBike = "43b85c", Van = "ff9a2e", RocketScooter = "8b5cf6" }
+local PAINT = {
+	Moped = "ff7b5c",
+	Scooter = "e8443a",
+	EBike = "3a7bf0",
+	CargoBike = "43b85c",
+	Van = "ff9a2e",
+	RocketScooter = "8b5cf6",
+}
 
 local function colourOf(name: string, hex: string?): Color3
 	return Color3.fromHex(if hex and hex ~= "" then hex else PAINT[name] or PAINT.Scooter)

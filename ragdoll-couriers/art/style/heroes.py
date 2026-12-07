@@ -34,7 +34,9 @@ def _tape(m: Mesh, centre, length, rot, width=0.16):
     m.box((width, length, 0.03), centre, "tape", rot=rot, bevel=0)
 
 
-def moped():
+def moped(game=False):
+    """game=True: the in-game build (art/assets/vehicles.py): an open crate the size of the Scooter's courier box
+    (the moped carries what the Scooter carries) instead of the closed box, and no smoke mesh (a ParticleEmitter)."""
     paint, body, smoke = Mesh("Paint"), Mesh("Body"), Mesh("Smoke")
     colour = "coral"  # faded: the factory red long gone
     fy, ry, r = 2.15, -2.05, 0.78
@@ -84,6 +86,11 @@ def moped():
     body.tube((0.42, -0.2, -1.12), (0.52, -1.3, -1.02), 0.1, "steel")
     body.cyl(0.21, 1.0, (0.55, -1.75, -0.95), "rust", rot=(90, 0, 0), segments=18, bevel=0.06)
     body.cyl(0.11, 0.2, (0.55, -2.3, -0.95), "charcoal", rot=(90, 0, 0), segments=12, bevel=0.03)
+    if game:
+        _crate(body)
+        return [paint.done(), body.done(),
+                _wheel("FrontWheel", r, 0.48, fy, "chrome", "white"),
+                _wheel("RearWheel", r, 0.48, ry, "rust", "grey")]
     # smoke: lumpy dark puffs, each a cluster (single spheres read as balloons)
     for k, (dy, dz, s) in enumerate(((-2.6, -0.85, 0.16), (-3.0, -0.7, 0.22), (-3.45, -0.45, 0.28))):
         for j, (ox, oy, oz) in enumerate(((0, 0, 0), (0.12, -0.1, 0.12), (-0.1, 0.08, 0.08))):
@@ -110,6 +117,45 @@ def moped():
              _wheel("FrontWheel", r, 0.48, fy, "chrome", "white"),
              _wheel("RearWheel", r, 0.48, ry, "rust", "grey")]
     return parts
+
+
+CRATE = (0.0, -2.0, 1.33, 2.6, 2.4, 1.8)  # centre x, y, z and outer w, d, h: the Scooter's box size
+
+
+def _crate(m: Mesh, wall=0.18):
+    """The game moped's cargo: a battered open cardboard box on a long rack, flaps sagging open, taped corners,
+    held down with red bungee cords up its sides and an L-plate on the back."""
+    x, y, z, w, d, h = CRATE
+    top, bottom = z + h / 2, z - h / 2
+    for sx in (-1, 1):  # the rack, long enough for the big box
+        m.tube((sx * 0.55, -0.85, 0.36), (sx * 0.55, -3.1, 0.36), 0.06, "steel")
+        m.tube((sx * 0.55, -1.25, 0.36), (sx * 0.4, -1.1, -0.3), 0.05, "steel")
+    m.tube((-0.55, -3.1, 0.36), (0.55, -3.1, 0.36), 0.06, "steel")
+    m.box((w - 0.04, d - 0.04, wall), (x, y, bottom + wall / 2), "cardboard", bevel=0.05)  # inset: flush faces z-fight
+    for sx in (-1, 1):
+        m.box((wall, d, h), (x + sx * (w / 2 - wall / 2), y, z), "cardboard", bevel=0.05)
+    for sy in (-1, 1):
+        m.box((w - 2 * wall, wall, h), (x, y + sy * (d / 2 - wall / 2), z), "cardboard", bevel=0.05)
+    # the side flaps hang open, one torn short; the back flap is gone
+    m.box((0.06, d * 0.86, 0.75), (x - w / 2 - 0.2, y, top + 0.22), "cardboard", rot=(0, 32, 0), bevel=0.02)
+    m.box((0.06, d * 0.5, 0.55), (x + w / 2 + 0.16, y + 0.4, top + 0.15), "cardboard", rot=(0, -38, 0), bevel=0.02)
+    # tape down every vertical corner and over the front rim, a scuff, a boot print
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box((0.24, 0.24, h + 0.04), (x + sx * (w / 2 - 0.08), y + sy * (d / 2 - 0.08), z), "tape", bevel=0.02)
+    m.box((w * 0.6, 0.04, 0.5), (x, y + d / 2 + 0.02, top - 0.2), "tape", bevel=0)
+    m.box((0.04, 0.5, 0.36), (x + w / 2 + 0.02, y - 0.5, z - 0.3), "brown", bevel=0)
+    # bungee cords up the sides from the rack, hooked over the rim
+    for sx in (-1, 1):
+        for oy in (-0.55, 0.55):
+            ex = x + sx * (w / 2 + 0.05)
+            m.sweep([(sx * 0.55, y + oy, 0.42), (ex, y + oy, bottom + 0.1), (ex, y + oy, top + 0.06),
+                     (ex - sx * 0.3, y + oy, top + 0.1)], 0.05, "red")
+    # an L-plate on the back
+    back = y - d / 2 - 0.03
+    m.box((0.6, 0.04, 0.6), (x, back, z - 0.1), "white", bevel=0)
+    m.box((0.1, 0.05, 0.42), (x - 0.1, back - 0.02, z - 0.08), "red", bevel=0)
+    m.box((0.3, 0.05, 0.1), (x, back - 0.02, z - 0.24), "red", bevel=0)
 
 
 def _loft(m: Mesh, sections, colour, n=2.6, seg=32, a0=0.0, a1=360.0, out=1.0, steps=4):
