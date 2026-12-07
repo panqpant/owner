@@ -1,5 +1,7 @@
 # Ragdoll Couriers
 
+**Where it's going: [[Master Plan]]** (the 10-step plan to the launch game).
+
 The map of the whole game. Every note is one system; the links between notes are how the systems
 feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
 
