@@ -24,6 +24,15 @@ local Daily = require(Shared.Daily)
 local Season = require(Shared.Season)
 local Shelf = require(Shared.Shelf)
 local Session = require(Shared.Session)
+local Career = require(Shared.Career)
+
+-- vehicle id -> ground, water or air (Career): the anti-cheat's ceiling for vehicles with no handling yet
+local classOf: { [string]: string } = {}
+for _, tier in Career.Tiers do
+	for _, v in tier.vehicles do
+		classOf[v.id] = v.class or "ground"
+	end
+end
 local Services = script.Parent:WaitForChild("Services")
 local remote = require(Services.Net)
 local Data = require(Services.Data)
@@ -34,6 +43,7 @@ local World = require(Services.World)
 local Actors = require(Services.Actors)
 local Vehicles = require(Services.Vehicles)
 local Ragdoll = require(Services.Ragdoll)
+local Travel = require(Services.Travel) -- between places (one shared save)
 local parcelsFolder, part, DEPOT_Z, zoneCFrame, dropZoneAt, zones, citySpawn, walks, cityMode, flatDistance, friendly, pickAddress, pickWalk =
 	World.parcelsFolder,
 	World.part,
@@ -893,9 +903,9 @@ local function deliver(player: Player, state: State)
 	-- Anti-cheat, first: faster than the fastest possible ride, or tainted by the speed sampling. A
 	-- rejected delivery counts for nothing (no coins, XP, challenges, collection or history).
 	local body = state.vehicle and state.vehicle.PrimaryPart
-	local top = Handling.tune(1, body and body:GetAttribute("Vehicle") or "Scooter", profileNow and profileNow.upgrades).maxSpeed
-		* Config.Products.RocketBoost.speed -- allow for a boost
-	local fastest = job.distance / (top * 1.5) -- preset 1 is the fastest Feel
+	local ridden = body and body:GetAttribute("Vehicle") or "Scooter"
+	local top = Handling.topSpeed(ridden, profileNow and profileNow.upgrades, classOf[ridden])
+	local fastest = job.distance / (top * 1.5)
 	if seconds < fastest or job.tainted then
 		warn(player.Name, "impossible delivery (too fast, or the vehicle teleported); rejected")
 		failJob(player, state, "Delivery rejected")
@@ -1148,6 +1158,7 @@ local function onPlayerAdded(player: Player)
 	levelStat.Parent = stats
 	task.spawn(function()
 		local profile = Data.load(player)
+		profile.place = Travel.here()
 		coins.Value = profile.coins
 		syncLevel(player, profile, true)
 		player:SetAttribute("Deliveries", profile.deliveries)
@@ -1736,8 +1747,8 @@ RunService.Heartbeat:Connect(function()
 		if now - state.lastPosAt >= 0.25 then
 			if state.lastPos and job and not state.ragdolled then
 				local profile = Data.get(player)
-				local top = Handling.tune(1, body:GetAttribute("Vehicle") or "Scooter", profile and profile.upgrades).maxSpeed
-					* Config.Products.RocketBoost.speed
+				local ridden = body:GetAttribute("Vehicle") or "Scooter"
+				local top = Handling.topSpeed(ridden, profile and profile.upgrades, classOf[ridden])
 				local speed = flatDistance(body.Position, state.lastPos) / (now - state.lastPosAt)
 				if speed > top * 1.6 + 15 and not job.tainted then
 					job.tainted = true

@@ -42,4 +42,73 @@ eq(#r.receipts, 50, "capped at 50")
 eq(Profile.hasReceipt(r, "r60"), true, "newest kept")
 eq(Profile.hasReceipt(r, "r5"), false, "oldest dropped")
 
+-- v1 -> v2 migration, on the v1 save fixtures (round-tripped through JSON as the DataStore does)
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local Career = require("../src/shared/Career")
+local tierOf = {}
+for t, tier in Career.Tiers do
+	for _, v in tier.vehicles do
+		tierOf[v.id] = t
+	end
+end
+local saves = serde.decode("json", fs.readFile("tests/fixtures/saves_v1.json"))
+local function load(save)
+	assert(Profile.migrate(save, tierOf), "v1 migrates")
+	return Profile.reconcile(save, Profile.default())
+end
+local rookie, biker, vet = load(saves.rookie), load(saves.biker), load(saves.veteran)
+eq(rookie.version, 2, "now v2")
+eq(rookie.tier, 1, "scooter only: tier 1")
+eq(next(rookie.licences), nil, "tier 1 needs no licence")
+eq(biker.tier, 2, "cargo bike: tier 2")
+eq(biker.licences["2"], true, "tier 2 licence granted")
+eq(vet.tier, 3, "van and rocket scooter: tier 3")
+eq(vet.licences["2"] and vet.licences["3"], true, "both licences granted")
+eq(vet.coins, 98000, "coins kept")
+eq(vet.rank, 3, "promotion stars kept (converted in step 18)")
+eq(vet.upgrades.engine, 5, "upgrades kept")
+eq(vet.passes.VIP, true, "passes kept")
+eq(#vet.receipts, 12, "receipts kept")
+eq(biker.stats.bestPay, 412, "stats kept")
+eq(biker.stats.nearMisses, 0, "missing stats filled")
+eq(vet.prestige.stars, 0, "career fields added")
+eq(vet.place, "Hubtown", "place added")
+-- running it again changes nothing (a save loads many times)
+local again = serde.decode("json", serde.encode("json", vet))
+assert(Profile.migrate(again, tierOf), "v2 loads")
+eq(again.tier, 3, "migration runs once")
+-- new players and newer saves
+assert(Profile.migrate({}, tierOf), "brand new")
+eq(Profile.reconcile({}, Profile.default()).version, 2, "new saves are v2")
+eq(Profile.migrate({ version = Profile.VERSION + 1 }, tierOf), false, "a newer save is refused")
+
+-- save size: trimmed past the budget, refused past the limit
+local function encode(t)
+	return serde.encode("json", t)
+end
+local big = Profile.reconcile({}, Profile.default())
+for k = 1, 40 do
+	big.history[k] = { note = string.rep("x", 100000) }
+end
+local size, fits = Profile.fit(big, encode)
+eq(#big.history, 3, "history trimmed")
+assert(fits and size < Profile.BUDGET, "fits after trimming")
+local huge = Profile.reconcile({}, Profile.default())
+huge.depot.decor = { string.rep("y", Profile.LIMIT + 10) }
+local _, ok = Profile.fit(huge, encode)
+eq(ok, false, "over the limit is refused")
+local small = Profile.reconcile({}, Profile.default())
+local smallSize = Profile.fit(small, encode)
+assert(smallSize < 5000, "a fresh save is small: " .. smallSize)
+
+-- capped lists
+local decor = {}
+for k = 1, Profile.Caps.decor - 1 do
+	decor[k] = k
+end
+eq(Profile.canAdd(decor, "decor"), true, "room for one more")
+decor[#decor + 1] = 0
+eq(Profile.canAdd(decor, "decor"), false, "full")
+
 print("profile ok")

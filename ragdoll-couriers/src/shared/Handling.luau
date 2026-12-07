@@ -36,6 +36,17 @@ function Handling.tune(presetIndex: number, vehicle: string, upgrades: Upgrades?
 	}
 end
 
+-- The fastest this vehicle can ever go (fastest Feel, its upgrades and a boost), for the anti-cheat.
+-- A vehicle with no handling yet uses its class ceiling (`class` from Career: ground, water or air).
+function Handling.topSpeed(vehicle: string, upgrades: Upgrades?, class: string?): number
+	local Config = Handling.config
+	local boost = Config.Products.RocketBoost.speed
+	if Config.Vehicles[vehicle] then
+		return Handling.tune(1, vehicle, upgrades).maxSpeed * boost
+	end
+	return (Config.ClassTopSpeed[class or "ground"] or Config.ClassTopSpeed.ground) * boost
+end
+
 -- Share of parcel damage that gets through (vehicle protection and padding stack, never below 20%).
 function Handling.damageTaken(vehicle: string, upgrades: Upgrades?): number
 	local Config = Handling.config

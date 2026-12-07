@@ -36,4 +36,17 @@ assert(Handling.upgradeCost("engine", Config.UpgradeMaxLevel) == nil, "maxed out
 for _, name in Config.VehicleOrder do
 	assert(Config.Vehicles[name], name .. " missing from Config.Vehicles")
 end
+-- anti-cheat ceilings: real handling where it exists, the class ceiling otherwise, never below the scooter
+local boost = Config.Products.RocketBoost.speed
+near(Handling.topSpeed("Scooter", nil), Config.Presets[1].maxSpeed * boost, "scooter: fastest Feel with a boost")
+near(Handling.topSpeed("CargoPlane", nil, "air"), Config.ClassTopSpeed.air * boost, "plane: air ceiling")
+near(Handling.topSpeed("Mystery", nil), Config.ClassTopSpeed.ground * boost, "unknown: ground ceiling")
+local Career = require("../src/shared/Career")
+for _, tier in Career.Tiers do
+	for _, v in tier.vehicles do
+		local top = Handling.topSpeed(v.id, { engine = 5 }, v.class)
+		assert(top >= Handling.topSpeed("Scooter", nil), v.id .. " judged slower than a stock scooter")
+		assert(v.class == nil or Config.ClassTopSpeed[v.class], v.id .. " has an unknown class")
+	end
+end
 print("handling ok")

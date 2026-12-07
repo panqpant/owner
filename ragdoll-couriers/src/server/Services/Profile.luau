@@ -3,7 +3,18 @@
 
 local Profile = {}
 
-Profile.VERSION = 1
+Profile.VERSION = 2
+
+-- Roblox refuses a save over 4 MB. Past BUDGET the save is trimmed (history, receipts) before writing.
+Profile.LIMIT = 4194304
+Profile.BUDGET = 3500000
+
+-- Caps on lists players grow themselves, so no save can run into the limit (checked where items are added).
+Profile.Caps = {
+	decor = 300, -- depot decorations
+	buildings = 12,
+	companyName = 24, -- characters
+}
 
 -- Every field a save has. New fields added here appear in old saves automatically (see reconcile).
 function Profile.default(): { [string]: any }
@@ -51,6 +62,15 @@ function Profile.default(): { [string]: any }
 		weekly = { week = 0, list = {} }, -- this week's two quests (Daily.weekly)
 		weekCoins = { week = 0, coins = 0 }, -- coins earned this week (the weekly leaderboard)
 		receipts = {}, -- developer product receipt ids already granted, newest last (capped)
+		-- v2: the career (src/shared/Career.luau). Read by steps 12-18; saved from now so the format is settled.
+		tier = 1,
+		licences = {}, -- tostring(tier) -> true once bought
+		company = { name = "", colour = "" }, -- name passes TextFilter before it's stored
+		fleet = { slots = 0 },
+		buildings = {}, -- building index -> true
+		depot = { decor = {} }, -- placed decorations (Caps.decor)
+		prestige = { runs = 0, stars = 0, perks = {} },
+		place = "Hubtown", -- where they were last (one save across every place)
 	}
 end
 
@@ -69,6 +89,64 @@ end
 
 function Profile.isList(t: { [any]: any }): boolean
 	return #t > 0 -- lists (like receipts) are copied whole, never merged item by item
+end
+
+-- Brings a stored save up to VERSION, one step at a time. `tierOf` maps a vehicle id to its career tier.
+-- A save with no version is brand new (every v1 save stored one): reconcile fills it in.
+-- Returns false for a save from a newer version than this server knows: it must not be played or written.
+function Profile.migrate(data: { [string]: any }, tierOf: { [string]: number }): boolean
+	local v = data.version
+	if v == nil then
+		return true
+	end
+	if v > Profile.VERSION then
+		return false
+	end
+	if v < 2 then
+		-- v1 -> v2: start the career at the highest tier their vehicles already reach, licences included,
+		-- so nobody loses a vehicle they bought. (Promotion stars become Global Stars in step 18, not here.)
+		local tier = 1
+		for id, owned in data.vehicles or {} do
+			if owned then
+				tier = math.max(tier, tierOf[id] or 1)
+			end
+		end
+		data.tier = tier
+		data.licences = {}
+		for t = 2, tier do
+			data.licences[tostring(t)] = true
+		end
+		data.version = 2
+	end
+	return true
+end
+
+-- Makes a save fit under BUDGET: drops old history, then old receipts. `encode` turns it into the stored
+-- JSON. Returns the final size and whether it fits under LIMIT.
+function Profile.fit(data: { [string]: any }, encode: (any) -> string): (number, boolean)
+	local size = #encode(data)
+	if size > Profile.BUDGET and data.history then
+		while #data.history > 3 do
+			table.remove(data.history)
+		end
+		size = #encode(data)
+	end
+	if size > Profile.BUDGET and data.receipts then
+		while #data.receipts > 10 do
+			table.remove(data.receipts, 1)
+		end
+		size = #encode(data)
+	end
+	return size, size <= Profile.LIMIT
+end
+
+-- Whether a capped list (Caps key) has room for one more.
+function Profile.canAdd(list: { any }, cap: string): boolean
+	local n = 0
+	for _ in list do
+		n += 1
+	end
+	return n < Profile.Caps[cap]
 end
 
 -- Whether this server (jobId) may write a save that holds `lock` ({ server, time } or nil) at time

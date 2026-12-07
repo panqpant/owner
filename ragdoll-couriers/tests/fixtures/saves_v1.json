@@ -1,0 +1,30 @@
+{
+  "rookie": {
+    "version": 1, "coins": 340, "xp": 120, "level": 2, "deliveries": 6,
+    "vehicles": { "Scooter": true }, "equipped": "Scooter", "paint": "", "rank": 0,
+    "codes": { "LAUNCH": true }, "lastSeen": 1796000000,
+    "upgrades": { "suspension": 0, "padding": 1, "engine": 0, "cargo": 0, "brakes": 0 },
+    "districts": { "Hub": true, "Suburbs": true },
+    "collection": { "1042": { "n": 1, "best": 0.91 } },
+    "history": [ { "pay": 88, "condition": 0.91 } ],
+    "receipts": []
+  },
+  "biker": {
+    "version": 1, "coins": 2210, "xp": 40, "level": 9, "deliveries": 74,
+    "vehicles": { "Scooter": true, "EBike": true, "CargoBike": true }, "equipped": "CargoBike",
+    "paint": "ff7a59", "rank": 1, "seasonPaints": [ "ffd34d" ],
+    "upgrades": { "suspension": 2, "padding": 2, "engine": 3, "cargo": 1, "brakes": 1 },
+    "districts": { "Hub": true, "Suburbs": true, "OldTown": true },
+    "stats": { "crashes": 31, "bestPay": 412, "coinsEarned": 30500 },
+    "receipts": [ "r-1", "r-2" ]
+  },
+  "veteran": {
+    "version": 1, "coins": 98000, "xp": 900, "level": 34, "deliveries": 1310,
+    "vehicles": { "Scooter": true, "EBike": true, "CargoBike": true, "Van": true, "RocketScooter": true },
+    "equipped": "RocketScooter", "paint": "", "rank": 3,
+    "upgrades": { "suspension": 5, "padding": 5, "engine": 5, "cargo": 5, "brakes": 5 },
+    "districts": { "Hub": true, "Suburbs": true, "OldTown": true, "Docks": true, "Downtown": true },
+    "passes": { "VIP": true }, "luckyUntil": 0, "insured": true, "starterClaimed": true,
+    "receipts": [ "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l" ]
+  }
+}

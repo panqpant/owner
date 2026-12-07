@@ -77,6 +77,21 @@ Config.SpeedBonus = 0.2 -- +20% if delivered within par time
 Config.CleanBonus = 0.25 -- +25% if you never crashed on the run
 Config.ParSpeed = 35 -- par time = distance / this (studs/s)
 
+-- Anti-cheat ceilings (studs/s, before a boost) for vehicles without a Config.Vehicles entry yet, by their
+-- Career class. Steps 5-6 give each one real handling; these only stop it being judged at scooter speed.
+Config.ClassTopSpeed = { ground = 110, water = 90, air = 170 }
+
+-- The game's places (one universe, one save). 0 = not created yet: travel there isn't offered.
+-- Fill in each place id from the Creator Dashboard (Places tab) once it exists.
+Config.Places = {
+	Hubtown = 0,
+	PortCity = 0,
+	IslandChain = 0,
+	Snowpeak = 0,
+	Canyon = 0,
+	Skyport = 0,
+}
+
 -- Vehicles: each multiplies the chosen Feel preset. price in coins, level needed to buy.
 -- protect: share of parcel damage the vehicle soaks up; crashResist: multiplies CrashDeltaV (harder to fall off).
 Config.Vehicles = {

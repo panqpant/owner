@@ -7,6 +7,20 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Profile = require(script.Parent.Profile)
+local Career = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Career"))
+local HttpService = game:GetService("HttpService")
+
+-- vehicle id -> career tier, for the v1 -> v2 migration
+local tierOf: { [string]: number } = {}
+for t, tier in Career.Tiers do
+	for _, v in tier.vehicles do
+		tierOf[v.id] = t
+	end
+end
+
+local function encode(t: any): string
+	return HttpService:JSONEncode(t)
+end
 
 local STORE_NAME = "Couriers_v1"
 local LOCK_SECONDS = 600 -- a lock older than this is from a server that died: take it over
@@ -112,6 +126,14 @@ function Data.load(player: Player): { [string]: any }
 	if not profile and store and not offline then
 		noSave[player] = true -- loading failed: a blank profile must not overwrite their real save
 	end
+	if profile and not Profile.migrate(profile, tierOf) then
+		-- saved by a newer version of the game (a place updated before this one): playing it here and
+		-- writing it back would lose whatever the new version added
+		noSave[player] = true
+		loading[player] = nil
+		player:Kick("This server is running an older version of Ragdoll Couriers. Please rejoin.")
+		return Profile.reconcile({}, Profile.default())
+	end
 	local live = Profile.reconcile(profile or {}, Profile.default())
 	live.lock = nil -- the lock lives in the store, not in the game's copy
 	loading[player] = nil
@@ -141,6 +163,12 @@ function Data.save(player: Player, release: boolean?): boolean
 			profile.lastSeen = os.time()
 			local out = table.clone(profile)
 			out.lock = if release then nil else { server = game.JobId, time = os.time() }
+			local size, fits = Profile.fit(out, encode)
+			if not fits then
+				wrote = false
+				warn("Save for", player.Name, "is", size, "bytes, over the limit; not written")
+				return nil
+			end
 			return out
 		end)
 	end)

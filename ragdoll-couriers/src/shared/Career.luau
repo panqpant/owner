@@ -14,7 +14,8 @@ Career.Pacing = {
 -- A tier opens when you reach its level and buy its licence; the licence includes the tier's first vehicle.
 -- payMult scales delivery pay (bigger loads, longer hauls); XP comes from the pay before it, so levels don't
 -- run away at the top. jobSeconds is a typical job, ride plus pick-up. carriesAs: today's vehicle whose
--- parcel sizes it takes (until steps 5-6 make the new ones).
+-- parcel sizes it takes (until steps 5-6 make the new ones). class: ground (unset), water or air; the anti-cheat's
+-- speed ceiling until the vehicle has real handling (Config.ClassTopSpeed).
 Career.Tiers = {
 	{
 		name = "Moped Rookie",
@@ -89,8 +90,24 @@ Career.Tiers = {
 		place = "Port City and Island Chain",
 		vehicles = {
 			{ id = "Semi", name = "Semi with Trailer", price = 0, pay = 1, carriesAs = "Van" },
-			{ id = "CargoBoat", name = "Cargo Boat", price = 2500000, level = 48, pay = 1.2, carriesAs = "Van" },
-			{ id = "Hovercraft", name = "Hovercraft", price = 3500000, level = 52, pay = 1.35, carriesAs = "Van" },
+			{
+				id = "CargoBoat",
+				class = "water",
+				name = "Cargo Boat",
+				price = 2500000,
+				level = 48,
+				pay = 1.2,
+				carriesAs = "Van",
+			},
+			{
+				id = "Hovercraft",
+				class = "water",
+				name = "Hovercraft",
+				price = 3500000,
+				level = 52,
+				pay = 1.35,
+				carriesAs = "Van",
+			},
 		},
 	},
 	{
@@ -101,7 +118,7 @@ Career.Tiers = {
 		jobSeconds = 100,
 		place = "Skyport, Snowpeak and Canyon",
 		vehicles = {
-			{ id = "CargoHeli", name = "Cargo Helicopter", price = 0, pay = 1, carriesAs = "Van" },
+			{ id = "CargoHeli", class = "air", name = "Cargo Helicopter", price = 0, pay = 1, carriesAs = "Van" },
 			{ id = "Snowmobile", name = "Snowmobile", price = 12000000, level = 66, pay = 1.15, carriesAs = "Van" },
 			{
 				id = "MonsterTruck",
@@ -111,7 +128,15 @@ Career.Tiers = {
 				pay = 1.25,
 				carriesAs = "Van",
 			},
-			{ id = "CargoPlane", name = "Cargo Plane", price = 26000000, level = 75, pay = 1.4, carriesAs = "Van" },
+			{
+				id = "CargoPlane",
+				class = "air",
+				name = "Cargo Plane",
+				price = 26000000,
+				level = 75,
+				pay = 1.4,
+				carriesAs = "Van",
+			},
 		},
 	},
 }
