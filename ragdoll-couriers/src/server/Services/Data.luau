@@ -243,7 +243,8 @@ Players.PlayerRemoving:Connect(function(player)
 		profiles[player] = nil
 		noSave[player] = nil
 	elseif store and not offline then
-		-- left while loading: the save was never used here, just let go of the lock
+		noSave[player] = nil
+		-- left while loading (or kicked for a newer save): the save was never used here, just let go of the lock
 		retry(function()
 			return (store :: DataStore):UpdateAsync(key(player), function(saved)
 				if saved and saved.lock and saved.lock.server == game.JobId then

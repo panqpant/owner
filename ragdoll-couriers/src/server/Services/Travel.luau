@@ -15,7 +15,7 @@ local Travel = {}
 -- The place this server is (its Config.Places name), or "Hubtown" while place ids aren't filled in.
 function Travel.here(): string
 	for name, id in Config.Places do
-		if id == game.PlaceId then
+		if id ~= 0 and id == game.PlaceId then -- 0 is "not created yet" (and an unpublished place's id)
 			return name
 		end
 	end

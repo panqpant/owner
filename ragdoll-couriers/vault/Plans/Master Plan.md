@@ -111,12 +111,12 @@ Nothing is "done" until all of these are true:
 2. **Design bible** ([[Design Bible]], gate passed 7 Dec 2026). Every tier, vehicle, job type, price, reward, unlock and prestige perk as numbers and short specs;
    extend `tests/economy.sim.luau` to every tier and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min,
    tier 3 ~1 h, tier 4 ~3 h, tier 5 ~8 h, tier 6 ~20 h, first prestige ~40 h). Re-run at every later step.
-3. **Style bible.** The extreme look (models, colours, UI, effects) and sound (engines, music per place), with reference
+3. **Style bible** ([[Style Bible]], signed off 7 Dec 2026). The extreme look (models, colours, UI, effects) and sound (engines, music per place), with reference
    renders of a few hero models and one district at the quality bar. *Gate:* owner signs off the look before
    anything is mass-produced.
 
 **Build the foundations**
-4. **Foundations.** One experience with several places and one shared save; save format v2 with a tested migration
+4. **Foundations** (code done and Studio-tested 7 Dec 2026, see [[Saving]], [[Anti-cheat]], [[Test Panel]]; gate waits on the extra places being created). One experience with several places and one shared save; save format v2 with a tested migration
    so existing players keep their progress; save-size caps (Roblox's per-save limit) for decor and builds; Roblox
    text filtering for every player-typed name (company, depot signs); an anti-cheat that knows every vehicle class's
    top speed; the performance-budget tools and phone-settings checks. *Gate:* save round trips between every place
