@@ -24,6 +24,17 @@ x vehicle stats x upgrades decide the handling.
   With fewer than 4 suspension rays touching, the springs push through the centre of mass (they used to flip the
   nose down at the lip). Air righting is now firmly damped. Measured on the Hub ramp: 1.1 s of air, 8.4 studs above
   the lip, lands upright (before: about 0.5 s, often a nose-dive). Throttle up a slope gets a climb assist.
+- **Step 5 rides, measured in Play (7 Dec 2026):**
+  - Pickup: 83 studs/s top, never tipped.
+  - Snowmobile: 90 studs/s top, upright, the sled trails behind.
+  - Semi: the trailer swings to 74° in a hard turn and straightens back to 2°, with no spin-out or flip.
+  - Monster Truck: flattened 7 cars in 640 studs at up to 86 studs/s, still seated.
+  - Exhaust smoke shows on the Moped and on the big rigs' stacks.
+  - Wheel gaps at rest: Monster Truck 0.1; Semi rear −0.4, because the trailer loads the tractor's rear springs.
+- **Camera for big vehicles:** while seated, the minimum zoom is 0.8 × the vehicle's bounding-box size (so about 19
+  studs for the Monster Truck and 30 for the Semi). At Roblox's default 12.5 the camera sat inside the truck's cab
+  and you couldn't see the road. The bikes work out below 12.5, so they keep the player's own zoom.
+- Stunt ramps have a 7-stud back wall: drive into one from behind and you stop dead.
 - **Auto-reset:** flipped (up vector below 0.5), slower than 10 studs/s and not ragdolled for 1.5 s
   (`Config.AutoResetSeconds`): the client sends `Reset` and the server stands the vehicle back up.
 - **Beat-up Moped** (step 5, tier 1's start from step 12): the Style Bible hero with an open cardboard crate the
