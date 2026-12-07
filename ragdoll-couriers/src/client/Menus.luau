@@ -86,7 +86,7 @@ function Menus.new(ctx: Context)
 			local on = id == garageSelected
 			local row = make("TextButton", {
 				Size = UDim2.fromOffset(300, 80),
-				Position = UDim2.new(0.5, -590, 0, 100 + (k - 1) * 92),
+				Position = UDim2.new(0.5, -575, 0, 100 + (k - 1) * 92),
 				BackgroundColor3 = if on then Color3.fromRGB(255, 236, 190) else C.cream,
 				Text = "",
 				AutoButtonColor = true,
@@ -129,7 +129,7 @@ function Menus.new(ctx: Context)
 			then `★{rank}: TOP RANK`
 			elseif canPromote then `PROMOTE TO ★{rank + 1}: {commas(promoteCost)}`
 			else `★{rank + 1}: {string.upper(tostring(promoteWhy))}`
-		local promote = Ui.button(s, promoteLabel, C.gold, UDim2.fromOffset(300, 60), UDim2.new(0.5, -590, 0, 568))
+		local promote = Ui.button(s, promoteLabel, C.gold, UDim2.fromOffset(300, 60), UDim2.new(0.5, -575, 0, 568))
 		if canPromote then
 			promote.Activated:Connect(function()
 				remote:FireServer("Promote")
@@ -139,14 +139,14 @@ function Menus.new(ctx: Context)
 		end
 		Ui.text({
 			Size = UDim2.fromOffset(300, 22),
-			Position = UDim2.new(0.5, -590, 0, 634),
+			Position = UDim2.new(0.5, -575, 0, 634),
 			Text = "Each star: +10% pay, for good",
 			Parent = s,
 		})
 
 		local id = garageSelected :: string
 		local v = Config.Vehicles[id]
-		local panel = Ui.card(s, UDim2.fromOffset(820, 540), UDim2.new(0.5, -260, 0, 100))
+		local panel = Ui.card(s, UDim2.fromOffset(820, 540), UDim2.new(0.5, -245, 0, 100))
 		Ui.text({
 			Size = UDim2.fromOffset(400, 44),
 			Position = UDim2.fromOffset(24, 14),
