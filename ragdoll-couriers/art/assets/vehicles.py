@@ -1152,85 +1152,51 @@ def _ellipse_ring(y, cx, cz, rx, rz, n=16):
 
 
 def cargoheli():
-    """Tier 6's Cargo Helicopter, a toy sky-crane: a round cockpit pod with a big glass bubble, a slim boom to the
-    tail, tall legs on skids, and the courier crate slung under the belly on a rope (its own part, "Sling", so it
-    can swing). Main and tail rotors are their own parts ("Rotor", "TailRotor") so the game can spin them. At
-    rest the crate sits on the ground between the skids."""
-    colour = FACTORY["CargoHeli"]
-    paint, body = Mesh("Paint"), Mesh("Body")
+    """Tier 6's Cargo Helicopter: the owner-approved Style Bible v3 (style/heroes.py helicopter, built from a real
+    AS350 photo), scaled 1.25 and stood on its skids. Main and tail rotors are their own parts ("Rotor",
+    "TailRotor") so the game can spin them; the courier crate is its own part ("Sling") so it can hang on a rope and
+    swing. At rest the crate sits on the ground behind the skids, under the tail boom."""
+    from mathutils import Matrix
+    from style.heroes import helicopter
+
     g = GROUND
-    belly = g + 4.2  # underside of the boom: the crate fits under it
-    # cockpit pod: a fat rounded body with a glass bubble at the front
-    py, pz = 4.6, belly + 2.2  # pod tall enough for a seated big avatar's head (seat 1.8 below centre)
-    paint.sphere(1, (0, py, pz), colour, scale=(2.4, 3.2, 3.0), segments=28, rings=16)
-    body.sphere(1, (0, py + 1.5, pz + 0.55), "glass", scale=(2.05, 2.1, 2.6), segments=28, rings=16)
-    body.box((4.0, 0.12, 0.25), (0, py - 0.3, pz - 1.5), "neonorange", bevel=0.04)
-    # boom: a tapered tube from the pod to the tail
-    rings = [_ellipse_ring(py - 1.8 - k * 1.9, 0, pz + 0.3 + k * 0.08, max(0.5, 1.5 - k * 0.15), max(0.5, 1.4 - k * 0.14)) for k in range(8)]
-    paint.loft(rings, colour)
-    ty = py - 1.8 - 7 * 1.9  # tail end
-    tz = pz + 0.3 + 7 * 0.08
-    paint.box((0.25, 2.4, 3.4), (0, ty + 0.4, tz + 1.4), colour, rot=(-18, 0, 0), bevel=0.1)  # fin
-    body.box((3.4, 1.2, 0.2), (0, ty + 1.4, tz - 0.1), "charcoal", bevel=0.08)  # tailplane
-    body.box((0.27, 1.8, 0.3), (0, ty + 0.4, tz + 2.0), "white", rot=(-18, 0, 0), bevel=0.05)
-    _badge(body, (1.1, ty + 4.4, tz - 0.05), "+x", 0.5, disc="red")
-    _badge(body, (-1.1, ty + 4.4, tz - 0.05), "-x", 0.5, disc="red")
-    # engine housing on top with twin exhausts, the rotor mast
-    body.box((2.2, 4.4, 1.3), (0, py - 2.6, pz + 1.8), "white", bevel=0.5, segments=3)
-    for sx in (-1, 1):
-        body.cyl(0.25, 0.8, (sx * 0.8, py - 4.6, pz + 1.9), "charcoal", rot=(70, 0, 0), segments=12, bevel=0.04)
-    mast_y, mast_top = py - 2.2, pz + 3.3
-    body.cyl(0.25, 1.0, (0, mast_y, mast_top - 0.5), "steel", segments=12, bevel=0.04)
-    # legs and skids
-    for sx in (-1, 1):
-        x = sx * 3.4
-        body.tube((x, 4.6, g + 0.2), (x, -4.8, g + 0.2), 0.2, "charcoal")
-        body.tube((x, 4.6, g + 0.2), (x, 5.4, g + 0.6), 0.2, "charcoal")  # upturned toe
-        for ly, top in ((3.0, belly + 0.4), (-3.4, belly + 1.95)):  # up into the pod, and up into the boom's underside
-            body.tube((x, ly, g + 0.2), (sx * 0.6, ly + 0.2, top), 0.16, "steel")
-    # hook under the belly
-    hook_y = mast_y
-    body.cyl(0.35, 0.5, (0, hook_y, belly - 0.05), "charcoal", segments=12, bevel=0.06)
-    body.tube((0, hook_y, belly - 0.3), (0, hook_y, belly - 0.8), 0.08, "chrome")
-    # rotors
-    rotor = Mesh("Rotor")
-    rotor.cyl(0.5, 0.4, (0, 0, 0), "charcoal", segments=16, bevel=0.1)
-    R = 8.5
-    for k in range(4):
-        a = k * math.pi / 2
-        rotor.box((0.7, R, 0.12), (math.sin(a) * R / 2, math.cos(a) * R / 2, 0.1), "charcoal", rot=(0, 0, -math.degrees(a)), bevel=0.04)
-        rotor.box((0.72, 0.5, 0.14), (math.sin(a) * (R - 0.3), math.cos(a) * (R - 0.3), 0.1), "yellow", rot=(0, 0, -math.degrees(a)), bevel=0.03)
-    tail = Mesh("TailRotor")
-    tail.cyl(0.25, 0.3, (0, 0, 0), "charcoal", rot=(0, 90, 0), segments=12, bevel=0.06)
-    for k in range(3):
-        a = k * math.tau / 3
-        tail.box((0.08, 0.3, 1.4), (0, -math.sin(a) * 0.7, math.cos(a) * 0.7), "white", rot=(math.degrees(a), 0, 0), bevel=0.02)
-    tail_at = (-0.35, ty + 0.2, tz + 1.3)
-    # the slung crate (its own part) and the rope down to it
+    S, DZ = 1.25, 2.175  # the hero's skid bottom (z -3.18) lands on GROUND
+    hero = lambda v: (v[0] * S, v[1] * S, v[2] * S + DZ)
+    objs = helicopter(game=True)  # Paint, Body, Rotor, TailRotor
+    for o in objs:
+        o.data.transform(Matrix.Translation((0, 0, DZ)) @ Matrix.Scale(S, 4))
+    rotor_at, tail_at = hero((0, -0.8, 4.3)), hero((-0.6, -13.1, 1.65))
+    for o, at in ((objs[2], rotor_at), (objs[3], tail_at)):  # origin on the spin axis
+        o.data.transform(Matrix.Translation((-at[0], -at[1], -at[2])))
+        o.location = at
+    hook = hero((0, -0.6, -2.325))  # under the winch box
+    # the slung crate (its own part): behind the skids, under the boom, straps up to a lifting ring
     sling = Mesh("Sling")
     cw, cd, ch = 6.0, 7.6, 2.6
-    crate = (0, hook_y, g + ch / 2)
+    cy = hero((0, -2.8, 0))[1] - 0.6 - cd / 2  # just clear of the skids' back ends
+    crate = (0, cy, g + ch / 2)
     _courier_box(sling, crate, (cw, cd, ch), colour="yellow")
-    for sx in (-1, 1):  # lifting straps from the crate's corners up to a ring
+    ring = (0, cy, g + ch + 0.95)
+    for sx in (-1, 1):
         for sy in (-1, 1):
-            sling.tube((sx * (cw / 2 - 0.2), hook_y + sy * (cd / 2 - 0.2), g + ch), (0, hook_y, g + ch + 0.9), 0.05, "neonorange")
-    sling.cyl(0.22, 0.12, (0, hook_y, g + ch + 0.95), "chrome", segments=12, bevel=0.03)
-    body.tube((0, hook_y, belly - 0.8), (0, hook_y, g + ch + 1.0), 0.06, "tan")  # rope at rest (slack in the game)
-    objs = [paint.done(), body.done(), rotor.done((0, mast_y, mast_top + 0.1)), tail.done(tail_at), sling.done()]
+            sling.tube((sx * (cw / 2 - 0.2), cy + sy * (cd / 2 - 0.2), g + ch), (0, cy, g + ch + 0.9), 0.05, "neonorange")
+    sling.cyl(0.22, 0.12, ring, "chrome", segments=12, bevel=0.03)
+    objs.append(sling.done())
     az = g + 0.18 + 1.25
     ray_z = g + 1.2  # on its skids: ride height 2.0
+    skid_x = 2.1 * S
     meta = _meta(
-        seat=(0, py + 0.4, pz - 1.8),
-        anchor=[(-1.4, hook_y + 1.7, az), (1.4, hook_y + 1.7, az), (-1.4, hook_y - 1.7, az), (1.4, hook_y - 1.7, az)],
+        seat=hero((0, 2.4, -1.45)),  # the pilot's seat behind the windscreen; head clear of the roof (checked)
+        anchor=[(-1.4, cy + 1.7, az), (1.4, cy + 1.7, az), (-1.4, cy - 1.7, az), (1.4, cy - 1.7, az)],
         wheels={},
-        rays=[(-3.4, 3.6, ray_z), (3.4, 3.6, ray_z), (-3.4, -3.8, ray_z), (3.4, -3.8, ray_z)],
+        rays=[(-skid_x, 3.0, ray_z), (skid_x, 3.0, ray_z), (-skid_x, -2.8, ray_z), (skid_x, -2.8, ray_z)],
         capacity=4,
         size_class=4,
         extra={
             "boxInnerSize": [cw - 0.4, 2.2, cd - 0.4],
             "medium": "air",
-            "sling": {"hook": _rb((0, hook_y, belly - 0.8)), "crate": _rb(crate), "crateSize": [cw, ch, cd], "rope": 7.0},
-            "rotor": _rb((0, mast_y, mast_top + 0.1)),
+            "sling": {"hook": _rb(hook), "crate": _rb(crate), "ring": _rb(ring), "crateSize": [cw, ch, cd], "rope": 7.0},
+            "rotor": _rb(rotor_at),
             "tailRotor": _rb(tail_at),
         },
     )

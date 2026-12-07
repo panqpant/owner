@@ -205,14 +205,16 @@ def _loft(m: Mesh, sections, colour, n=2.6, seg=32, a0=0.0, a1=360.0, out=1.0, s
     return m._merge(tmp, colour, Matrix.Identity(4), 0, 1)
 
 
-def helicopter():
+def helicopter(game=False):
     """Tier 6 cargo helicopter, hovering, a crate on a spreader bar below. v3 is built from a real utility
     helicopter photo (the owner rejected v1's egg and v2's boxy nose): a teardrop pod taller than wide, a nose
     sloping down to a low chin, a big wrap-round windscreen with a centre post, the slim tail boom leaving high,
-    fins above and below the tail, three long blades, skids on curved cross-tubes. Toy-chunky, not a replica."""
+    fins above and below the tail, three long blades, skids on curved cross-tubes. Toy-chunky, not a replica.
+    game=True (assets.vehicles.cargoheli): the tail rotor is its own part and there is no hanging cargo."""
     from assets.vehicles import _badge
 
     paint, body, rotor, cargo = Mesh("Paint"), Mesh("Body"), Mesh("Rotor"), Mesh("Cargo")
+    tail = Mesh("TailRotor") if game else rotor
     Y = "yellow"
     pod = [  # (y, half width, z bottom, z top), nose to tail
         (6.3, 0.35, -1.0, -0.55), (5.9, 1.25, -1.55, 0.35), (5.1, 1.95, -1.85, 1.45), (4.0, 2.25, -1.95, 2.2), (3.2, 2.3, -1.95, 2.42),
@@ -265,7 +267,7 @@ def helicopter():
     paint.box((0.22, 1.0, 1.2), (0, -12.9, 0.9), Y, rot=(30, 0, 0), bevel=0.08)
     body.cyl(0.14, 0.5, (-0.35, -13.1, 1.65), "steel", rot=(0, 90, 0), segments=10, bevel=0.03)
     for k in range(2):
-        rotor.box((0.07, 0.3, 2.2), (-0.6, -13.1, 1.65), "charcoal", rot=(k * 90 + 20, 0, 0), bevel=0.03)
+        tail.box((0.07, 0.3, 2.2), (-0.6, -13.1, 1.65), "charcoal", rot=(k * 90 + 20, 0, 0), bevel=0.03)
     # main rotor: a mast, a hub, three long blades as wide as the aircraft is long (tips red)
     rotor.cyl(0.25, 0.8, (0, -0.8, 3.85), "steel", segments=14, bevel=0.04)
     rotor.cyl(0.6, 0.35, (0, -0.8, 4.3), "charcoal", segments=18, bevel=0.1)
@@ -283,6 +285,8 @@ def helicopter():
             body.sweep([(x, y, -3.05), (sx * 1.95, y, -2.4), (sx * 1.5, y, -1.95), (sx * 0.9, y, -1.8)], 0.11, "steel")
     # winch hook, rope, a spreader bar and four straps down to the crate
     body.box((0.8, 0.8, 0.45), (0, -0.6, -2.1), "charcoal", bevel=0.12)
+    if game:
+        return [paint.done(), body.done(), rotor.done(), tail.done()]
     drop = 6.0
     bar = -2.35 - drop
     body.tube((0, -0.6, -2.35), (0, -0.6, bar), 0.07, "tan", segments=8)
