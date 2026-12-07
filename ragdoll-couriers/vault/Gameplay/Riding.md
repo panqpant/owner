@@ -15,7 +15,17 @@ x vehicle stats x upgrades decide the handling.
 - The rider is weightless while seated, so their weight doesn't tip the nose (the Van pitched 5° before this).
 - The imported model is placed by a wheel onto the spec's wheel. All five vehicles measure a wheel gap of
   0.07–0.10 studs at rest, where the Van used to float at 0.36.
-- Switching vehicles re-seats the rider, retrying for up to a second.
+- Switching vehicles re-seats the rider, retrying for up to a second. The rider is moved onto the new seat before
+  sitting (the exact SeatWeld spot, root 1.5 + half the seat above it). Without this, switching from the Delivery
+  Truck left the rider standing 2 studs lower and the client pulled the E-Bike 2 studs into the road. Measured after
+  the fix, cycling 10 switches: every vehicle sits the same as from a fresh start.
+- **Ramps and air** (`Config.Air`): leaving the top of a part named `Ramp` adds 0.6 × ground speed of upward speed,
+  gravity is 30% in the air, and a level landing falls no faster than 12 studs/s so it doesn't trip the crash check.
+  With fewer than 4 suspension rays touching, the springs push through the centre of mass (they used to flip the
+  nose down at the lip). Air righting is now firmly damped. Measured on the Hub ramp: 1.1 s of air, 8.4 studs above
+  the lip, lands upright (before: about 0.5 s, often a nose-dive). Throttle up a slope gets a climb assist.
+- **Auto-reset:** flipped (up vector below 0.5), slower than 10 studs/s and not ragdolled for 1.5 s
+  (`Config.AutoResetSeconds`): the client sends `Reset` and the server stands the vehicle back up.
 - **Beat-up Moped** (step 5, tier 1's start from step 12): the Style Bible hero with an open cardboard crate the
   Scooter's size, so it carries what the Scooter carries. Slower (0.85 speed), tips easier (0.7 upright) and throws
   you off sooner (0.85 crash resist), all tested. The crate sits 0.24 studs behind the rider's back (measured in Play);
