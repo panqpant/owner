@@ -41,13 +41,8 @@ your own plane flies you between cities). After launch: The Moon.
   change the map, co-op mega parcels, rival races.
 - **Identity:** the 14,000-item Dex shown in your depot, outfits, vehicle skins/trails/horns, depot decor, logos.
 - **Getting around:** GPS along real roads (free), minimap that expands to a full map, fast travel between your depots.
-- **Story:** a rival company, SpeedyBox, and its smug boss try to run you out of town; each tier has a short
-  mission chain that ends in a showdown delivery. Gives every tier a goal, not just a number.
 - **Vehicle workshop:** build wild delivery machines from parts (wheels, boosters, cranes, cargo pods, balloons),
   plus skins, trails and horns. The most clipped thing players will make.
-- **Mascots:** collectible ride-along companions (a cat in the basket, a parrot on the mirror) with small perks.
-- **Destructible streets:** mailboxes, fences, fruit stands and hydrants burst apart when you hit them. Chaos you can see.
-- **Delivery Grand Prix:** a weekly ranked race series with trophies and cosmetics.
 - **Stunt park:** build ramps and loops on your own depot plot and dare friends to run them.
 - **Living city:** district demand changes through the day; day/night cycle; NPC citizens place the orders.
 - **Badges, photo mode and replays:** Roblox badges for big moments; a photo mode; auto-replays of your best crashes.
@@ -63,8 +58,7 @@ algorithm rewards. The calendar is config, not new code.
 1. **Economy bible.** Every tier, price, reward, unlock and prestige perk as numbers; extend `tests/economy.sim.luau`
    to all tiers and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min, tier 3 ~1 h, tier 4 ~3 h,
    tier 5 ~8 h, tier 6 ~20 h, first prestige ~40 h).
-2. **Story and style bible.** Characters (the SpeedyBox rival), each tier's mission chain, the extreme art and sound
-   direction, briefs for every place. *Gate:* owner signs it off.
+2. **Style bible.** The extreme art and sound direction, and a brief for every place. *Gate:* owner signs it off.
 
 **Build the foundations**
 3. **Multi-place experience.** Teleports between places, one shared save, save format v2 with a tested migration
@@ -74,7 +68,7 @@ algorithm rewards. The calendar is config, not new code.
 5. **Ground vehicles.** One framework: moped, bikes, cars, vans, trucks with trailers, monster trucks,
    snowmobiles. *Gate:* each prototyped, measured and played.
 6. **Water and air vehicles.** Boats, seaplanes, helicopters with a parcel on a rope, cargo planes. *Gate:* same.
-7. **Vehicle workshop and identity.** Build-from-parts, upgrades, skins, trails, horns, mascots. *Gate:* builds
+7. **Vehicle workshop and identity.** Build-from-parts, upgrades, skins, trails, horns. *Gate:* builds
    survive saving, can't break physics, can't be exploited.
 8. **Navigation.** Road graph from the map plan, GPS along roads, minimap and full map, fast travel.
    *Gate:* a route reaches every address in every place.
@@ -83,10 +77,10 @@ algorithm rewards. The calendar is config, not new code.
 
 **Build Hubtown 2.0 and the career**
 10. **Hubtown 2.0 map.** Generator upgrades and new Blender kits: highway ring, bridges, a tunnel, rooftops, alleys,
-    landmarks, waterfront, destructible props. *Gate:* `test_plan.py` extended; within budget.
+    landmarks, waterfront. *Gate:* `test_plan.py` extended; within budget.
 11. **Spectacle.** Mega-ramps, a loop, a drawbridge, launch pads, weather, day/night, replays and photo mode.
     *Gate:* each set piece run and filmed.
-12. **Career tiers 1-3.** The moped start, story missions, tier-up ceremonies, new job types, a new first 5 minutes.
+12. **Career tiers 1-3.** The moped start, tier-up ceremonies, new job types, a new first 5 minutes.
     *Gate:* fresh-player test of the first 30 minutes.
 
 **Build the company**
@@ -94,7 +88,7 @@ algorithm rewards. The calendar is config, not new code.
     in one server, within budget.
 14. **Company sim.** Hired couriers (visible vans plus idle income), contracts, buildings you buy and brand, company
     value board. *Gate:* idle income matches the economy bible.
-15. **Together.** Crews, co-op mega parcels, races and the Grand Prix, Courier Wars, city-building projects.
+15. **Together.** Crews, co-op mega parcels, rival races, Courier Wars, city-building projects.
     *Gate:* multiplayer test with real players.
 
 **Build the new places**
