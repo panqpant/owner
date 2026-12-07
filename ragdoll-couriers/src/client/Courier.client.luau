@@ -1089,7 +1089,7 @@ showBoard = function(offers: { any })
 	for k, o in offers do
 		local colour = Ui.rarity[o.rarity] or Ui.rarity.Common
 		local locked = o.needs ~= nil and not o.owned
-		local c = Ui.card(s, UDim2.fromOffset(width, 400), UDim2.fromOffset(left + (k - 1) * (width + gap), 100))
+		local c = Ui.card(s, UDim2.fromOffset(width, 400), UDim2.new(0.5, left - 640 + (k - 1) * (width + gap), 0, 100))
 		-- header: rarity colour, item name
 		local head = make(
 			"Frame",
