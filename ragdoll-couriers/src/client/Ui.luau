@@ -314,7 +314,8 @@ function Ui.root(gui: ScreenGui): Frame
 	local scale = make("UIScale", { Parent = root })
 	local camera = workspace.CurrentCamera
 	local function fit()
-		local vp = camera.ViewportSize
+		-- the gui's own size: below Roblox's top bar unless IgnoreGuiInset (the camera's viewport includes the bar)
+		local vp = if gui.AbsoluteSize.Y > 0 then gui.AbsoluteSize else camera.ViewportSize
 		-- On touch screens fit the width, not the height: on a landscape phone that's ~25% bigger, so
 		-- buttons stay thumb-sized; menus taller than the screen scroll (see Ui.screen).
 		local s = math.clamp(if Ui.touch then vp.X / 1280 else math.min(vp.X / 1280, vp.Y / 720), 0.45, 1.4)
@@ -327,6 +328,7 @@ function Ui.root(gui: ScreenGui): Frame
 	end
 	fit()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	return root
 end
 

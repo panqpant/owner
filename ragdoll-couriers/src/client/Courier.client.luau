@@ -13,6 +13,12 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
+-- Roblox hands messages queued before anyone listens to the FIRST listener only (Effects, Tutorial...), and the
+-- handler below connects after the whole UI is built: hold everything until then (the spawn job board was lost live).
+local early: { any } = {}
+local earlyListener = remote.OnClientEvent:Connect(function(...)
+	table.insert(early, table.pack(...))
+end)
 local player = Players.LocalPlayer
 -- Old Roblox copies PlayerModule into PlayerScripts (with GetControls). Newer Roblox runs it from StarterPlayer
 -- with no GetControls; don't require that one ourselves (getMoveVector reads input directly instead).
@@ -1557,7 +1563,7 @@ do
 end
 
 local lastDex: any = nil -- the last Dex sent, so the shelf can refresh in place
-remote.OnClientEvent:Connect(function(kind: string, data: any)
+local function onMessage(kind: string, data: any)
 	if kind == "Boards" then
 		menus.showBoards(data)
 	elseif kind == "Profile" then
@@ -1785,4 +1791,10 @@ remote.OnClientEvent:Connect(function(kind: string, data: any)
 		)
 		showPopup(data, nil, C.gold, 1.2)
 	end
-end)
+end
+remote.OnClientEvent:Connect(onMessage)
+earlyListener:Disconnect()
+for _, m in early do
+	task.spawn(onMessage, table.unpack(m, 1, m.n))
+end
+table.clear(early)
