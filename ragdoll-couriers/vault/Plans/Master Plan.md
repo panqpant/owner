@@ -127,7 +127,7 @@ Nothing is "done" until all of these are true:
    (join, play, leave, rejoin); migration tested on real old saves (the owner's v1 save migrated in Studio, 7 Dec 2026).
 
 **Build the vehicles**
-5. **Ground vehicles** (in progress: the Beat-up Moped is built, imported and rider-fitted; see [[Riding]]). One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
+5. **Ground vehicles** (in progress: the Beat-up Moped and the Stunt BMX are built, imported and rider-fitted; engine sounds are measured and shortlisted in [[Audio]]; see [[Riding]]). One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
    trucks and snowmobiles, each with its own recorded engine sound. *Gate:* each one measured and played; the
    rider fits every vehicle (heads, arms, big avatars).
 6. **Water and air vehicles.** Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
