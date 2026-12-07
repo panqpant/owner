@@ -217,6 +217,48 @@ if city and cityOrigin then
 end
 local cityMode = #cityAddresses > 0 and citySpawn ~= nil
 
+-- Water craft (vault: Riding). Something under this spot is water before it's anything else.
+local wetRay = RaycastParams.new()
+wetRay.FilterType = Enum.RaycastFilterType.Exclude
+wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel }
+local function overWater(at: Vector3): boolean
+	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -90, 0), wetRay)
+	return hit ~= nil and hit.Instance.Name == "Water"
+end
+
+-- The slipway: open water off the Docks quay, south of the moored ship, where boats are launched.
+-- shortcut: the quay edge (x = -900) and sea level (-3) are copied from art/map (plan.py SEA_I, terrain.WATER),
+-- from the city origin; read them from Layout if the coast ever moves.
+local slipway: CFrame? = if cityOrigin
+	then CFrame.lookAt(cityOrigin + Vector3.new(-935, -2, 150), cityOrigin + Vector3.new(-1035, -2, 150))
+	else nil
+
+-- Addresses a boat can serve: open sea within 100 studs (the Docks buildings sit across the 40-stud quay road).
+-- Only the sea west of the quay edge counts: a boat launched there can't reach the lake or inland ponds.
+-- A boat's drop circle goes on that water. Measured in Studio: 8 addresses, all along the quay.
+local docks: { [BasePart]: Vector3 } = {}
+if cityMode then
+	local addressFolder = (city :: Instance):FindFirstChild("Addresses")
+	wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel, addressFolder :: Instance }
+	for _, a in cityAddresses do
+		for _, r in { 16, 28, 40, 55, 70, 85, 100 } do
+			for k = 0, 15 do
+				local t = k * math.pi / 8
+				local p = a.Position + Vector3.new(math.cos(t) * r, 0, math.sin(t) * r)
+				local hit = workspace:Raycast(p + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), wetRay)
+				if hit and hit.Instance.Name == "Water" and hit.Position.X - (cityOrigin :: Vector3).X < -900 then
+					docks[a] = hit.Position
+					break
+				end
+			end
+			if docks[a] then
+				break
+			end
+		end
+	end
+	wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel }
+end
+
 local function flatDistance(a: Vector3, b: Vector3): number
 	return ((a - b) * Vector3.new(1, 0, 1)).Magnitude
 end
@@ -256,7 +298,12 @@ end
 -- An address 250-900 studs away in an open district, at random.
 -- `beyond` (a point, for a new player's first job): instead the nearest address of any district lying
 -- straight on past that point (within ~18 degrees), if there is one; it's also a peek at a later district.
-local function pickAddress(from: Vector3, open: { [string]: boolean }, beyond: Vector3?): BasePart
+local function pickAddress(
+	from: Vector3,
+	open: { [string]: boolean },
+	beyond: Vector3?,
+	only: { [BasePart]: any }?
+): BasePart
 	local heading = beyond and ((beyond - from) * Vector3.new(1, 0, 1))
 	if heading and heading.Magnitude > 1 then
 		local best, bestDistance = nil, math.huge
@@ -264,7 +311,8 @@ local function pickAddress(from: Vector3, open: { [string]: boolean }, beyond: V
 			local to = (a.Position - from) * Vector3.new(1, 0, 1)
 			local d = to.Magnitude
 			if
-				d >= Config.JobMinDistance
+				(not only or only[a] ~= nil)
+				and d >= Config.JobMinDistance
 				and d <= Config.JobMaxDistance
 				and d < bestDistance
 				and to.Unit:Dot(heading.Unit) > 0.95
@@ -276,8 +324,12 @@ local function pickAddress(from: Vector3, open: { [string]: boolean }, beyond: V
 			return best
 		end
 	end
-	local near, anywhere = {}, {}
+	local near, anywhere, allowed = {}, {}, {}
 	for _, a in cityAddresses do
+		if only and only[a] == nil then
+			continue
+		end
+		table.insert(allowed, a)
 		if open[a:GetAttribute("District") :: string] then
 			table.insert(anywhere, a)
 			local d = flatDistance(a.Position, from)
@@ -286,7 +338,11 @@ local function pickAddress(from: Vector3, open: { [string]: boolean }, beyond: V
 			end
 		end
 	end
-	local list = if #near > 0 then near elseif #anywhere > 0 then anywhere else cityAddresses
+	local list = if #near > 0
+		then near
+		elseif #anywhere > 0 then anywhere
+		elseif #allowed > 0 then allowed
+		else cityAddresses
 	return list[math.random(#list)]
 end
 
@@ -331,4 +387,7 @@ return {
 	pickAddress = pickAddress,
 	firstRamp = firstRamp,
 	pickWalk = pickWalk,
+	overWater = overWater,
+	slipway = slipway,
+	docks = docks,
 }

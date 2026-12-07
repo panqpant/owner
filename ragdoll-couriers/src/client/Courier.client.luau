@@ -59,6 +59,7 @@ local presetIndex = Config.DefaultPreset
 local tune = Config.Presets[presetIndex]
 local ragdolled = false
 local gasHeld, brakeHeld = false, false
+local touchLift = 0 -- the UP / DOWN buttons (aircraft, phones)
 local job: any? = nil -- the Job message from the server (plus startedAt)
 local cleanCombo = 0
 
@@ -430,7 +431,7 @@ end)
 
 -- Big thumb buttons on phones (plan: mobile first). Keyboard and gamepad use the normal move input.
 if UserInputService.TouchEnabled then
-	local function thumb(label: string, colour: Color3, size: number, pos: UDim2, set: (boolean) -> ())
+	local function thumb(label: string, colour: Color3, size: number, pos: UDim2, set: (boolean) -> ()): GuiObject
 		local face, holder = Ui.button(root, label, colour, UDim2.fromOffset(size, size), pos)
 		holder:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, size // 2);
 		(face:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, size // 2)
@@ -444,12 +445,27 @@ if UserInputService.TouchEnabled then
 				set(false)
 			end
 		end)
+		return holder
 	end
 	thumb("GO", C.green, 140, UDim2.new(1, -170, 1, -180), function(on)
 		gasHeld = on
 	end)
 	thumb("STOP", C.red, 100, UDim2.new(1, -290, 1, -130), function(on)
 		brakeHeld = on
+	end)
+	-- aircraft only: climb and descend, stacked above GO
+	local upButton = thumb("UP", C.blue, 90, UDim2.new(1, -145, 1, -300), function(on)
+		touchLift = if on then 1 elseif touchLift > 0 then 0 else touchLift
+	end)
+	local downButton = thumb("DOWN", C.blue, 90, UDim2.new(1, -255, 1, -250), function(on)
+		touchLift = if on then -1 elseif touchLift < 0 then 0 else touchLift
+	end)
+	RunService.Heartbeat:Connect(function()
+		local folder = workspace:FindFirstChild("Vehicles")
+		local mine = folder and folder:FindFirstChild(player.Name)
+		local body = mine and mine:FindFirstChild("Body")
+		local air = body ~= nil and body:GetAttribute("Medium") == "air"
+		upButton.Visible, downButton.Visible = air, air
 	end)
 end
 
@@ -770,7 +786,10 @@ RunService.RenderStepped:Connect(function()
 	local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude > 0.1 then
 		look = look.Unit
-		camera.CFrame = CFrame.lookAt(body.Position - look * 16 + Vector3.new(0, 7, 0), body.Position + look * 6)
+		-- further back and higher for big craft: level with the hovercraft's tall rear ducts, they hid the rider
+		local size = model:GetExtentsSize()
+		local back, high = math.max(16, size.Z * 1.1), math.max(7, size.Y * 1.4)
+		camera.CFrame = CFrame.lookAt(body.Position - look * back + Vector3.new(0, high, 0), body.Position + look * 6)
 	end
 end)
 
@@ -805,13 +824,167 @@ local parkAt: Vector3? = nil -- where the vehicle came to rest with no input (pa
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
+-- What the suspension rays stand on (Body's Medium attribute): ground vehicles and aircraft ignore the water
+-- (ride off the quay and you sink), a boat sees only the water (beached, it can't drive), the hovercraft both.
+local waterParams = RaycastParams.new()
+waterParams.FilterType = Enum.RaycastFilterType.Include
+local waterParts: { Instance } = {}
+local waterCheckedAt = -math.huge
+local function findWater()
+	if #waterParts >= 4 or os.clock() - waterCheckedAt < 2 then
+		return
+	end
+	waterCheckedAt = os.clock()
+	local city = workspace:FindFirstChild("City")
+	local ground = city and city:FindFirstChild("Ground")
+	waterParts = {}
+	for _, p in if ground then ground:GetChildren() else {} do
+		if p.Name == "Water" then
+			table.insert(waterParts, p)
+		end
+	end
+	waterParams.FilterDescendantsInstances = waterParts
+end
+
+-- Flying (Config.Flight). Up and down from the keyboard, a gamepad's shoulder buttons or the UP/DOWN buttons.
+local function liftInput(): number
+	if touchLift ~= 0 then
+		return touchLift
+	end
+	if UserInputService:GetFocusedTextBox() then
+		return 0
+	end
+	local function down(...: Enum.KeyCode): boolean
+		for _, key in { ... } do
+			if UserInputService:IsKeyDown(key) then
+				return true
+			end
+		end
+		return false
+	end
+	local pad = Enum.UserInputType.Gamepad1
+	local up = down(Enum.KeyCode.Space, Enum.KeyCode.E)
+		or UserInputService:IsGamepadButtonDown(pad, Enum.KeyCode.ButtonR1)
+	local sink = down(Enum.KeyCode.Q, Enum.KeyCode.LeftControl)
+		or UserInputService:IsGamepadButtonDown(pad, Enum.KeyCode.ButtonL1)
+	return (if up then 1 else 0) - (if sink then 1 else 0)
+end
+
+local function yawOf(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+-- Turn the body toward an attitude (critically damped enough at rate 4: no wobble, no overshoot).
+local function steerTo(body: BasePart, target: CFrame, rate: number)
+	local axis, angle = (target.Rotation * body.CFrame.Rotation:Inverse()):ToAxisAngle()
+	if angle > math.pi then
+		angle -= 2 * math.pi
+	end
+	body.AssemblyAngularVelocity = axis * angle * rate
+end
+
+type Flying = { on: boolean, since: number, yaw: number, pitch: number, speed: number, base: number, hinted: string? }
+local fly: Flying = { on = false, since = 0, yaw = 0, pitch = 0, speed = 0, base = 0, hinted = nil }
+
+-- One step of flight. Returns true while it's flying (then it has set the velocity and attitude itself).
+local function flyStep(body: BasePart, f: any, grounded: number, dt: number): boolean
+	local lift = liftInput()
+	local move = getMoveVector()
+	local throttle = if gasHeld then 1 elseif brakeHeld then -1 else -move.Z
+	local steer = move.X
+	local v = body.AssemblyLinearVelocity
+	local cf = body.CFrame
+	local mass, g = body.AssemblyMass, workspace.Gravity
+	if not fly.on then
+		local vf = v:Dot(cf.LookVector)
+		local takeOff = if f.kind == "heli" then lift > 0.05 else lift > 0.05 and vf > f.takeoff
+		if not takeOff then
+			return false
+		end
+		fly.on, fly.since, fly.yaw, fly.speed, fly.base = true, os.clock(), yawOf(cf), math.max(vf, 0), body.Position.Y
+		fly.pitch = if f.kind == "plane" then math.rad(8) else 0
+	end
+	local high = body.Position.Y - fly.base > f.ceiling
+	if f.kind == "heli" then
+		-- lands when the skids are down (two rays: on a hillside all four never touched) and nobody's climbing
+		if grounded >= 2 and lift <= 0 then
+			fly.on = false
+			return false
+		end
+		fly.yaw -= steer * f.turn * dt
+		local heading = CFrame.Angles(0, fly.yaw, 0)
+		local flat = Vector3.new(v.X, 0, v.Z)
+		local want = heading.LookVector * throttle * f.speed
+		local change = want - flat
+		flat += if change.Magnitude > f.accel * dt then change.Unit * f.accel * dt else change
+		local climb = lift * f.climb
+		if high then
+			climb = math.min(climb, 0)
+		end
+		local vy = v.Y + (climb - v.Y) * math.min(1, dt * 3)
+		body.AssemblyLinearVelocity = flat + Vector3.yAxis * vy
+		body:ApplyImpulse(Vector3.yAxis * mass * g * dt) -- the rotor holds it up
+		local ahead = flat:Dot(heading.LookVector) / f.speed
+		local pitch = -math.rad(f.pitch) * math.clamp(ahead, -1, 1) -- nose down to fly forward
+		steerTo(body, heading * CFrame.Angles(pitch, 0, -math.rad(f.roll) * steer), 4)
+		return true
+	end
+	-- plane: wheels touching down = landed (the ground code takes over and the brakes slow it); not in the first
+	-- second, while the wheels are still leaving the runway
+	if grounded > 0 and os.clock() - fly.since > 1 then
+		fly.on = false
+		return false
+	end
+	fly.speed = math.clamp(fly.speed + throttle * f.accel * dt - math.sin(fly.pitch) * g * 0.12 * dt, 0, f.max)
+	local stalled = fly.speed < f.min
+	if stalled then
+		fly.pitch += (math.rad(-20) - fly.pitch) * math.min(1, dt * 1.5) -- the nose drops
+	elseif lift ~= 0 then
+		fly.pitch += lift * f.pitchRate * dt
+	else
+		fly.pitch -= fly.pitch * math.min(1, dt * 0.8) -- eases back to level
+	end
+	local maxPitch = math.rad(f.maxPitch)
+	fly.pitch = math.clamp(fly.pitch, -maxPitch, if high then 0 else maxPitch)
+	fly.yaw -= steer * f.turn * dt * math.clamp(fly.speed / f.cruise, 0.4, 1)
+	local heading = CFrame.Angles(0, fly.yaw, 0) * CFrame.Angles(fly.pitch, 0, 0)
+	local sink = if stalled then (f.min - fly.speed) * 0.6 else 0
+	body.AssemblyLinearVelocity = heading.LookVector * fly.speed - Vector3.yAxis * sink
+	body:ApplyImpulse(Vector3.yAxis * mass * g * dt) -- the wings hold it up
+	steerTo(body, heading * CFrame.Angles(0, 0, -math.rad(f.bank) * steer), 4)
+	return true
+end
+
 RunService.PreSimulation:Connect(function(dt)
 	local model, body = myVehicle()
 	if not model or not body or ragdolled or not seated() then
+		fly.on = false -- a crash or a new vehicle starts on the ground
 		return
 	end
-	rayParams.FilterDescendantsInstances =
-		{ model, player.Character :: Instance, workspace:FindFirstChild("Parcels") :: Instance }
+	local medium = body:GetAttribute("Medium") :: string?
+	local flight = Config.Flight[body:GetAttribute("Vehicle") or ""]
+	local ignore = { model, player.Character :: Instance, workspace:FindFirstChild("Parcels") :: Instance }
+	if medium ~= "water" and medium ~= "both" then
+		findWater()
+		table.move(waterParts, 1, #waterParts, #ignore + 1, ignore)
+	elseif medium == "water" then
+		findWater()
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local params = if medium == "water" then waterParams else rayParams
+	if flight and fly.hinted ~= flight.kind then -- once per session for each kind of aircraft
+		fly.hinted = flight.kind
+		showPopup(
+			if flight.kind == "heli" then "HOLD UP TO LIFT OFF" else "FULL SPEED, THEN UP TO TAKE OFF",
+			if UserInputService.TouchEnabled then "UP and DOWN buttons" else "Space or E: up    Q or Ctrl: down",
+			nil,
+			5
+		)
+	end
+	if not flight then
+		fly.on = false
+	end
 
 	-- this vehicle's handling: the Feel preset x the vehicle x its upgrades (set by the server on Body)
 	local upgrades = {}
@@ -819,6 +992,9 @@ RunService.PreSimulation:Connect(function(dt)
 		upgrades[key] = body:GetAttribute("Upgrade_" .. key)
 	end
 	tune = Handling.tune(presetIndex, body:GetAttribute("Vehicle") or "Scooter", upgrades)
+	if flight and flight.takeoff then
+		tune.maxSpeed = math.max(tune.maxSpeed, flight.takeoff + 15) -- a runway can always get it airborne
+	end
 	local boostUntil = body:GetAttribute("BoostUntil") :: number?
 	if boostUntil and workspace:GetServerTimeNow() < boostUntil then
 		tune.maxSpeed *= Config.Products.RocketBoost.speed
@@ -839,10 +1015,20 @@ RunService.PreSimulation:Connect(function(dt)
 	local normal = Vector3.zero
 	local onRamp = false
 	local hits: { { origin: Vector3, hit: RaycastResult } } = {}
+	-- afloat, cast from above the hull: a ray that starts under the water's top face never hits it and the boat sinks
+	local lift = if medium == "water" or medium == "both" then 6 else 0
 	for i = 1, 4 do
 		local a = body:FindFirstChild("Ray" .. i) :: Attachment
 		local origin = a.WorldPosition
-		local hit = workspace:Raycast(origin, -up * (rh + 0.6), rayParams)
+		local hit = workspace:Raycast(origin + up * lift, -up * (rh + 0.6 + lift), params)
+		if hit and lift > 0 then
+			hit = {
+				Instance = hit.Instance,
+				Position = hit.Position,
+				Normal = hit.Normal,
+				Distance = hit.Distance - lift,
+			} :: any
+		end
 		if hit then
 			onRamp = onRamp or atRampTop(hit)
 			table.insert(hits, { origin = origin, hit = hit })
@@ -854,9 +1040,13 @@ RunService.PreSimulation:Connect(function(dt)
 	-- mass, so only the self-righting sets the angle. Pushing at the rear wheels alone flipped the nose down at
 	-- the lip and the bike nose-dived off the Hub ramp.
 	local partial = grounded < 4
-	for _, h in hits do
+	for n, h in hits do
 		local origin, hit = h.origin, h.hit
-		local compression = rh - hit.Distance
+		-- on water the rest height swings with the waves, a little out of step at each corner: it rocks
+		local rest = if hit.Instance.Name == "Water"
+			then rh * (1 + Config.Waves.amp * math.sin(os.clock() * Config.Waves.rate + n * 1.9))
+			else rh
+		local compression = rest - hit.Distance
 		if compression > 0 then
 			local vUp = body:GetVelocityAtPosition(origin):Dot(up)
 			local force = math.max(0, k * compression - c * vUp)
@@ -864,105 +1054,133 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 	end
 
-	-- Air: leaving a ramp kicks you up, and gravity is lighter while airborne, so a ramp at full speed gives about
-	-- a second of hang time (real gravity gave ~0.13 s and half a stud of height). A level landing is cushioned
-	-- so the suspension can catch it; a nose-dive still crashes on the tilt check.
-	if grounded == 0 then
-		if wasOnRamp and not airSince then
+	local flying = flight ~= nil and flyStep(body, flight, grounded, dt)
+	if not flying then
+		-- Air: leaving a ramp kicks you up, and gravity is lighter while airborne, so a ramp at full speed gives about
+		-- a second of hang time (real gravity gave ~0.13 s and half a stud of height). A level landing is cushioned
+		-- so the suspension can catch it; a nose-dive still crashes on the tilt check.
+		if grounded == 0 and medium ~= "water" then -- (a beached boat just sits)
+			if wasOnRamp and not airSince then
+				local vel = body.AssemblyLinearVelocity
+				local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+				body.AssemblyLinearVelocity = vel + Vector3.yAxis * speed * Config.Air.rampKick
+			end
+			body:ApplyImpulse(Vector3.yAxis * mass * g * (1 - Config.Air.gravity) * dt)
+		elseif airSince and up.Y > 0.85 then
 			local vel = body.AssemblyLinearVelocity
-			local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
-			body.AssemblyLinearVelocity = vel + Vector3.yAxis * speed * Config.Air.rampKick
+			body.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, -Config.Air.landSpeed), vel.Z)
 		end
-		body:ApplyImpulse(Vector3.yAxis * mass * g * (1 - Config.Air.gravity) * dt)
-	elseif airSince and up.Y > 0.85 then
+		wasOnRamp = onRamp
+
+		-- a hard landing thumps (sound, a little shake, a dust puff)
+		if grounded == 0 then
+			airSince = airSince or os.clock()
+		elseif airSince then
+			if os.clock() - airSince > 0.35 then
+				Audio.play("hit", 0.6, 0.35)
+				shake = math.min(1, shake + 0.25)
+				player:SetAttribute("Landed", os.clock()) -- Effects.client: a dust puff
+			end
+			airSince = nil
+		end
+
+		local move = getMoveVector()
+		local throttle = if gasHeld then 1 elseif brakeHeld then -1 else -move.Z
+		local steer = move.X
+		local v = body.AssemblyLinearVelocity
+		local av = body.AssemblyAngularVelocity
+		local look, right = cf.LookVector, cf.RightVector
+
+		if grounded > 0 then
+			local frac = grounded / 4
+			local vf = v:Dot(look)
+			local vl = v:Dot(right)
+			local dvF
+			if throttle > 0.05 then
+				dvF = if vf
+						< -1 -- same 1 stud/s deadband as reverse: a tiny backward creep must not block throttle
+					then math.min(tune.brake * dt, -vf)
+					else math.clamp(tune.maxSpeed * throttle - vf, -tune.brake * dt, tune.accel * dt)
+			elseif throttle < -0.05 then
+				dvF = if vf > 1
+					then -math.min(tune.brake * dt, vf)
+					else math.max(-tune.accel * dt, -tune.reverseSpeed * -throttle - vf)
+			else
+				dvF = -math.sign(vf) * math.min(math.abs(vf), 8 * dt) -- coasting drag
+			end
+			local dvL = -vl * math.min(1, tune.grip * dt)
+			-- on the gas uphill, cancel gravity's pull back down the slope: a 15-degree ramp pulled ~50 studs/s^2,
+			-- more than any engine, so you crawled up ramps and hills
+			local climb = if throttle > 0.05 and look.Y > 0 then g * look.Y * dt else 0
+			body.AssemblyLinearVelocity = v + look * (dvF + climb) * frac + right * dvL * frac
+			-- Parking: no input and barely moving. Measured without it: ~3 studs a minute of creep at rest. Slow sliding is
+			-- eased out, then the vehicle is held where it stopped, gently and in flat world directions only: an earlier
+			-- hold pulled hard along the body's tilted plane, fought the suspension bounce and made the vehicle shake.
+			local idle = math.abs(throttle) < 0.05 and math.abs(steer) < 0.05
+			local now = body.AssemblyLinearVelocity
+			local flatNow = Vector3.new(now.X, 0, now.Z)
+			if idle and flatNow.Magnitude < 1 then
+				parkAt = parkAt or body.Position
+				local off = (body.Position - (parkAt :: Vector3)) * Vector3.new(1, 0, 1)
+				if off.Magnitude > 3 then -- moved by something else (a reset, a hit): hold here instead
+					parkAt, off = body.Position, Vector3.zero
+				end
+				local pull = if off.Magnitude > 0.05 then -off * 2 else Vector3.zero
+				body.AssemblyLinearVelocity = Vector3.new(pull.X, now.Y, pull.Z)
+			else
+				parkAt = nil
+				if idle and flatNow.Magnitude < 6 then
+					body.AssemblyLinearVelocity = now - flatNow * math.min(1, 10 * dt)
+				end
+			end
+
+			-- Steering: blend the yaw rate toward the target; no steering when stopped.
+			local yaw = av:Dot(up)
+			local target = -steer * tune.turnRate * math.clamp(math.abs(vf) / 12, 0, 1) * math.sign(vf)
+			av += up * ((target - yaw) * math.min(1, 10 * dt))
+		end
+
+		-- Self-righting toward the ground (or straight up in the air). Past the limit it gives up: you fall.
+		local targetUp = if grounded > 0 then normal.Unit else Vector3.yAxis
+		local axis = up:Cross(targetUp)
+		local angle = math.asin(math.clamp(axis.Magnitude, 0, 1))
+		if math.deg(angle) < tune.uprightLimit then
+			local nonYaw = av - up * av:Dot(up)
+			-- In the air: gentle and critically damped (rate 6 = 4 x gain 1.5). It was gain `upright` (9) at rate 2,
+			-- which overshot level into a 57-degree nose-dive off the Hub ramp and flipped the bike on landing.
+			local gain = if grounded > 0 then tune.upright else 1.5
+			local correct = if axis.Magnitude > 1e-4 then axis.Unit * angle * gain else Vector3.zero
+			av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * 6))
+		end
+		body.AssemblyAngularVelocity = av
+	end
+
+	-- The world's edge turns you round (Config.Edge): no going further out, and the nose swings back toward the city.
+	-- Last, after flying and driving have set the velocity. Only stopping it left a boat parked facing the edge: with
+	-- no forward speed, steering does nothing.
+	local city = workspace:FindFirstChild("City")
+	local flat = (body.Position - ((city and city:GetAttribute("Origin") :: Vector3?) or Vector3.zero))
+		* Vector3.new(1, 0, 1)
+	if flat.Magnitude > Config.Edge then
+		local outward = flat.Unit
 		local vel = body.AssemblyLinearVelocity
-		body.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, -Config.Air.landSpeed), vel.Z)
-	end
-	wasOnRamp = onRamp
-
-	-- a hard landing thumps (sound, a little shake, a dust puff)
-	if grounded == 0 then
-		airSince = airSince or os.clock()
-	elseif airSince then
-		if os.clock() - airSince > 0.35 then
-			Audio.play("hit", 0.6, 0.35)
-			shake = math.min(1, shake + 0.25)
-			player:SetAttribute("Landed", os.clock()) -- Effects.client: a dust puff
+		local out = vel:Dot(outward)
+		if out > -5 then
+			body.AssemblyLinearVelocity = vel - outward * (out + 5)
 		end
-		airSince = nil
-	end
-
-	local move = getMoveVector()
-	local throttle = if gasHeld then 1 elseif brakeHeld then -1 else -move.Z
-	local steer = move.X
-	local v = body.AssemblyLinearVelocity
-	local av = body.AssemblyAngularVelocity
-	local look, right = cf.LookVector, cf.RightVector
-
-	if grounded > 0 then
-		local frac = grounded / 4
-		local vf = v:Dot(look)
-		local vl = v:Dot(right)
-		local dvF
-		if throttle > 0.05 then
-			dvF = if vf < -1 -- same 1 stud/s deadband as reverse: a tiny backward creep must not block throttle
-				then math.min(tune.brake * dt, -vf)
-				else math.clamp(tune.maxSpeed * throttle - vf, -tune.brake * dt, tune.accel * dt)
-		elseif throttle < -0.05 then
-			dvF = if vf > 1
-				then -math.min(tune.brake * dt, vf)
-				else math.max(-tune.accel * dt, -tune.reverseSpeed * -throttle - vf)
+		local turn = yawOf(CFrame.lookAt(Vector3.zero, -outward)) - yawOf(cf)
+		turn = (turn + math.pi) % (2 * math.pi) - math.pi -- the short way round
+		if fly.on then
+			fly.yaw += math.clamp(turn, -1.5 * dt, 1.5 * dt)
 		else
-			dvF = -math.sign(vf) * math.min(math.abs(vf), 8 * dt) -- coasting drag
+			local av = body.AssemblyAngularVelocity
+			body.AssemblyAngularVelocity = Vector3.new(av.X, math.clamp(turn * 2, -1.5, 1.5), av.Z)
 		end
-		local dvL = -vl * math.min(1, tune.grip * dt)
-		-- on the gas uphill, cancel gravity's pull back down the slope: a 15-degree ramp pulled ~50 studs/s^2,
-		-- more than any engine, so you crawled up ramps and hills
-		local climb = if throttle > 0.05 and look.Y > 0 then g * look.Y * dt else 0
-		body.AssemblyLinearVelocity = v + look * (dvF + climb) * frac + right * dvL * frac
-		-- Parking: no input and barely moving. Measured without it: ~3 studs a minute of creep at rest. Slow sliding is
-		-- eased out, then the vehicle is held where it stopped, gently and in flat world directions only: an earlier
-		-- hold pulled hard along the body's tilted plane, fought the suspension bounce and made the vehicle shake.
-		local idle = math.abs(throttle) < 0.05 and math.abs(steer) < 0.05
-		local now = body.AssemblyLinearVelocity
-		local flatNow = Vector3.new(now.X, 0, now.Z)
-		if idle and flatNow.Magnitude < 1 then
-			parkAt = parkAt or body.Position
-			local off = (body.Position - (parkAt :: Vector3)) * Vector3.new(1, 0, 1)
-			if off.Magnitude > 3 then -- moved by something else (a reset, a hit): hold here instead
-				parkAt, off = body.Position, Vector3.zero
-			end
-			local pull = if off.Magnitude > 0.05 then -off * 2 else Vector3.zero
-			body.AssemblyLinearVelocity = Vector3.new(pull.X, now.Y, pull.Z)
-		else
-			parkAt = nil
-			if idle and flatNow.Magnitude < 6 then
-				body.AssemblyLinearVelocity = now - flatNow * math.min(1, 10 * dt)
-			end
-		end
-
-		-- Steering: blend the yaw rate toward the target; no steering when stopped.
-		local yaw = av:Dot(up)
-		local target = -steer * tune.turnRate * math.clamp(math.abs(vf) / 12, 0, 1) * math.sign(vf)
-		av += up * ((target - yaw) * math.min(1, 10 * dt))
 	end
-
-	-- Self-righting toward the ground (or straight up in the air). Past the limit it gives up: you fall.
-	local targetUp = if grounded > 0 then normal.Unit else Vector3.yAxis
-	local axis = up:Cross(targetUp)
-	local angle = math.asin(math.clamp(axis.Magnitude, 0, 1))
-	if math.deg(angle) < tune.uprightLimit then
-		local nonYaw = av - up * av:Dot(up)
-		-- In the air: gentle and critically damped (rate 6 = 4 x gain 1.5). It was gain `upright` (9) at rate 2,
-		-- which overshot level into a 57-degree nose-dive off the Hub ramp and flipped the bike on landing.
-		local gain = if grounded > 0 then tune.upright else 1.5
-		local correct = if axis.Magnitude > 1e-4 then axis.Unit * angle * gain else Vector3.zero
-		av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * 6))
-	end
-	body.AssemblyAngularVelocity = av
 
 	-- Speed FOV: feels faster without being faster.
-	local fovTarget = if player:GetAttribute("Motion") == false then 70 else 70 + math.min(v.Magnitude, 80) * 0.18
+	local speedNow = body.AssemblyLinearVelocity.Magnitude
+	local fovTarget = if player:GetAttribute("Motion") == false then 70 else 70 + math.min(speedNow, 80) * 0.18
 	camera.FieldOfView += (fovTarget - camera.FieldOfView) * math.min(1, dt * 4)
 end)
 

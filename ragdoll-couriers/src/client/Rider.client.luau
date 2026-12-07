@@ -15,6 +15,7 @@ local TOP_SPEED = 60 -- studs/s: roughly the Scooter's top speed, for the crouch
 type Rider = { lean: number, crouch: number, bob: number, lastVY: number, joints: { [Motor6D]: CFrame } }
 local riders: { [Model]: Rider } = {}
 local spins: { [Motor6D]: number } = {}
+local rates: { [Motor6D]: number } = {} -- Turn_ motors: current speed (rad/s)
 
 local function joint(character: Model, partName: string, jointName: string): Motor6D?
 	local part = character:FindFirstChild(partName)
@@ -75,8 +76,22 @@ RunService.RenderStepped:Connect(function(dt)
 		local steer = math.clamp(yawRate * 0.35 * math.sign(forward), -1, 1) -- positive: turning left
 
 		-- wheels: spin with the ground speed; the front one also turns with the steering
+		-- rotors, fans and props (Turn_ motors, spun about their X axis): wind up while someone's aboard, then run down
+		local aboard = (vehicle:FindFirstChild("Seat") :: Seat?)
+			and (vehicle:FindFirstChild("Seat") :: Seat).Occupant ~= nil
 		for _, motor in body:GetChildren() do
-			if motor:IsA("Motor6D") and motor.Part1 then
+			if motor:IsA("Motor6D") and string.sub(motor.Name, 1, 5) == "Turn_" then
+				local rate = (rates[motor] or 0)
+				rate += ((if aboard then motor:GetAttribute("Rate") or 20 else 0) - rate) * math.min(1, dt * 0.8)
+				rates[motor] = rate
+				local angle = ((spins[motor] or 0) + rate * dt) % (2 * math.pi)
+				spins[motor] = angle
+				motor.Transform = CFrame.Angles(angle, 0, 0)
+			end
+		end
+
+		for _, motor in body:GetChildren() do
+			if motor:IsA("Motor6D") and motor.Part1 and string.sub(motor.Name, 1, 5) == "Spin_" then
 				local radius = math.max(0.3, (motor.Part1 :: BasePart).Size.Y / 2)
 				local angle = ((spins[motor] or 0) - forward * dt / radius) % (2 * math.pi)
 				spins[motor] = angle

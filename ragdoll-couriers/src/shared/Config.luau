@@ -276,8 +276,93 @@ Config.Vehicles = {
 		protect = 0,
 		crashResist = 0.9,
 	},
+	-- Step 6 water and air craft (vault: Riding), ridden from RIDE NEXT until step 12 puts them in the Garage.
+	-- Boats slide (low grip) and only the water holds them up; the hovercraft slides most, on land and water.
+	CargoBoat = {
+		name = "Cargo Boat",
+		price = 2500000,
+		level = 48,
+		speed = 1.2,
+		accel = 0.7,
+		turn = 0.7,
+		grip = 0.35,
+		upright = 2.0,
+		brake = 0.5,
+		protect = 0.3,
+		crashResist = 2.0,
+	},
+	Hovercraft = {
+		name = "Hovercraft",
+		price = 3500000,
+		level = 52,
+		speed = 1.35,
+		accel = 0.8,
+		turn = 0.85,
+		grip = 0.15,
+		upright = 2.2,
+		brake = 0.4,
+		protect = 0.3,
+		crashResist = 2.0,
+	},
+	-- The aircraft's ground numbers are for taxiing; in the air Config.Flight drives them.
+	CargoHeli = {
+		name = "Cargo Helicopter",
+		price = 0,
+		level = 62,
+		speed = 0.5,
+		accel = 0.6,
+		turn = 0.8,
+		grip = 1.5,
+		upright = 2.5,
+		brake = 1.0,
+		protect = 0.35,
+		crashResist = 2.5,
+	},
+	CargoPlane = {
+		name = "Cargo Plane",
+		price = 26000000,
+		level = 75,
+		speed = 1.2,
+		accel = 1.0,
+		turn = 0.5,
+		grip = 1.5,
+		upright = 2.5,
+		brake = 0.8,
+		protect = 0.4,
+		crashResist = 2.5,
+	},
 }
 Config.VehicleOrder = { "Scooter", "EBike", "CargoBike", "Van", "RocketScooter" }
+
+-- Flying (Courier.client). Up: Space or E (UP on phones, R1 on a gamepad); down: Q or Ctrl (DOWN, L1). Speeds in
+-- studs/s.
+-- heli: hovers, climbs and sinks on up/down, W/S fly forward/back with the nose tipped, A/D turn.
+-- plane: needs `takeoff` speed on the ground, then up/down pitch, A/D bank and turn, W/S throttle between `min` and
+-- `max`; below `min` it stalls and sinks. Both stop climbing at `ceiling` studs above the start.
+Config.Flight = {
+	CargoHeli = { kind = "heli", speed = 75, accel = 28, climb = 26, turn = 1.3, pitch = 14, roll = 12, ceiling = 450 },
+	CargoPlane = {
+		kind = "plane",
+		takeoff = 50,
+		min = 45,
+		cruise = 100,
+		max = 140,
+		accel = 22,
+		pitchRate = 0.9,
+		maxPitch = 30,
+		turn = 0.75,
+		bank = 35,
+		ceiling = 600,
+	},
+}
+-- Water rocks what floats on it: each suspension ray's rest height swings by `amp` (share of ride height).
+Config.Waves = { amp = 0.12, rate = 1.7 }
+-- The edge of the world: past this many studs from the city centre a vehicle is pushed back in. The sea ends at 1,500
+-- (a boat sailed straight off it from the slipway) and nothing else stops aircraft.
+Config.Edge = 1350
+-- A delivery counts only with the parcel within this many studs of the circle's height: a helicopter has to lower
+-- its crate to it, a plane has to come down low.
+Config.DropHeight = 25
 
 -- Upgrades: levels 0..MaxLevel, each level costs Upgrade.cost * (level + 1)^2.
 -- engine: +speed/+accel, suspension: +upright/+damping, brakes: +brake, padding: -parcel damage,

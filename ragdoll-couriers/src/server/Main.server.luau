@@ -289,6 +289,8 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		return
 	end
 	local riding = body:GetAttribute("Vehicle") or "Scooter"
+	-- a boat only gets addresses by the water, one drop at a time (World.docks)
+	local afloat = (VehicleSpecs[riding] or {}).medium == "water" and next(World.docks) ~= nil
 	local month = (os.date("!*t") :: any).month
 	-- at spawn the client owns the fresh vehicle before its position settles: measure from the spawn instead
 	local fromPos = from or body.Position
@@ -324,15 +326,19 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			offer.needs = Offers.needs(item)
 		end
 		if cityMode then
-			if k == count and #walks > 0 and math.random() < Config.CustomerOfferChance then
+			if k == count and #walks > 0 and not afloat and math.random() < Config.CustomerOfferChance then
 				local walk = pickWalk(fromPos, open)
 				offer.kind, offer.walk, offer.district = "customer", walk, walk.district
 				offer.label = "Customer on foot, " .. walk.district
 				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
 			else
 				-- a new player's first job (the Pillow) lies beyond the Hub ramp: their first minute has a wipeout
-				local address =
-					pickAddress(fromPos, open, if profile.deliveries == 0 and k == 1 then World.firstRamp else nil)
+				local address = pickAddress(
+					fromPos,
+					open,
+					if profile.deliveries == 0 and k == 1 and not afloat then World.firstRamp else nil,
+					if afloat then World.docks else nil
+				)
 				offer.address = address
 				offer.district = address:GetAttribute("District") :: string?
 				offer.label = friendly(address:GetAttribute("Building") :: string?)
@@ -344,7 +350,7 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 				for _, o in offers do
 					anyTwo = anyTwo or o.address2 ~= nil
 				end
-				if profile.deliveries > 0 and not anyTwo and math.random() < Config.TwoDrop.chance then
+				if profile.deliveries > 0 and not anyTwo and not afloat and math.random() < Config.TwoDrop.chance then
 					local second = pickAddress(address.Position, open)
 					if second ~= address then
 						offer.address2 = second
@@ -434,7 +440,13 @@ local function startJob(player: Player, state: State, offer: Offer)
 			zone.Size = Vector3.new(0.4, 16, 16)
 			zone.CFrame = zoneCFrame(actorPos(job.customer :: Actor))
 		else
-			zone.CFrame = zoneCFrame((offer.address :: BasePart).Position)
+			-- on a boat the circle is on the water by the address
+			local riding = state.vehicle
+				and state.vehicle.PrimaryPart
+				and state.vehicle.PrimaryPart:GetAttribute("Vehicle")
+			local afloat = (VehicleSpecs[riding or ""] or {}).medium == "water"
+			local address = offer.address :: BasePart
+			zone.CFrame = zoneCFrame(if afloat then World.docks[address] or address.Position else address.Position)
 			job.nextStop = offer.address2
 		end
 		job.to = offer.kind
@@ -461,6 +473,22 @@ local function startJob(player: Player, state: State, offer: Offer)
 		par = job.distance / Config.ParSpeed * (if job.express then Config.Express.parFactor else 1),
 		express = job.express,
 	})
+end
+
+-- Where a vehicle can start: a boat needs water under it (else the slipway); anything that can't float needs
+-- land (else the depot). The hovercraft goes anywhere.
+local function launchSpot(name: string, at: CFrame): CFrame
+	local medium = (VehicleSpecs[name] or {}).medium
+	if not cityMode or medium == "both" then
+		return at
+	end
+	local wet = World.overWater(at.Position)
+	if medium == "water" and not wet and World.slipway then
+		return World.slipway :: CFrame
+	elseif medium ~= "water" and wet then
+		return (citySpawn :: BasePart).CFrame * CFrame.new(0, 3, 0)
+	end
+	return at
 end
 
 local function placeVehicle(state: State, at: CFrame)
@@ -1143,6 +1171,7 @@ local function onCharacter(player: Player, character: Model)
 		end)
 	end
 	local profile = Data.get(player) :: { [string]: any }
+	at = launchSpot(profile.equipped, at)
 	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades, profile.paint)
 	state.lastPos = nil -- respawned somewhere else: not a teleport hack
 	root.CFrame = at + Vector3.new(0, 3, 0)
@@ -1398,6 +1427,7 @@ local function switchVehicle(player: Player, state: State, name: string, test: b
 		humanoid.Sit = false
 	end
 	(state.vehicle :: Model):Destroy()
+	at = launchSpot(name, at)
 	state.vehicle = Vehicles.build(player, name, at, profile.upgrades, profile.paint)
 	state.lastV = Vector3.zero
 	state.lastPos = nil -- the new vehicle starts a fresh speed check
@@ -1789,7 +1819,8 @@ RunService.Heartbeat:Connect(function()
 
 		-- Stunts: clean airtime with a parcel aboard (Config.Stunt). Off the ground = nothing under the
 		-- body within its ride height; paid only if they're still upright a moment after landing.
-		if seat.Occupant and not state.ragdolled and parcelAttached(state) then
+		local aircraft = classOf[body:GetAttribute("Vehicle") or ""] == "air" -- flying isn't a stunt
+		if seat.Occupant and not state.ragdolled and parcelAttached(state) and not aircraft then
 			stuntRay.FilterDescendantsInstances = { vehicle :: Model, player.Character :: Model, parcelsFolder }
 			local rh = (body:GetAttribute("RideHeight") or Config.RideHeight) :: number
 			local grounded = workspace:Raycast(body.Position, Vector3.new(0, -(rh + body.Size.Y / 2 + 2), 0), stuntRay)
@@ -1911,12 +1942,14 @@ RunService.Heartbeat:Connect(function()
 			job.zone.CFrame = zoneCFrame(at)
 			local handOver = flatDistance(body.Position, at) < Config.HandoffRange
 				and body.AssemblyLinearVelocity.Magnitude < Config.HandoffMaxSpeed
+				and math.abs(parcel.Position.Y - at.Y) < Config.DropHeight
 			if parcelAttached(state) and handOver and not state.ragdolled then
 				deliver(player, state)
 			end
 		elseif
 			parcelAttached(state)
 			and flatDistance(body.Position, job.zone.Position) < 12
+			and math.abs(parcel.Position.Y - job.zone.Position.Y) < Config.DropHeight -- aircraft: come down to it
 			and not state.ragdolled
 		then
 			if job.nextStop then -- a two-drop run: first stop done, the light moves on

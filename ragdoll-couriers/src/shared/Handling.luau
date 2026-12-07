@@ -37,11 +37,11 @@ function Handling.tune(presetIndex: number, vehicle: string, upgrades: Upgrades?
 end
 
 -- The fastest this vehicle can ever go (fastest Feel, its upgrades and a boost), for the anti-cheat.
--- A vehicle with no handling yet uses its class ceiling (`class` from Career: ground, water or air).
+-- A vehicle with no handling yet, or an aircraft, uses its class ceiling (`class` from Career: ground, water or air).
 function Handling.topSpeed(vehicle: string, upgrades: Upgrades?, class: string?): number
 	local Config = Handling.config
 	local boost = Config.Products.RocketBoost.speed
-	if Config.Vehicles[vehicle] then
+	if Config.Vehicles[vehicle] and class ~= "air" then -- aircraft fly faster than their taxi numbers (Config.Flight)
 		return Handling.tune(1, vehicle, upgrades).maxSpeed * boost
 	end
 	return (Config.ClassTopSpeed[class or "ground"] or Config.ClassTopSpeed.ground) * boost

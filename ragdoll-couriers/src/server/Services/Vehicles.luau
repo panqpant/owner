@@ -159,6 +159,37 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		trailer = tb
 	end
 
+	-- The helicopter's crate: its own body on a rope from the winch hook, so it hangs and swings in flight and
+	-- sits on the ground behind the skids when parked. Physics is just its floor; the walls below sit on it.
+	local sling: BasePart? = nil
+	if spec.sling then
+		local s = spec.sling
+		local floor = part({
+			Name = "SlingBox",
+			Size = Vector3.new(s.crateSize.X, 0.3, s.crateSize.Z),
+			CFrame = at * CFrame.new(s.crate - Vector3.new(0, s.crateSize.Y / 2 - 0.15, 0)),
+			Transparency = 1,
+			Parent = model,
+		})
+		floor.Anchored = false
+		floor.CanQuery = false
+		floor.CustomPhysicalProperties = PhysicalProperties.new(1, 0.5, 0.2)
+		local apart = Instance.new("NoCollisionConstraint")
+		apart.Part0, apart.Part1 = body, floor
+		apart.Parent = floor
+		local hook, ring = Instance.new("Attachment"), Instance.new("Attachment")
+		hook.Name, ring.Name = "Hook", "Ring"
+		hook.CFrame = body.CFrame:ToObjectSpace(at * CFrame.new(s.hook))
+		ring.CFrame = floor.CFrame:ToObjectSpace(at * CFrame.new(s.ring))
+		hook.Parent, ring.Parent = body, floor
+		local rope = Instance.new("RopeConstraint")
+		rope.Attachment0, rope.Attachment1 = hook, ring
+		rope.Length = math.max(s.rope, (s.ring - s.hook).Magnitude + 0.5) -- slack when parked
+		rope.Visible, rope.Thickness, rope.Color = true, 0.18, BrickColor.new("Brick yellow")
+		rope.Parent = floor
+		sling = floor
+	end
+
 	-- looks: the imported model if there is one, else blocks
 	local assets = ServerStorage:FindFirstChild("CityAssets")
 	local template = assets and assets:FindFirstChild(spec.model)
@@ -190,8 +221,22 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 					end
 				end
 				attach(p)
-				if spec.wheels[p.Name] then
+				local spin = spec.spinners and spec.spinners[p.Name]
+				if spin then
+					-- a rotor, fan or prop: on a motor about its own axis (Rider.client turns it while someone's aboard)
+					local axis = at
+						* CFrame.fromMatrix(spin.at, spin.axis, spin.axis:Cross(Vector3.new(0.3, 0.5, 0.8)).Unit)
+					local motor = Instance.new("Motor6D")
+					motor.Name = "Turn_" .. p.Name
+					motor.Part0, motor.Part1 = body, p
+					motor.C0 = body.CFrame:ToObjectSpace(axis)
+					motor.C1 = p.CFrame:ToObjectSpace(axis)
+					motor:SetAttribute("Rate", spin.rate)
+					motor.Parent = body
+				elseif spec.wheels[p.Name] then
 					wheels[p.Name] = p
+				elseif sling and p.Name == "Sling" then
+					weld(sling, p)
 				elseif trailer and string.sub(p.Name, 1, 7) == "Trailer" then
 					weld(axles[p.Name] or trailer, p) -- trailer wheels turn with their axles
 				else
@@ -233,7 +278,7 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 
 	-- Cargo box around the parcel anchors (on the trailer, if there is one). Walls collide so the parcel rattles
 	-- around inside.
-	local cargo = trailer or body
+	local cargo = trailer or sling or body
 	local inner, centre = spec.boxInner, at * CFrame.new(spec.boxCentre)
 	local t = 0.3
 	for _, wall in
@@ -285,6 +330,7 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 
 	body:SetAttribute("Vehicle", name)
 	body:SetAttribute("RideHeight", spec.rideHeight)
+	body:SetAttribute("Medium", spec.medium) -- nil: ground; "water", "both" (the hovercraft) or "air"
 	for key in Config.Upgrades do
 		body:SetAttribute("Upgrade_" .. key, upgrades and upgrades[key] or 0)
 	end
@@ -295,6 +341,9 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 		for _, axle in axles do
 			axle:SetNetworkOwner(owner)
 		end
+	end
+	if sling then
+		sling:SetNetworkOwner(owner)
 	end
 	return model
 end

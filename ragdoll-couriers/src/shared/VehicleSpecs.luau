@@ -530,6 +530,18 @@ return {
 		wheels = {},
 		capacity = 4,
 		medium = "both",
+		spinners = {
+			FanLeft = {
+				at = Vector3.new(-2.3, 2.95, 8.6),
+				axis = Vector3.new(0, 0, 1),
+				rate = 24,
+			},
+			FanRight = {
+				at = Vector3.new(2.3, 2.95, 8.6),
+				axis = Vector3.new(0, 0, 1),
+				rate = 24,
+			},
+		},
 	},
 	CargoHeli = {
 		model = "Vehicle_CargoHeli",
@@ -556,6 +568,25 @@ return {
 		wheels = {},
 		capacity = 4,
 		medium = "air",
+		sling = {
+			hook = Vector3.new(0.0, -0.731, 0.75),
+			crate = Vector3.new(0, -0.5, 7.9),
+			ring = Vector3.new(0, 1.75, 7.9),
+			crateSize = Vector3.new(6.0, 2.6, 7.6),
+			rope = 7.0,
+		},
+		spinners = {
+			Rotor = {
+				at = Vector3.new(0.0, 7.55, 1.0),
+				axis = Vector3.new(0, 1, 0),
+				rate = 28,
+			},
+			TailRotor = {
+				at = Vector3.new(-0.75, 4.237, 16.375),
+				axis = Vector3.new(1, 0, 0),
+				rate = 60,
+			},
+		},
 	},
 	CargoPlane = {
 		model = "Vehicle_CargoPlane",
@@ -595,5 +626,17 @@ return {
 		},
 		capacity = 4,
 		medium = "air",
+		spinners = {
+			PropLeft = {
+				at = Vector3.new(-6.2, 5.05, -4.95),
+				axis = Vector3.new(0, 0, 1),
+				rate = 40,
+			},
+			PropRight = {
+				at = Vector3.new(6.2, 5.05, -4.95),
+				axis = Vector3.new(0, 0, 1),
+				rate = 40,
+			},
+		},
 	},
 }
