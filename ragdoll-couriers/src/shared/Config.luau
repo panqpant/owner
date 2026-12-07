@@ -81,15 +81,11 @@ Config.ParSpeed = 35 -- par time = distance / this (studs/s)
 -- Career class. Steps 5-6 give each one real handling; these only stop it being judged at scooter speed.
 Config.ClassTopSpeed = { ground = 110, water = 90, air = 170 }
 
--- The game's places (one universe, one save). 0 = not created yet: travel there isn't offered.
--- Fill in each place id from the Creator Dashboard (Places tab) once it exists.
+-- The game's places. Every city is in the one big world (the owner's call, 7 Dec 2026: no loading between
+-- cities), so there's one place. Travel.luau is kept for a later place that needs its own (The Moon).
+-- 0 = not created: travel there isn't offered.
 Config.Places = {
-	Hubtown = 0,
-	PortCity = 0,
-	IslandChain = 0,
-	Snowpeak = 0,
-	Canyon = 0,
-	Skyport = 0,
+	Hubtown = 128095984505228,
 }
 
 -- Vehicles: each multiplies the chosen Feel preset. price in coins, level needed to buy.

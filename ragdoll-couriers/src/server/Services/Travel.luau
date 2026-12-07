@@ -1,8 +1,8 @@
--- Sends players between the game's places (Config.Places). Every place shares one DataStore, so the save
--- travels with them: it's written here first, and PlayerRemoving (Data.luau) writes it again and releases
+-- Sends players between the game's places (Config.Places). Unused while every city is in the one big world.
+-- Every place shares one DataStore, so the save travels with them: it's written here first, and PlayerRemoving (Data.luau) writes it again and releases
 -- the lock as they leave. The next place's Data.load waits for that lock.
 -- Teleports don't run in Studio: test in a private live server.
--- From the live server console: require(game.ServerScriptService.Server.Services.Travel).go(player, "PortCity")
+-- From the live server console: require(game.ServerScriptService.Server.Services.Travel).go(player, "Moon")
 
 local Players = game:GetService("Players")
 local TeleportService = game:GetService("TeleportService")

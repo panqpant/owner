@@ -22,10 +22,11 @@ Roblox refuses a save over 4 MB. Past 3.5 MB, `Profile.fit` trims old history an
 isn't written. Lists that players grow have caps in `Profile.Caps`: decor 300, buildings 12, company name 24
 characters. A fresh save is about 2 KB.
 
-## Places
-Every place shares the one DataStore. `Travel.go(player, place)` saves first, then teleports. The leave save
-releases the lock, and the next place's load waits for it. Place ids go in `Config.Places` (0 = not created yet).
-Teleports don't run in Studio: the gate is a save round trip between places in a private live server.
+## One world, one place
+Every city is in one big streamed world, so there's one place (`Config.Places.Hubtown`) and no teleports. The
+owner chose this on 7 Dec 2026: no loading between cities. `Travel.go(player, place)` is kept, unused, for a later
+place that needs its own (The Moon): it saves first, then teleports; the leave save releases the lock and the next
+place's load waits for it. A Port City place was made for a teleport test and removed the same day.
 
 ## Names
 Player-typed names (company, depot signs) go through `TextFilter.name`: `Names.prepare` tidies and length-checks

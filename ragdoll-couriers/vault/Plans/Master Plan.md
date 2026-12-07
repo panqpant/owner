@@ -27,9 +27,13 @@ around the same core: ragdoll physics comedy and "will it survive?".
 | Prestige | Go Global | - | after tier 6: sell the company, climb again with permanent perks | all |
 | 7 (update) | Space Courier | rockets | launches, low-gravity deliveries | The Moon |
 
-## Places (one Roblox experience, several connected places sharing one save)
+## Places (one big world: no loading between cities)
 Hubtown 2.0 (start), Business Park (inside Hubtown), Port City, Island Chain, Snowpeak, Canyon, Skyport (travel hub:
-your own plane flies you between cities). After launch: The Moon.
+your own plane flies you between cities). All of them are built into **one Roblox place**, far apart, and streamed in
+as you travel: you drive or fly there and see the next city on the horizon, with no teleport and no loading screen
+(the owner's call, 7 Dec 2026). The cost: one server holds everyone (20-24 players spread over every city), and the
+streamed world must stay within the phone budget. After launch: The Moon, which may be its own place (a rocket launch
+can hide the teleport).
 
 ## Systems
 - **Career and company:** depot plots you build and decorate, hired couriers whose vans visibly drive the streets
@@ -116,11 +120,11 @@ Nothing is "done" until all of these are true:
    anything is mass-produced.
 
 **Build the foundations**
-4. **Foundations** (code done and Studio-tested 7 Dec 2026, see [[Saving]], [[Anti-cheat]], [[Test Panel]]; gate waits on the extra places being created). One experience with several places and one shared save; save format v2 with a tested migration
+4. **Foundations** (code done and Studio-tested 7 Dec 2026, see [[Saving]], [[Anti-cheat]], [[Test Panel]]; gate waits on one live join). One big world (one place); save format v2 with a tested migration
    so existing players keep their progress; save-size caps (Roblox's per-save limit) for decor and builds; Roblox
    text filtering for every player-typed name (company, depot signs); an anti-cheat that knows every vehicle class's
-   top speed; the performance-budget tools and phone-settings checks. *Gate:* save round trips between every place
-   in a private live server (teleports don't run in Studio); migration tested on real old saves.
+   top speed; the performance-budget tools and phone-settings checks. *Gate:* a save round trip in the live game
+   (join, play, leave, rejoin); migration tested on real old saves (the owner's v1 save migrated in Studio, 7 Dec 2026).
 
 **Build the vehicles**
 5. **Ground vehicles.** One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
@@ -164,10 +168,10 @@ Nothing is "done" until all of these are true:
     *Gate:* tested with real players in a live server.
 
 **Build the other places**
-16. **Port City and Island Chain** (tier 5): trucks, ships, boats; their own maps, kits, set pieces and secrets made
+16. **Port City and Island Chain** (tier 5): trucks, ships, boats; their own regions of the one world, kits, set pieces and secrets made
     with the step-8 generator and the same gate.
 17. **Snowpeak, Canyon and Skyport** (tier 6): helicopters, planes, snowmobiles, monster trucks, flying between
-    places. *Gate:* same as step 8, per place.
+    cities across the one world. *Gate:* same as step 8, per place.
 
 **Finish and launch**
 18. **Live layer and prestige.** The living city, daily/weekly/season, badges, prestige, the reveal calendar.
