@@ -18,7 +18,7 @@ import math
 from lib import Mesh
 
 GROUND = -1.8
-FACTORY = {"Moped": "coral", "StuntBike": "lime", "BoxVan": "blue", "PickupTruck": "teal", "DeliveryTruck": "red", "Semi": "purple", "Snowmobile": "magenta", "MonsterTruck": "lime", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple"}
+FACTORY = {"Moped": "coral", "StuntBike": "lime", "BoxVan": "blue", "PickupTruck": "teal", "DeliveryTruck": "red", "Semi": "purple", "Snowmobile": "magenta", "MonsterTruck": "lime", "Scooter": "red", "EBike": "blue", "CargoBike": "green", "Van": "orange", "RocketScooter": "purple", "CargoBoat": "navy", "Hovercraft": "orange", "CargoHeli": "yellow", "CargoPlane": "skyblue"}
 
 
 def _wheel(name, r, w, y, x=0.0, hub="chrome", cap="white"):
@@ -968,6 +968,357 @@ def monstertruck():
     return objs, meta
 
 
+def _hull_rings(y0, y1, beam, deck, keel, steps=16, bow_from=0.45, bow_w=0.22, sheer=0.9, rise=1.7, waterline=None):
+    """Cross-sections for a toy boat hull from the transom (y0) to the bow (y1). Full beam aft, a rounded taper
+    over the front `bow_from` share, the deck sheering up and the keel rising to a forefoot at the bow. With
+    `waterline`, returns (topsides, bottom) ring sets split there, for a two-colour hull."""
+    tops, bottoms = [], []
+    for k in range(steps + 1):
+        t = k / steps
+        y = y0 + (y1 - y0) * t
+        b = max(0.0, (t - (1 - bow_from)) / bow_from)  # 0 aft, 1 at the bow
+        w = bow_w + (beam / 2 - bow_w) * math.cos(b * math.pi / 2) ** 0.8
+        zd = deck + sheer * b * b
+        zk = keel + rise * b**1.6
+        wl = waterline if waterline is not None else (zd + zk) / 2
+        wl = min(wl, zd - 0.1)
+        zk = min(zk, wl - 0.1)
+        ww = w * 0.97  # a touch of flare above the waterline
+        wb = w * 0.6
+        tops.append([(-w, y, zd), (-ww, y, wl), (ww, y, wl), (w, y, zd)])
+        bottoms.append([(-ww, y, wl), (-wb, y, (wl + zk) / 2 - 0.15), (0, y, zk), (wb, y, (wl + zk) / 2 - 0.15), (ww, y, wl)])
+    return tops, bottoms
+
+
+def cargoboat():
+    """Tier 5's Cargo Boat: a chunky toy cargo launch. Deep rounded hull riding low in the water (red below the
+    waterline), an open helm console (no roof: any avatar fits), a cargo well aft for a Van's load, twin
+    outboards on the transom, tyre fenders and the courier badge on the bows. Floats on the suspension rays,
+    which see only water for this vehicle (the waterline sits where other vehicles' ground is)."""
+    colour = FACTORY["CargoBoat"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    wl = GROUND  # waterline: the rays rest on the water surface here
+    y0, y1, beam, deck = -8.0, 9.5, 7.2, -0.2
+    tops, bottoms = _hull_rings(y0, y1, beam, deck, wl - 1.2, waterline=wl)
+    paint.loft(tops, colour)
+    body.loft(bottoms, "red")
+    # boot stripe and rubbing strake: thin bands just proud of the hull, so nothing is coplanar
+    edge = [(r[0][0] - 0.06, r[0][1], r[0][2] - 0.25) for r in tops]
+    body.sweep(edge, 0.16, "white")
+    body.sweep([(-x, y, z) for x, y, z in edge], 0.16, "white")
+    # deck planking and the gunwale cap
+    body.box((beam - 0.6, 9.6, 0.16), (0, -3.2, deck + 0.06), "wood", bevel=0.04)
+    for k in range(9):
+        body.box((beam - 0.6, 0.05, 0.02), (0, -7.6 + k * 1.1, deck + 0.15), "darkbrown", bevel=0)
+    # cargo well aft: low coaming round the deck where four Van parcels sit
+    cy, cd, cw = -3.6, 7.6, 6.2
+    for sx in (-1, 1):
+        body.box((0.25, cd, 0.9), (sx * (cw / 2 + 0.05), cy, deck + 0.5), "cream", bevel=0.1)
+    body.box((cw + 0.35, 0.25, 0.9), (0, cy + cd / 2 + 0.05, deck + 0.5), "cream", bevel=0.1)
+    body.box((cw + 0.35, 0.25, 0.9), (0, y0 + 0.2, deck + 0.5), "cream", bevel=0.1)
+    for sx in (-1, 1):  # mooring cleats and bollards
+        body.cyl(0.25, 0.5, (sx * 2.9, y0 + 0.8, deck + 0.3), "charcoal", segments=12, bevel=0.06)
+        body.box((0.2, 0.9, 0.18), (sx * 2.9, y0 + 0.8, deck + 0.58), "charcoal", bevel=0.06)
+    # helm: console with a wheel, a screen and a little windscreen, the seat behind it
+    hy = 1.6
+    body.box((2.6, 1.3, 1.6), (0, hy + 1.6, deck + 0.85), "white", bevel=0.3, segments=3)
+    body.box((2.2, 0.12, 0.9), (0, hy + 2.35, deck + 2.0), "tint", rot=(-20, 0, 0), bevel=0.12)
+    body.box((0.9, 0.08, 0.5), (0.6, hy + 0.95, deck + 1.55), "screen", rot=(-30, 0, 0), bevel=0.03)
+    wheel_at = (-0.35, hy + 0.9, deck + 1.55)
+    body.lathe([(0.55, -0.05), (0.62, 0), (0.55, 0.05), (0.48, 0)], wheel_at, "wood", rot=(60, 0, 0), segments=24)
+    for k in range(6):  # spokes with handles
+        a = k * math.tau / 6
+        dx, dz = math.cos(a) * 0.55, math.sin(a) * 0.55
+        body.tube((wheel_at[0], wheel_at[1], wheel_at[2]), (wheel_at[0] + dx, wheel_at[1] + dz * 0.5, wheel_at[2] + dz * 0.87), 0.04, "wood")
+    body.cyl(0.12, 0.2, wheel_at, "chrome", rot=(60, 0, 0), segments=12, bevel=0.03)
+    body.box((1.6, 1.4, 0.5), (0, hy - 0.2, deck + 0.5), "charcoal", bevel=0.2)  # seat base
+    body.box((1.5, 1.2, 0.35), (0, hy - 0.2, deck + 0.9), "navy", bevel=0.15)  # cushion
+    # bow: rubber bumper, an anchor, red and green running lights
+    body.cyl(0.4, 1.0, (0, y1 + 0.05, deck + 0.5), "rubber", segments=14, bevel=0.15)
+    body.box((0.5, 0.12, 0.8), (0, y1 - 1.2, deck + 0.35), "charcoal", rot=(0, 0, 0), bevel=0.04)
+    for sx, c in ((-1, "red"), (1, "neongreen")):
+        body.sphere(0.16, (sx * 1.15, hy + 1.6, deck + 1.68), c)  # running lights on the console's top corners
+        _badge(body, (sx * 3.56, -1.0, deck - 0.6), "+x" if sx > 0 else "-x", 0.55, disc="red")  # on the flared side
+    # tyre fenders hung over the side
+    for sx in (-1, 1):
+        for fy in (-5.0, 0.5):
+            body.tire(0.45, 0.35, (sx * (beam / 2 + 0.2), fy, deck - 0.6), "rubber", "rubber", rot=(0, 90, 0), segments=14)
+            body.tube((sx * (beam / 2 + 0.15), fy, deck - 0.15), (sx * (beam / 2 - 0.1), fy, deck + 0.2), 0.04, "tan")
+    # twin outboards on the transom
+    for sx in (-1, 1):
+        x = sx * 1.5
+        body.box((0.9, 1.1, 1.3), (x, y0 - 0.55, deck + 0.4), "charcoal", bevel=0.3, segments=3)
+        body.box((0.92, 1.12, 0.16), (x, y0 - 0.55, deck + 0.35), "neonorange", bevel=0.04)
+        body.box((0.3, 0.5, 2.4), (x, y0 - 0.65, wl - 0.6), "charcoal", bevel=0.08)
+        body.cyl(0.18, 0.6, (x, y0 - 0.75, wl - 1.6), "steel", rot=(90, 0, 0), segments=12, bevel=0.04)
+        for k in range(3):
+            body.box((0.12, 0.08, 0.7), (x, y0 - 1.05, wl - 1.6), "steel", rot=(0, k * 120, 0), bevel=0.02)
+    body.box((0.7, 0.14, 0.24), (0, y0 - 0.02, deck - 0.3), "taillight", bevel=0.05)
+    objs = [paint.done(), body.done()]
+    az = deck + 0.14 + 1.25
+    ray_z = wl + 1.2  # 0.6 x ride height 2.0 above the water: the hull floats at the waterline
+    meta = _meta(
+        seat=(0, hy - 0.2, deck + 1.07),
+        anchor=[(-1.4, cy + 1.7, az), (1.4, cy + 1.7, az), (-1.4, cy - 1.7, az), (1.4, cy - 1.7, az)],
+        wheels={},
+        rays=[(-2.4, 6.0, ray_z), (2.4, 6.0, ray_z), (-2.6, -6.5, ray_z), (2.6, -6.5, ray_z)],
+        capacity=4,
+        size_class=4,
+        extra={"boxInnerSize": [cw - 0.4, 2.5, cd - 0.4], "medium": "water"},
+    )
+    return objs, meta
+
+
+def hovercraft():
+    """Tier 5's Hovercraft: land and water, the shortcut machine. A fat black rubber skirt under an orange deck,
+    an open cockpit up front (no roof), the courier box midships and a big ducted fan with twin rudders at the
+    back. The fan blades are their own part ("Fan") so the game can spin them. Rays stand on land and water."""
+    colour = FACTORY["Hovercraft"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    g = GROUND
+    L, W = 15.0, 7.6
+    # skirt: one big rounded cushion, with finger seams down the sides
+    body.box((W, L, 1.5), (0, 0, g + 0.75), "rubber", bevel=0.7, segments=4)
+    for k in range(11):
+        y = -L / 2 + 1.3 + k * 1.24
+        for sx in (-1, 1):
+            body.box((0.08, 0.1, 0.5), (sx * (W / 2 + 0.01), y, g + 0.75), "charcoal", bevel=0)  # on the straight part of the side
+    # deck: a rounded hull plate with a cream rub rail
+    dz = g + 1.5  # deck plate bottom
+    paint.box((W - 0.4, L - 0.4, 1.0), (0, 0, dz + 0.5), colour, bevel=0.45, segments=3)
+    deck = dz + 1.0  # walking surface
+    for sx in (-1, 1):
+        body.box((0.2, L - 1.6, 0.3), (sx * (W / 2 - 0.15), 0, dz + 0.55), "cream", bevel=0.1)
+    # cockpit: wraparound windscreen, console, seat
+    cy = 4.6
+    body.box((5.6, 1.4, 1.2), (0, cy + 2.2, deck + 0.6), "white", bevel=0.35, segments=3)
+    body.box((5.2, 0.14, 1.1), (0, cy + 2.85, deck + 1.6), "tint", rot=(-25, 0, 0), bevel=0.15)
+    for sx in (-1, 1):
+        body.box((0.14, 1.2, 0.9), (sx * 2.65, cy + 2.2, deck + 1.55), "tint", rot=(0, 0, sx * 12), bevel=0.1)
+    body.box((0.9, 0.08, 0.5), (0.7, cy + 1.45, deck + 1.2), "screen", rot=(-30, 0, 0), bevel=0.03)
+    body.tube((-0.7, cy + 1.25, deck + 1.25), (0.7, cy + 1.25, deck + 1.25), 0.07, "charcoal")  # control yoke
+    body.tube((0, cy + 1.6, deck + 0.95), (0, cy + 1.25, deck + 1.25), 0.08, "charcoal")
+    for sx in (-1, 1):
+        body.cyl(0.12, 0.35, (sx * 0.75, cy + 1.25, deck + 1.25), "rubber", rot=(0, 90, 0), segments=12)
+    body.box((1.6, 1.4, 0.45), (0, cy, deck + 0.25), "charcoal", bevel=0.2)
+    body.box((1.5, 1.2, 0.35), (0, cy, deck + 0.6), "black", bevel=0.15)
+    body.box((1.5, 0.3, 1.1), (0, cy - 0.65, deck + 1.1), "black", bevel=0.12)  # low backrest
+    for sx in (-1, 1):  # headlights in the bow
+        body.cyl(0.3, 0.2, (sx * 2.2, L / 2 - 0.25, dz + 0.55), "headlight", rot=(90, 0, 0), segments=16, bevel=0.04)
+    # courier box midships
+    by, bd, bw, bh = -0.9, 7.6, 6.0, 2.9
+    _courier_box(body, (0, by, deck + bh / 2), (bw, bd, bh), colour="yellow")
+    # ducted fan: a ring, guard bars, the blades as their own part, twin rudders behind
+    fy, fr = -6.2, 2.3
+    fz = deck + fr + 0.4
+    body.lathe([(fr, -0.6), (fr + 0.35, -0.6), (fr + 0.45, 0), (fr + 0.35, 0.6), (fr, 0.6)], (0, fy, fz), "charcoal", rot=(90, 0, 0), segments=40)
+    for sx in (-1, 1):
+        body.box((0.3, 0.6, fr + 0.4), (sx * (fr - 0.3), fy, deck + (fr + 0.4) / 2), "charcoal", bevel=0.08)  # duct legs
+    for k in range(4):  # guard bars over the duct mouth
+        a = k * math.pi / 4
+        body.tube((math.cos(a) * fr, fy + 0.65, fz + math.sin(a) * fr), (-math.cos(a) * fr, fy + 0.65, fz - math.sin(a) * fr), 0.04, "steel")
+    fan = Mesh("Fan")
+    fan.cyl(0.4, 0.5, (0, 0, 0), "chrome", rot=(90, 0, 0), segments=16, bevel=0.08)
+    for k in range(5):  # blades round the Y axis (the fan's axis): each one turned and moved out along its own spoke
+        a = math.radians(k * 72)
+        d = (fr - 0.25) / 2 + 0.2
+        fan.box((0.5, 0.08, fr - 0.25), (math.sin(a) * d, 0, math.cos(a) * d), "white", rot=(0, k * 72, 0), bevel=0.03)
+    for sx in (-1, 1):
+        paint.box((0.15, 1.2, fr * 1.6), (sx * 0.9, fy - 1.1, fz), colour, bevel=0.06)  # rudders
+    body.tube((-1.0, fy - 1.1, fz + fr * 0.8), (1.0, fy - 1.1, fz + fr * 0.8), 0.06, "charcoal")
+    body.box((0.8, 0.14, 0.3), (0, -L / 2 + 0.05, dz + 0.55), "taillight", bevel=0.05)
+    objs = [paint.done(), body.done(), fan.done((0, fy, fz))]
+    az = deck + 0.18 + 1.25
+    ray_z = g + 1.2  # ride height 2.0: the skirt's bottom rests on the ground or the water
+    meta = _meta(
+        seat=(0, cy, deck + 0.78),
+        anchor=[(-1.4, by + 1.7, az), (1.4, by + 1.7, az), (-1.4, by - 1.7, az), (1.4, by - 1.7, az)],
+        wheels={},
+        rays=[(-2.8, 5.6, ray_z), (2.8, 5.6, ray_z), (-2.8, -5.6, ray_z), (2.8, -5.6, ray_z)],
+        capacity=4,
+        size_class=4,
+        extra={"boxInnerSize": [bw - 0.4, 2.5, bd - 0.4], "medium": "both", "fan": [0, round(fz, 3), round(-fy, 3)]},
+    )
+    return objs, meta
+
+
+def _rb(v):
+    """Blender (x, y, z) to Roblox vehicle space (x, z, -y), rounded."""
+    return [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
+
+
+def _ellipse_ring(y, cx, cz, rx, rz, n=16):
+    return [(cx + math.cos(a) * rx, y, cz + math.sin(a) * rz) for a in (k * math.tau / n for k in range(n))]
+
+
+def cargoheli():
+    """Tier 6's Cargo Helicopter, a toy sky-crane: a round cockpit pod with a big glass bubble, a slim boom to the
+    tail, tall legs on skids, and the courier crate slung under the belly on a rope (its own part, "Sling", so it
+    can swing). Main and tail rotors are their own parts ("Rotor", "TailRotor") so the game can spin them. At
+    rest the crate sits on the ground between the skids."""
+    colour = FACTORY["CargoHeli"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    g = GROUND
+    belly = g + 4.2  # underside of the boom: the crate fits under it
+    # cockpit pod: a fat rounded body with a glass bubble at the front
+    py, pz = 4.6, belly + 2.2  # pod tall enough for a seated big avatar's head (seat 1.8 below centre)
+    paint.sphere(1, (0, py, pz), colour, scale=(2.4, 3.2, 3.0), segments=28, rings=16)
+    body.sphere(1, (0, py + 1.5, pz + 0.55), "glass", scale=(2.05, 2.1, 2.6), segments=28, rings=16)
+    body.box((4.0, 0.12, 0.25), (0, py - 0.3, pz - 1.5), "neonorange", bevel=0.04)
+    # boom: a tapered tube from the pod to the tail
+    rings = [_ellipse_ring(py - 1.8 - k * 1.9, 0, pz + 0.3 + k * 0.08, max(0.5, 1.5 - k * 0.15), max(0.5, 1.4 - k * 0.14)) for k in range(8)]
+    paint.loft(rings, colour)
+    ty = py - 1.8 - 7 * 1.9  # tail end
+    tz = pz + 0.3 + 7 * 0.08
+    paint.box((0.25, 2.4, 3.4), (0, ty + 0.4, tz + 1.4), colour, rot=(-18, 0, 0), bevel=0.1)  # fin
+    body.box((3.4, 1.2, 0.2), (0, ty + 1.4, tz - 0.1), "charcoal", bevel=0.08)  # tailplane
+    body.box((0.27, 1.8, 0.3), (0, ty + 0.4, tz + 2.0), "white", rot=(-18, 0, 0), bevel=0.05)
+    _badge(body, (1.1, ty + 4.4, tz - 0.05), "+x", 0.5, disc="red")
+    _badge(body, (-1.1, ty + 4.4, tz - 0.05), "-x", 0.5, disc="red")
+    # engine housing on top with twin exhausts, the rotor mast
+    body.box((2.2, 4.4, 1.3), (0, py - 2.6, pz + 1.8), "white", bevel=0.5, segments=3)
+    for sx in (-1, 1):
+        body.cyl(0.25, 0.8, (sx * 0.8, py - 4.6, pz + 1.9), "charcoal", rot=(70, 0, 0), segments=12, bevel=0.04)
+    mast_y, mast_top = py - 2.2, pz + 3.3
+    body.cyl(0.25, 1.0, (0, mast_y, mast_top - 0.5), "steel", segments=12, bevel=0.04)
+    # legs and skids
+    for sx in (-1, 1):
+        x = sx * 3.4
+        body.tube((x, 4.6, g + 0.2), (x, -4.8, g + 0.2), 0.2, "charcoal")
+        body.tube((x, 4.6, g + 0.2), (x, 5.4, g + 0.6), 0.2, "charcoal")  # upturned toe
+        for ly, top in ((3.0, belly + 0.4), (-3.4, belly + 1.95)):  # up into the pod, and up into the boom's underside
+            body.tube((x, ly, g + 0.2), (sx * 0.6, ly + 0.2, top), 0.16, "steel")
+    # hook under the belly
+    hook_y = mast_y
+    body.cyl(0.35, 0.5, (0, hook_y, belly - 0.05), "charcoal", segments=12, bevel=0.06)
+    body.tube((0, hook_y, belly - 0.3), (0, hook_y, belly - 0.8), 0.08, "chrome")
+    # rotors
+    rotor = Mesh("Rotor")
+    rotor.cyl(0.5, 0.4, (0, 0, 0), "charcoal", segments=16, bevel=0.1)
+    R = 8.5
+    for k in range(4):
+        a = k * math.pi / 2
+        rotor.box((0.7, R, 0.12), (math.sin(a) * R / 2, math.cos(a) * R / 2, 0.1), "charcoal", rot=(0, 0, -math.degrees(a)), bevel=0.04)
+        rotor.box((0.72, 0.5, 0.14), (math.sin(a) * (R - 0.3), math.cos(a) * (R - 0.3), 0.1), "yellow", rot=(0, 0, -math.degrees(a)), bevel=0.03)
+    tail = Mesh("TailRotor")
+    tail.cyl(0.25, 0.3, (0, 0, 0), "charcoal", rot=(0, 90, 0), segments=12, bevel=0.06)
+    for k in range(3):
+        a = k * math.tau / 3
+        tail.box((0.08, 0.3, 1.4), (0, -math.sin(a) * 0.7, math.cos(a) * 0.7), "white", rot=(math.degrees(a), 0, 0), bevel=0.02)
+    tail_at = (-0.35, ty + 0.2, tz + 1.3)
+    # the slung crate (its own part) and the rope down to it
+    sling = Mesh("Sling")
+    cw, cd, ch = 6.0, 7.6, 2.6
+    crate = (0, hook_y, g + ch / 2)
+    _courier_box(sling, crate, (cw, cd, ch), colour="yellow")
+    for sx in (-1, 1):  # lifting straps from the crate's corners up to a ring
+        for sy in (-1, 1):
+            sling.tube((sx * (cw / 2 - 0.2), hook_y + sy * (cd / 2 - 0.2), g + ch), (0, hook_y, g + ch + 0.9), 0.05, "neonorange")
+    sling.cyl(0.22, 0.12, (0, hook_y, g + ch + 0.95), "chrome", segments=12, bevel=0.03)
+    body.tube((0, hook_y, belly - 0.8), (0, hook_y, g + ch + 1.0), 0.06, "tan")  # rope at rest (slack in the game)
+    objs = [paint.done(), body.done(), rotor.done((0, mast_y, mast_top + 0.1)), tail.done(tail_at), sling.done()]
+    az = g + 0.18 + 1.25
+    ray_z = g + 1.2  # on its skids: ride height 2.0
+    meta = _meta(
+        seat=(0, py + 0.4, pz - 1.8),
+        anchor=[(-1.4, hook_y + 1.7, az), (1.4, hook_y + 1.7, az), (-1.4, hook_y - 1.7, az), (1.4, hook_y - 1.7, az)],
+        wheels={},
+        rays=[(-3.4, 3.6, ray_z), (3.4, 3.6, ray_z), (-3.4, -3.8, ray_z), (3.4, -3.8, ray_z)],
+        capacity=4,
+        size_class=4,
+        extra={
+            "boxInnerSize": [cw - 0.4, 2.2, cd - 0.4],
+            "medium": "air",
+            "sling": {"hook": _rb((0, hook_y, belly - 0.8)), "crate": _rb(crate), "crateSize": [cw, ch, cd], "rope": 7.0},
+            "rotor": _rb((0, mast_y, mast_top + 0.1)),
+            "tailRotor": _rb(tail_at),
+        },
+    )
+    return objs, meta
+
+
+def cargoplane():
+    """Tier 6's Cargo Plane: a chunky high-wing twin-prop freighter. A fat round fuselage (roomy enough for a big
+    avatar at the controls), a cockpit window band, an upswept tail, props on the engine nacelles as their own
+    parts ("PropLeft", "PropRight") so the game can spin them, and a nose wheel plus two mains in sponsons."""
+    colour = FACTORY["CargoPlane"]
+    paint, body = Mesh("Paint"), Mesh("Body")
+    g = GROUND
+    # fuselage: (y, rx, rz, centre z)
+    stations = [
+        (9.6, 0.5, 0.5, 4.2),
+        (8.9, 1.7, 1.8, 4.3),
+        (7.8, 2.6, 2.8, 4.4),
+        (6.4, 3.0, 3.2, 4.4),
+        (-2.6, 3.0, 3.2, 4.4),
+        (-5.0, 2.5, 2.6, 5.0),
+        (-7.4, 1.7, 1.8, 5.8),
+        (-9.6, 0.9, 1.0, 6.4),
+        (-11.2, 0.35, 0.45, 6.8),
+    ]
+    rings = [_ellipse_ring(y, 0, g + cz, rx, rz, n=24) for y, rx, rz, cz in stations]
+    paint.loft(rings, colour)
+    # cockpit window band and a stripe down the side, both just proud of the skin
+    for sx in (-1, 1):
+        body.box((0.12, 2.6, 0.9), (sx * 2.72, 6.4, g + 6.05), "tint", rot=(0, sx * 22, 0), bevel=0.12)
+        body.box((0.1, 13.0, 0.35), (sx * 3.02, 0.2, g + 3.9), "white", bevel=0.04)
+        body.box((0.1, 13.0, 0.18), (sx * 3.03, 0.2, g + 3.5), "neonorange", bevel=0.02)
+        _badge(body, (sx * 3.03, -1.2, g + 5.0), "+x" if sx > 0 else "-x", 0.7, disc="red")
+        for k in range(4):  # cabin portholes
+            body.cyl(0.32, 0.1, (sx * 3.0, 3.6 - k * 1.6, g + 5.2), "tint", rot=(0, 90, 0), segments=14, bevel=0.03)
+    body.box((3.4, 0.14, 1.0), (0, 8.15, g + 6.0), "tint", rot=(-55, 0, 0), bevel=0.15)  # windscreen
+    # high wing on top, slightly tapered, with wingtip lights
+    wz = g + 7.75
+    paint.box((26.0, 3.4, 0.55), (0, 1.6, wz), colour, bevel=0.25, segments=3)
+    body.box((26.2, 0.5, 0.2), (0, 0.0, wz + 0.05), "white", bevel=0.05)  # flap line
+    body.sphere(0.25, (-13.1, 1.6, wz), "red")
+    body.sphere(0.25, (13.1, 1.6, wz), "neongreen")
+    # engine nacelles under the wing, props at the front
+    props = []
+    for sx, name in ((-1, "PropLeft"), (1, "PropRight")):
+        x = sx * 6.2
+        body.lathe([(0, 2.2), (0.8, 1.8), (1.0, 0.6), (1.0, -1.8), (0.7, -3.0), (0, -3.4)], (x, 2.6, wz - 0.9), "white", rot=(-90, 0, 0), segments=24)
+        body.box((0.2, 2.0, 0.15), (x, 2.4, wz - 0.05), "charcoal", bevel=0.03)
+        prop = Mesh(name)
+        prop.cyl(0.45, 0.6, (0, 0, 0), "red", rot=(90, 0, 0), segments=16, bevel=0.12, r2=0.1)  # spinner
+        for k in range(3):
+            a = k * math.tau / 3
+            prop.box((0.45, 0.1, 2.0), (math.sin(a) * 1.05, -0.2, math.cos(a) * 1.05), "charcoal", rot=(0, math.degrees(a), 0), bevel=0.04)
+            prop.box((0.47, 0.12, 0.3), (math.sin(a) * 1.9, -0.2, math.cos(a) * 1.9), "yellow", rot=(0, math.degrees(a), 0), bevel=0.02)
+        props.append(prop.done((x, 2.6 + 2.35, wz - 0.9)))
+    # tail: fin and tailplane
+    paint.box((0.35, 3.4, 4.2), (0, -9.4, g + 9.0), colour, rot=(-20, 0, 0), bevel=0.15)
+    body.box((0.37, 2.6, 0.5), (0, -9.2, g + 9.4), "white", rot=(-20, 0, 0), bevel=0.05)
+    body.box((0.37, 1.4, 1.4), (0, -9.7, g + 8.6), "red", rot=(-20, 0, 0), bevel=0.05)
+    paint.box((9.0, 2.2, 0.3), (0, -9.9, g + 7.0), colour, bevel=0.12)
+    # landing gear: sponsons over the mains, a nose leg
+    wheels = {}
+    for sx, name in ((-1, "RearLeft"), (1, "RearRight")):
+        x = sx * 3.3
+        paint.box((1.6, 4.2, 1.6), (x, -0.6, g + 2.0), colour, bevel=0.6, segments=3)
+        wheels[name] = ((x, -0.6, g + 0.9), 0.9)
+    body.tube((0, 7.0, g + 2.2), (0, 7.0, g + 0.7), 0.15, "chrome")
+    wheels["FrontWheel"] = ((0, 7.0, g + 0.7), 0.7)
+    objs = [paint.done(), body.done()] + props
+    for name, (c, r) in wheels.items():
+        objs.append(_wheel(name, r, 0.6 if r < 0.8 else 0.8, c[1], c[0]))
+    # cargo hold inside the cabin: floor at g + 1.6
+    floor = g + 1.6
+    az = floor + 1.25
+    hy = -0.6
+    ray_z = g + 1.2
+    meta = _meta(
+        seat=(0, 6.2, floor + 0.9),
+        anchor=[(-1.4, hy + 1.7, az), (1.4, hy + 1.7, az), (-1.4, hy - 1.7, az), (1.4, hy - 1.7, az)],
+        wheels=wheels,
+        rays=[(-0.6, 7.0, ray_z), (0.6, 7.0, ray_z), (-3.3, -0.6, ray_z), (3.3, -0.6, ray_z)],
+        capacity=4,
+        size_class=4,
+        extra={"boxInnerSize": [5.2, 2.5, 7.2], "medium": "air", "props": {"PropLeft": _rb((-6.2, 4.95, wz - 0.9)), "PropRight": _rb((6.2, 4.95, wz - 0.9))}},
+    )
+    return objs, meta
+
+
 ASSETS = {
     "Vehicle_Moped": moped,
     "Vehicle_StuntBike": stuntbike,
@@ -982,4 +1333,8 @@ ASSETS = {
     "Vehicle_Snowmobile": snowmobile,
     "Vehicle_MonsterTruck": monstertruck,
     "Vehicle_RocketScooter": lambda: scooter(rocket=True),
+    "Vehicle_CargoBoat": cargoboat,
+    "Vehicle_Hovercraft": hovercraft,
+    "Vehicle_CargoHeli": cargoheli,
+    "Vehicle_CargoPlane": cargoplane,
 }

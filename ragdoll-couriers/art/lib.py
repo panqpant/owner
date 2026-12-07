@@ -260,6 +260,23 @@ class Mesh:
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
         return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
 
+    def loft(self, sections, colour, cap=True):
+        """A smooth skin through cross-section rings (each a list of (x, y, z), all the same length, in the
+        same winding): boat hulls, fuselages. Ends are capped flat (a transom, a tail)."""
+        tmp = bmesh.new()
+        rings = [[tmp.verts.new(p) for p in ring] for ring in sections]
+        n = len(rings[0])
+        for r0, r1 in zip(rings, rings[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                tmp.faces.new((r0[i], r0[j], r1[j], r1[i]))
+        if cap:
+            tmp.faces.new(rings[0][::-1])
+            tmp.faces.new(rings[-1])
+        bmesh.ops.remove_doubles(tmp, verts=tmp.verts, dist=0.0005)
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
+
     def strip(self, left, right, colour, thickness=1.0):
         """A solid ribbon between two matching polylines of (x, y, z) top points; `thickness` hangs below."""
         tmp = bmesh.new()

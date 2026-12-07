@@ -1,0 +1,163 @@
+{
+ "triangles": 11224,
+ "parts": {
+  "Paint": {
+   "triangles": 1208,
+   "centre": [
+    0.0,
+    4.552,
+    1.032
+   ]
+  },
+  "Body": {
+   "triangles": 4612,
+   "centre": [
+    0.0,
+    3.581,
+    1.003
+   ]
+  },
+  "PropLeft": {
+   "triangles": 422,
+   "centre": [
+    -6.2,
+    5.466,
+    -4.95
+   ]
+  },
+  "PropRight": {
+   "triangles": 422,
+   "centre": [
+    6.2,
+    5.466,
+    -4.95
+   ]
+  },
+  "RearLeft": {
+   "triangles": 1520,
+   "centre": [
+    -3.3,
+    -0.9,
+    0.6
+   ]
+  },
+  "RearRight": {
+   "triangles": 1520,
+   "centre": [
+    3.3,
+    -0.9,
+    0.6
+   ]
+  },
+  "FrontWheel": {
+   "triangles": 1520,
+   "centre": [
+    0.0,
+    -1.1,
+    -7.0
+   ]
+  }
+ },
+ "size_studs": [
+  26.7,
+  11.5,
+  21.26
+ ],
+ "seat": [
+  0,
+  0.7,
+  -6.2
+ ],
+ "parcelAnchors": [
+  [
+   -1.4,
+   1.05,
+   -1.1
+  ],
+  [
+   1.4,
+   1.05,
+   -1.1
+  ],
+  [
+   -1.4,
+   1.05,
+   2.3
+  ],
+  [
+   1.4,
+   1.05,
+   2.3
+  ]
+ ],
+ "wheels": {
+  "RearLeft": {
+   "centre": [
+    -3.3,
+    -0.9,
+    0.6
+   ],
+   "radius": 0.9
+  },
+  "RearRight": {
+   "centre": [
+    3.3,
+    -0.9,
+    0.6
+   ],
+   "radius": 0.9
+  },
+  "FrontWheel": {
+   "centre": [
+    0,
+    -1.1,
+    -7.0
+   ],
+   "radius": 0.7
+  }
+ },
+ "rayPoints": [
+  [
+   -0.6,
+   -0.6,
+   -7.0
+  ],
+  [
+   0.6,
+   -0.6,
+   -7.0
+  ],
+  [
+   -3.3,
+   -0.6,
+   0.6
+  ],
+  [
+   3.3,
+   -0.6,
+   0.6
+  ]
+ ],
+ "capacity": 4,
+ "sizeClass": 4,
+ "rideHeight": 2.2,
+ "groundY": -1.8,
+ "boxInnerSize": [
+  5.2,
+  2.5,
+  7.2
+ ],
+ "medium": "air",
+ "props": {
+  "PropLeft": [
+   -6.2,
+   5.05,
+   -4.95
+  ],
+  "PropRight": [
+   6.2,
+   5.05,
+   -4.95
+  ]
+ }
+}

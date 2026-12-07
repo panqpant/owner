@@ -63,6 +63,8 @@ def main():
             "wheels": {k: {"centre": w["centre"], "radius": w["radius"]} for k, w in meta["wheels"].items()},
             "capacity": meta["capacity"],
         }
+        if "medium" in meta:
+            specs[name[8:]]["medium"] = meta["medium"]  # what the suspension rays stand on: "water" or "both"
         if "trailer" in meta:
             specs[name[8:]]["trailer"] = meta["trailer"]
         print("spec", name, specs[name[8:]]["rideHeight"])
