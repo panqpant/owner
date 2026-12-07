@@ -29,6 +29,29 @@ layer is gone. Engine is still the old synth loop, just quieter (no licensed loo
 BMX and Semi picks (and the Cadillac isn't approved for the Pickup). The monster truck pick couldn't be played on its
 store page (a player upload). Those five need new candidates.
 
+### Second shortlist (measured 7 Dec 2026, waiting for the owner to listen)
+All ProSoundEffects (playable on the store page). For clips over 20 s "seam" compares the start with the 20 s mark, not
+the true loop point. The approved Snowmobile sound is "Go Kart Engine Constant 1", so the moped options are other
+karts and engines.
+
+| Vehicle | Option | Id | Mean | sd | Peak | Notes |
+|---|---|---|---|---|---|---|
+| Moped | Go Kart Exhaust 2 | 9112787844 | -17.8 | 1.9 | 0.65 | 50 s, steady |
+| Moped | Go Kart Exhaust 1 | 9112787824 | -19.3 | 2.1 | 0.65 | 51 s |
+| Moped | Virage Go Kart 2 | 9120434251 | -24.9 | 1.2 | 0.25 | 160 s, the steadiest |
+| Moped | Lawn Mower Motor 2 | 9116245012 | -16.7 | 2.1 | 0.81 | 92 s, a cheap buzzy motor |
+| Stunt BMX | 10 Speed Bicycle 1 | 9112909168 | -47.0 | 6.5 | 0.24 | bikes are near-silent: pedal and chain takes are -54 to -57 dB. Option: no engine, wind and tyres only |
+| Semi | 1979 Mack Semi 2 | 9112971190 | -26.1 | 0.9 | 0.74 | 130 s, very steady |
+| Semi | 1995 Peterbilt Semi 2 (b) | 9112736261 | -15.9 | 1.0 | 0.83 | 66 s |
+| Semi | 1995 Peterbilt Semi 2 | 9112736315 | -15.7 | 1.1 | 0.86 | 88 s |
+| Pickup | 2003 Dodge Ram long idle | 9125349929 | -37.1 | 2.7 | 0.77 | 73 s, steady but quiet |
+| Pickup | 1988 Chevy Pickup Idle 2 | 9112988132 | -24.1 | 5.9 | 0.67 | 35 s, lumpier |
+| Monster Truck | Hot Rod Humming Idle 1 | 9114833653 | -35.4 | 3.4 | 0.16 | 32 s, V8 rumble |
+| Monster Truck | Hot Rod Humming Idle 2 | 9114833668 | -31.0 | 7.8 | 0.80 | 78 s, revs in it |
+
+Dropped: Go Kart Constant 2 and Gas Powered Cart (the kart family is covered), Mack Semi 1 (10 s, 21 dB seam), Chevy
+Idle 1 (10.6 dB seam), the pedal and chain takes (almost silent).
+
 ### First shortlist (measured 7 Dec 2026)
 Measured in Studio with an AudioAnalyzer over each clip's middle 80%: mean loudness, steadiness (sd of the level:
 low is an even drone, which is right for a pitched loop), peak (1.00 = clipped) and seam (level at the end vs the
