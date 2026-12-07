@@ -120,7 +120,7 @@ Nothing is "done" until all of these are true:
    anything is mass-produced.
 
 **Build the foundations**
-4. **Foundations** (code done and Studio-tested 7 Dec 2026, see [[Saving]], [[Anti-cheat]], [[Test Panel]]; gate waits on one live join). One big world (one place); save format v2 with a tested migration
+4. **Foundations** (done 7 Dec 2026: gate passed in the live game, coins carried across two leave-and-rejoins; see [[Saving]], [[Anti-cheat]], [[Test Panel]]). One big world (one place); save format v2 with a tested migration
    so existing players keep their progress; save-size caps (Roblox's per-save limit) for decor and builds; Roblox
    text filtering for every player-typed name (company, depot signs); an anti-cheat that knows every vehicle class's
    top speed; the performance-budget tools and phone-settings checks. *Gate:* a save round trip in the live game
