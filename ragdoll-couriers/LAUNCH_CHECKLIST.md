@@ -37,7 +37,7 @@ Upload in the Asset Manager (bulk import works); paste each id as `"rbxassetid:/
 - [ ] Until each is filled, the game shows a stand-in (lettered tile, built-in sound), so nothing breaks half-done.
 
 ## 5. Creator Dashboard (20 min)
-- [ ] Create the **5 game passes** and **11 developer products** (names, prices and icons: `Config.Passes`,
+- [ ] Create the **4 game passes** and **11 developer products** (names, prices and icons: `Config.Passes`,
       `Config.Products`, `art/export/icons/pass_*`, `product_*`) → paste their ids into `Config`. Anything left at 0
       isn't offered, so the store stays honest.
 - [ ] **Server size: 20–24** (busy servers, and the server goal is sized per player).

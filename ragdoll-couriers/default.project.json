@@ -103,6 +103,11 @@
           "Spread": 0.6
         }
       }
+    },
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/first"
+      }
     }
   }
 }

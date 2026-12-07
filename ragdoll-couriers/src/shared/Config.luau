@@ -279,7 +279,6 @@ Config.Passes = {
 	DoublePay = { id = 0, name = "2x Pay", blurb = "Double coins from every delivery." },
 	FoamPacking = { id = 0, name = "Foam Packing", blurb = "Every parcel packed in foam: half the damage." },
 	VIP = { id = 0, name = "VIP", blurb = "+10% pay and a VIP tag." },
-	AutoRoute = { id = 0, name = "Auto-Route", blurb = "A route line to every drop-off." },
 	ExtraOffer = { id = 0, name = "+1 Job Offer", blurb = "Four jobs on every board." },
 }
 Config.Products = {

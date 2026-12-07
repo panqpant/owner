@@ -35,7 +35,7 @@ function Store.refreshPasses(player: Player)
 				profile.passes[key] = true
 			end
 		end
-		player:SetAttribute("Pass_" .. key, profile.passes[key] == true) -- for the client (e.g. Auto-Route)
+		player:SetAttribute("Pass_" .. key, profile.passes[key] == true) -- for the client (e.g. Foam Packing)
 	end
 end
 
@@ -119,22 +119,36 @@ end
 function Store.catalogue(player: Player)
 	local profile = Data.get(player)
 	local passes, products = {}, {}
+	-- everything is listed; one not on sale yet (id 0: not created on the Creator Dashboard) shows as SOON
 	for key, p in Config.Passes do
-		if p.id ~= 0 then
-			table.insert(passes, {
-				key = key,
-				id = p.id,
-				name = p.name,
-				blurb = p.blurb,
-				owned = profile and profile.passes[key] == true,
-			})
-		end
+		table.insert(passes, {
+			key = key,
+			id = p.id,
+			name = p.name,
+			blurb = p.blurb,
+			owned = profile and profile.passes[key] == true,
+			soon = p.id == 0,
+		})
 	end
 	for key, p in Config.Products do
-		if p.id ~= 0 and not p.disabled then
-			table.insert(products, { key = key, id = p.id, name = p.name, blurb = p.blurb or "" })
+		if not p.disabled then
+			table.insert(products, { key = key, id = p.id, name = p.name, blurb = p.blurb or "", soon = p.id == 0 })
 		end
 	end
+	-- the coin packs (Cash*) first, smallest to largest (by name "10,000" came before "4,000"), then the rest by name
+	local function rank(p): number
+		local product = Config.Products[p.key]
+		return if product and string.sub(p.key, 1, 4) == "Cash" then product.coins else math.huge
+	end
+	local byName = function(a, b)
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
+		end
+		return a.name < b.name
+	end
+	table.sort(passes, byName)
+	table.sort(products, byName)
 	return { passes = passes, products = products, odds = Config.CrateOdds }
 end
 

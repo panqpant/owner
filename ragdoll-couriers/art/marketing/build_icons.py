@@ -38,7 +38,6 @@ ICONS = (
         ("pass_2xpay", "Item_CoinsLarge", "2x", "43b85c"),
         ("pass_foam_packing", "Parcel_Post", "FOAM", "1fb5a8"),  # was bubble wrap + PRO: flagged as pills
         ("pass_vip", "Item_Crown", "VIP", "8b5cf6"),
-        ("pass_autoroute", "Item_RoutePin", None, None),
         ("pass_garage_slot", "Vehicle_Scooter", "+1", "3a7bf0"),
         ("pass_extra_offer", "Parcel_Post", "+1", "3a7bf0"),
         ("product_cash_small", "Item_CoinsSmall", "S", "ffb02e"),
@@ -58,6 +57,7 @@ ICONS = (
         ("menu_store", "Item_CoinsMedium", None, None),
         ("menu_dex", "Parcel_Books", None, None),
         ("menu_daily", "Parcel_AlarmClock", None, None),
+        ("menu_gifts", "Parcel_Present", None, None),  # the playtime GIFTS button
         ("menu_settings", "Parcel_Toolbox", None, None),
         ("menu_reset", "Parcel_TrafficCone", None, None),
         ("menu_top", "Parcel_Trophy", None, None),

@@ -6,7 +6,7 @@ tags: [gameplay]
 Hover-raycast vehicles: four suspension rays, arcade grip, self-righting up to a limit. Feel presets
 x vehicle stats x upgrades decide the handling.
 
-- A green beacon marks the drop-off; Auto-Route (pass) adds a line to it.
+- A green beacon marks the drop-off and a guide line runs from you to it, free for everyone (GPS along roads: [[Master Plan]] step 9).
 - Bumps damage the parcel; hard tilts and impacts crash you ([[Crashes and Ragdoll]]).
 - Traffic and pedestrians make the route; near misses pay a little.
 

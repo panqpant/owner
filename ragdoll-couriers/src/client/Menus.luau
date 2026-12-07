@@ -355,12 +355,12 @@ function Menus.new(ctx: Context)
 			}, true)
 			local buy = Ui.button(
 				c,
-				if p.owned then "OWNED" else "R$ ...",
+				if p.owned then "OWNED" elseif p.soon then "SOON" else "R$ ...",
 				C.green,
 				UDim2.new(1, -60, 0, 52),
 				UDim2.new(0, 30, 1, -70)
 			)
-			if p.owned then
+			if p.owned or p.soon then
 				Ui.disable(buy)
 				continue
 			end
@@ -591,17 +591,22 @@ function Menus.new(ctx: Context)
 			end
 			return
 		end
-		make(
-			"UIGridLayout",
-			{ CellSize = UDim2.fromOffset(124, 124), CellPadding = UDim2.fromOffset(10, 10), Parent = scroll }
-		)
+		make("UIGridLayout", {
+			CellSize = UDim2.fromOffset(124, 124),
+			CellPadding = UDim2.fromOffset(10, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = scroll,
+		})
+		-- what you've delivered comes first (less scrolling to find it), each group in its usual order
+		local NOT_YET = 1000000
 		if baseId then
 			local first = (Items.find(baseId, "Plain", "Classic") :: any).id
 			for id = first, first + variants - 1 do
 				local item = Items.get(id) :: any
 				local got = dex.collection[tostring(id)]
 				local label = if got then `{item.name}\nx{got.n} · best {got.best}%` else `???\n{item.rarity}`
-				tile(scroll, id, item.name, label, Ui.rarity[item.rarity], got == nil)
+				tile(scroll, id, item.name, label, Ui.rarity[item.rarity], got == nil).LayoutOrder = id
+					+ (if got then 0 else NOT_YET)
 			end
 			return
 		end
@@ -613,6 +618,7 @@ function Menus.new(ctx: Context)
 					count += if dex.collection[tostring(id)] then 1 else 0
 				end
 				local t = tile(scroll, first, b.name, `{b.name}\n{count}/{variants}`, TIER_COLOUR[b.tier], count == 0)
+				t.LayoutOrder = first + (if count > 0 then 0 else NOT_YET)
 				t.Activated:Connect(function()
 					showDex(dex, b.id, "objects")
 				end)
@@ -810,14 +816,45 @@ function Menus.new(ctx: Context)
 				TextColor3 = if k == 1 then C.pink else C.ink,
 				Parent = card,
 			}, true)
-			for r, line in b.rows do
-				Ui.text({
-					Size = UDim2.new(1, -24, 0, 34),
-					Position = UDim2.fromOffset(12, 52 + (r - 1) * 44),
-					Text = line,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = if r <= 3 then C.orange else C.ink,
+			local MEDAL = { C.gold, Color3.fromRGB(200, 205, 215), Color3.fromRGB(215, 140, 80) }
+			for r = 1, 10 do
+				local line = b.rows[r]
+				local _, name, score = string.match(line or "", "^(%d+)%.%s(.-)%s%s(.+)$")
+				local y = 54 + (r - 1) * 45
+				local row = make("Frame", {
+					Size = UDim2.new(1, -20, 0, 40),
+					Position = UDim2.fromOffset(10, y),
+					BackgroundColor3 = if r % 2 == 1 then C.creamDark else C.cream,
+					BackgroundTransparency = if name then 0 else 0.5,
 					Parent = card,
+				}, { Ui.corner(10) })
+				local medal = make("Frame", {
+					Size = UDim2.fromOffset(30, 30),
+					Position = UDim2.fromOffset(6, 5),
+					BackgroundColor3 = MEDAL[r] or C.grey,
+					Parent = row,
+				}, { Ui.corner(15), Ui.outline(2) })
+				Ui.text({
+					Size = UDim2.fromScale(0.8, 0.8),
+					Position = UDim2.fromScale(0.1, 0.1),
+					Text = tostring(r),
+					Parent = medal,
+				})
+				Ui.text({
+					Size = UDim2.new(0.62, -44, 0, 26),
+					Position = UDim2.fromOffset(44, 7),
+					Text = name or (if line and not name then line else "-"),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = if name then C.ink else C.grey,
+					Parent = row,
+				}, true)
+				Ui.text({
+					Size = UDim2.new(0.38, -8, 0, 26),
+					Position = UDim2.new(0.62, 0, 0, 7),
+					Text = score or "",
+					TextXAlignment = Enum.TextXAlignment.Right,
+					TextColor3 = if r <= 3 then C.orange else C.ink,
+					Parent = row,
 				}, true)
 			end
 		end

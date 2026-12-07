@@ -79,7 +79,7 @@ Playtime credit stops at **60 minutes per player per day**, so a second day is w
   work. Our version: rare variants, events, a collection, rewards for daily logins. [GamesBeat]
 
 ## 7. Money (fair, or players downvote)
-- ✅ **Prices for every budget, repeatable buys, a starter pack.** Five passes, 11 products, the Starter Pack.
+- ✅ **Prices for every budget, repeatable buys, a starter pack.** Four passes, 11 products, the Starter Pack.
   [Strategies: "Give spenders options", "Design for repeat spend"]
 - ✅ **Odds shown for the paid random crate.** Roblox requires it; players downvote games that hide them. [Monetization guide]
 - ✅ **Nothing pay-to-win against other players.** The Banana and Traffic Jam are short and funny, and everyone

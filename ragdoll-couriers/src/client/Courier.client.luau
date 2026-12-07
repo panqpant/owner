@@ -897,7 +897,7 @@ local function updateGuide()
 			Transparency = NumberSequence.new(0.3),
 			Parent = workspace,
 		})
-		-- everyone gets a pillar of light over the drop-off; the Auto-Route pass adds the line from you to it
+		-- everyone gets a pillar of light over the drop-off and the line from you to it (navigation is never paid for)
 		beacon = make("Beam", {
 			Color = ColorSequence.new(Color3.fromRGB(90, 255, 140)),
 			LightEmission = 1,
@@ -911,7 +911,7 @@ local function updateGuide()
 	end
 	local beam = guideBeam :: Beam
 	beam.Attachment0, beam.Attachment1 = guideA0, a1
-	beam.Enabled = player:GetAttribute("Pass_AutoRoute") == true
+	beam.Enabled = true
 	local pillar = beacon :: Beam
 	pillar.Attachment0, pillar.Attachment1, pillar.Enabled = a1, top, true
 	-- anticipation: close to the drop the pillar pulses (faster the closer) and a tick rises every 20 studs

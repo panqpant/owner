@@ -101,7 +101,7 @@ Nothing is "done" until all of these are true:
 
 ## The 20 development steps
 **Lock in what we have**
-1. **Bank the current game.** Finish and verify the in-progress work (menu restyle, loading screen, new icon ids);
+1. **Bank the current game** ([[Keep Merge Cut]]). Finish and verify the in-progress work (menu restyle, loading screen, new icon ids);
    make the route line free and retire the Auto-Route pass. Decide for every current system whether it is kept,
    merged or cut: today's 5 vehicles become the tier 1-3 line-up with the moped added in front; the Shelf becomes
    the depot showroom; golden parcels stay as the money hunt and the 100 gnomes are the collector's hunt; playtime

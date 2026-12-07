@@ -89,7 +89,7 @@ traffic and pedestrians without wiping out; ragdoll physics is the comedy. The p
 paid by its condition, your speed and a pile of bonuses. Progression: 5 vehicles (Scooter, E-Bike, Cargo Bike,
 Van, Rocket Scooter), upgrades, levels and titles, districts that open by level, promotions (pay stars), paints,
 the Delivery Dex (a collection with sets and milestones), daily, weekly and monthly-season goals, leaderboards,
-a server-wide co-op goal, and friend and convoy bonuses. There are 5 game passes and 11 developer products. Every
+a server-wide co-op goal, and friend and convoy bonuses. There are 4 game passes and 11 developer products (Auto-Route was retired: navigation is free). Every
 paid random item shows its odds.
 
 ## Code map (`src/`, synced by `default.project.json`)
@@ -189,7 +189,7 @@ paid random item shows its odds.
   - 14 sounds
   - 60 decals and skies
   - 3 palette textures
-  - 5 passes and 11 products
+  - 4 passes and 11 products
 - **Codes:** LAUNCH (500 coins) and RAGDOLL (250), in `Config.Codes`.
 - **Server size:** 20–24 players. The genre to set is Simulation → Vehicle Sim.
 - **No Open Cloud key exists.** The one the owner typed in the cloud was made up. If you need one, the owner

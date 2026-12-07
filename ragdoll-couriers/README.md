@@ -198,7 +198,6 @@ Every ID is 0 in `Config.Passes` and `Config.Products` until you create them on 
 | **Passes** | 2x Pay | Double coins |
 | | Foam Packing | Half parcel damage |
 | | VIP | +10% pay |
-| | Auto-Route | A guide line from you to every drop-off (everyone else gets the light pillar over it) |
 | | +1 Job Offer | Four offers per board (uses the `pass_garage_slot` icon) |
 | **Products** | Coin packs | Four sizes |
 | | Rocket Boost | +50% speed for 30 s |

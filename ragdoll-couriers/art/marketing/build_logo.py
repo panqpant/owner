@@ -23,7 +23,7 @@ FONT = os.path.join(ART, "fonts", "FredokaOne-Regular.ttf")
 INK = "1b1c21"
 TAGLINES = ("DELIVER ANYTHING!", "LEGENDARY DELIVERIES!", "LOADING THE CITY...")
 # badge text -> fill colour, used by build_icons.py
-PILLS = {"+": "43b85c", "2x": "43b85c", "PRO": "1fb5a8", "VIP": "8b5cf6", "+1": "3a7bf0", "S": "ffb02e", "M": "ffb02e", "L": "ffb02e", "XL": "ffb02e", "BOOST": "e8443a", "x2": "8b5cf6", "JAM": "e8443a"}
+PILLS = {"+": "43b85c", "2x": "43b85c", "PRO": "1fb5a8", "VIP": "8b5cf6", "+1": "3a7bf0", "S": "ffb02e", "M": "ffb02e", "L": "ffb02e", "XL": "ffb02e", "BOOST": "e8443a", "x2": "8b5cf6", "JAM": "e8443a", "FOAM": "1fb5a8"}
 
 
 def slug(text):

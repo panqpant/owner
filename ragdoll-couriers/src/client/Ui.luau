@@ -333,10 +333,26 @@ end
 -- A full-screen menu with a dimmed backdrop, a big title and a close button. Only one is open at a time.
 local current: Frame? = nil
 local onClosed: (() -> ())? = nil
+-- the world behind an open menu is blurred, so the menu reads clearly (removed once no menu is open)
+local Lighting = game:GetService("Lighting")
+local function blur(on: boolean)
+	local b = Lighting:FindFirstChild("MenuBlur") :: BlurEffect?
+	if on and not b then
+		b = make("BlurEffect", { Name = "MenuBlur", Size = 0, Parent = Lighting })
+	end
+	if b then
+		TweenService:Create(b, TweenInfo.new(0.2), { Size = if on then 14 else 0 }):Play()
+	end
+end
 function Ui.close()
 	if current then
 		current:Destroy()
 		current = nil
+		task.defer(function()
+			if not current then -- not just swapped for another menu
+				blur(false)
+			end
+		end)
 	end
 	local f = onClosed
 	onClosed = nil
@@ -357,24 +373,52 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 8,
 		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(20, 22, 34),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.fromRGB(18, 22, 40),
+		BackgroundTransparency = 0.3,
 		Active = true, -- swallows clicks, so nothing behind the menu reacts
 		ZIndex = 5,
 		Parent = root,
 	})
-	current, onClosed = s, closed
-	Ui.text({
-		Size = UDim2.new(0, 600, 0, 70),
-		Position = UDim2.new(0.5, -300, 0, 14),
-		Text = title,
-		TextColor3 = titleColour or C.gold,
-		Stroke = 4,
+	-- darker at the top and bottom: the eye goes to the middle
+	make("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.25, 0.25),
+			NumberSequenceKeypoint.new(0.75, 0.25),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
 		Parent = s,
 	})
+	current, onClosed = s, closed
+	blur(true)
+	local accent = titleColour or C.gold
+	-- the header: a dark ribbon with a coloured rim, the title in a light-to-colour gradient
+	local ribbon = make("Frame", {
+		Size = UDim2.fromOffset(640, 66),
+		Position = UDim2.new(0.5, -320, 0, 14),
+		BackgroundColor3 = C.ink,
+		Parent = s,
+	}, { Ui.corner(33), Ui.outline(4, accent) })
+	local titleLabel = Ui.text({
+		Size = UDim2.new(1, -150, 1, -12), -- the logo takes the ribbon's left end
+		Position = UDim2.fromOffset(130, 6),
+		Text = title,
+		TextColor3 = Color3.new(1, 1, 1),
+		Stroke = 4,
+		Parent = ribbon,
+	})
+	make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), accent),
+		Parent = titleLabel,
+	})
+	Ui.pop(ribbon, 0.3)
+	-- the game's logo at the ribbon's left end: inside the header, so it never covers the HUD or a menu's content
+	Ui.icon(ribbon, "logo", UDim2.fromOffset(112, 54), UDim2.fromOffset(14, 6))
 	if not noClose then
 		-- beside the title, not top-right: Roblox's player list sits over that corner and grows with the server
-		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(56, 56), UDim2.new(0.5, 310, 0, 20))
+		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(56, 56), UDim2.new(0.5, 334, 0, 18))
 		x.Activated:Connect(Ui.close)
 	end
 	return s
