@@ -88,62 +88,104 @@ Everything except the Moon is built and in the launch game. What players *see* i
 live-event calendar in the first weeks after launch, so the game still gets the "new update" rhythm the Roblox
 algorithm rewards. The calendar is config, not new code.
 
-## The 22 development steps (each ends with a verification gate: measured in-game, nothing called done untested)
-**Plan the game**
-1. **Economy bible.** Every tier, price, reward, unlock and prestige perk as numbers; extend `tests/economy.sim.luau`
-   to all tiers and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min, tier 3 ~1 h, tier 4 ~3 h,
-   tier 5 ~8 h, tier 6 ~20 h, first prestige ~40 h).
-2. **Style bible.** The extreme art and sound direction, and a brief for every place. *Gate:* owner signs it off.
+## Standard for every step (definition of done)
+Nothing is "done" until all of these are true:
+- **Tested in the running game:** fits and positions measured in a Play test; visuals checked from the player's camera
+  on a phone-sized screen and a PC screen; the Output window free of errors.
+- **Automated checks pass:** compile check, every unit test, the economy sim, `rojo build`, the map tests.
+- **New logic has a test** that fails when it breaks (money, saving, unlocks, anything a player can exploit).
+- **Within budget:** the place's part, memory and frame-time budget on phone settings.
+- **Looks approved:** anything new to look at (models, maps, UI) gets renders or a flythrough the owner signs off.
+- **Recorded:** the vault note for the system is written or updated; committed and pushed.
+- The economy sim is re-run whenever a step adds or changes a reward or a price.
+
+## The 20 development steps
+**Lock in what we have**
+1. **Bank the current game.** Finish and verify the in-progress work (menu restyle, loading screen, new icon ids);
+   make the route line free and retire the Auto-Route pass. Decide for every current system whether it is kept,
+   merged or cut: today's 5 vehicles become the tier 1-3 line-up with the moped added in front; the Shelf becomes
+   the depot showroom; golden parcels stay as the money hunt and the 100 gnomes are the collector's hunt; playtime
+   gifts, chains and server events fold into the live layer. *Gate:* a written keep/merge/cut list the owner approves.
+
+**Design it on paper**
+2. **Design bible.** Every tier, vehicle, job type, price, reward, unlock and prestige perk as numbers and short specs;
+   extend `tests/economy.sim.luau` to every tier and prestige. *Gate:* sim hits the pacing targets (tier 2 ~15 min,
+   tier 3 ~1 h, tier 4 ~3 h, tier 5 ~8 h, tier 6 ~20 h, first prestige ~40 h). Re-run at every later step.
+3. **Style bible.** The extreme look (models, colours, UI, effects) and sound (engines, music per place), with reference
+   renders of a few hero models and one district at the quality bar. *Gate:* owner signs off the look before
+   anything is mass-produced.
 
 **Build the foundations**
-3. **Multi-place experience.** Teleports between places, one shared save, save format v2 with a tested migration
-   for existing players. *Gate:* a save survives round trips between every place.
-4. **Performance and streaming.** The map in streamed chunks, a budget per place, automated checks on phone
-   settings. *Gate:* every place within budget.
-5. **Ground vehicles.** One framework: moped, bikes, cars, vans, trucks with trailers, monster trucks,
-   snowmobiles. *Gate:* each prototyped, measured and played.
-6. **Water and air vehicles.** Boats, seaplanes, helicopters with a parcel on a rope, cargo planes. *Gate:* same.
-7. **Vehicle workshop and identity.** Build-from-parts, upgrades, skins, trails, horns. *Gate:* builds
-   survive saving, can't break physics, can't be exploited.
-8. **Navigation.** Road graph from the map plan, GPS along roads, minimap and full map, fast travel.
-   *Gate:* a route reaches every address in every place.
-9. **UI v2 and phone controls.** Every screen in the new style, the career and company screens, touch controls
-   for every vehicle class. *Gate:* tested on phone-sized screens.
+4. **Foundations.** One experience with several places and one shared save; save format v2 with a tested migration
+   so existing players keep their progress; save-size caps (Roblox's per-save limit) for decor and builds; Roblox
+   text filtering for every player-typed name (company, depot signs); an anti-cheat that knows every vehicle class's
+   top speed; the performance-budget tools and phone-settings checks. *Gate:* save round trips between every place
+   in a private live server (teleports don't run in Studio); migration tested on real old saves.
 
-**Build the world and the career**
-10. **World generator v2.** Smooth Terrain mountains from a heightmap, rivers, the region layout, the road
-    network on terrain (switchbacks, highway, bridges, tunnels), chunked streaming. *Gate:* `test_plan.py` extended to
-    the whole region (every road connected, every address reachable); within budget.
-11. **Hubtown 2.0 districts and kits.** Downtown rebuilt (rooftops, monorail, subway, interchange), mountains (dam,
-    mine, cable car, observatory), beach and theme park, countryside, industrial zone, airfield. New Blender kits.
-    *Gate:* each area driven end to end and within budget.
-12. **Secrets and exploration.** Map fog and discovery, 100 hidden gnomes, secret shortcuts, time trials, scenic
-    spots, the easter eggs. *Gate:* every secret reachable; a list kept in the vault.
-13. **Spectacle.** Mega-ramps, a loop, a drawbridge, launch pads, weather, day/night, replays and photo mode.
-    *Gate:* each set piece run and filmed.
-14. **Career tiers 1-3.** The moped start, tier-up ceremonies, new job types, a new first 5 minutes.
-    *Gate:* fresh-player test of the first 30 minutes.
+**Build the vehicles**
+5. **Ground vehicles.** One physics framework for the moped, bikes, cars, vans, trucks with swaying trailers, monster
+   trucks and snowmobiles, each with its own recorded engine sound. *Gate:* each one measured and played; the
+   rider fits every vehicle (heads, arms, big avatars).
+6. **Water and air vehicles.** Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
+7. **Workshop and identity.** Build-from-parts machines, upgrades, skins, trails, horns, outfits. *Gate:* builds save
+   and load within the size cap; no build can break physics or beat the speed checks.
 
-**Build the company**
-15. **Business Park and depot plots.** Building, decor, Dex showroom, stunt park, visiting friends. *Gate:* 20 plots
-    in one server, within budget.
-16. **Company sim.** Hired couriers (visible vans plus idle income), contracts, buildings you buy and brand, company
-    value board. *Gate:* idle income matches the economy bible.
-17. **Together.** Crews, co-op mega parcels, rival races, Courier Wars, city-building projects.
-    *Gate:* multiplayer test with real players.
+**Build the world (one step: the whole Hubtown 2.0 region)**
+8. **The world.** Everything in "The world" section above, as one piece of work built in this order:
+   1. **Generator v2:** the 6,000-stud region layout, Smooth Terrain mountains from a heightmap, rivers and the lake,
+      the road network on terrain (switchbacks, highway ring and interchange, bridges, tunnels, alleys, trails), and
+      the map split into streamed chunks.
+   2. **Kits and districts:** new Blender kits at the style-bible bar; Downtown rebuilt (skyscrapers, rooftops,
+      monorail, subway, spiral car park), the mountains (dam, mine, cable car, observatory, waterfalls, caves), beach
+      and theme park, countryside, industrial zone, Business Park plots, the airfield.
+   3. **Set pieces:** mega-ramp, loop, drawbridge, launch pads, spillway, ski jump.
+   4. **Secrets:** 100 gnomes, golden-parcel spots, secret shortcuts, time-trial roads, scenic spots, the easter eggs,
+      big landmarks.
 
-**Build the new places**
-18. **Port City and Island Chain** (tier 5): trucks, ships, boats, their kits and jobs. *Gate:* playtested, within budget.
-19. **Snowpeak, Canyon and Skyport** (tier 6): helicopters, planes, snowmobiles, monster trucks, flying between
-    cities. *Gate:* same.
+   *Gate:* `test_plan.py` extended to the whole region (every road connected, every address and secret reachable,
+   no overlaps, flat where roads are); every area driven end to end with every vehicle class; within budget on phone
+   settings; a full flythrough the owner signs off; the secrets list in the vault.
+9. **Navigation and maps.** The road graph generated from the new map, GPS along roads, the minimap, the full map
+   with fog and discovery, fast travel. *Gate:* a route reaches every address and secret; tested on a phone screen.
+10. **UI v2 and phone controls.** Every screen in the new style, the career and company screens, touch controls for
+    every vehicle class. *Gate:* every screen checked on phone and PC sizes.
+11. **Spectacle systems.** Weather, day/night, the Big Delivery, mega-events, replays and photo mode.
+    *Gate:* each one run in a live server with several players and filmed.
 
-**Live game and launch**
-20. **Live layer.** The Big Delivery, mega-events, the reveal calendar, living-city demand, daily/weekly/season,
-    badges, prestige. *Gate:* full-length economy sim plus a long playtest.
-21. **Shop and analytics.** Cosmetics, passes, products, premium season (set up on the Creator Dashboard with the
-    owner), funnel analytics, moderation-safe assets. *Gate:* every purchase tested end to end.
-22. **Launch.** Balance pass, real phones, store page and thumbnails from real gameplay, closed beta with friends,
-    fixes, public launch, then start the Moon update. *Gate:* beta numbers (day-1 return, session length).
+**Build the career and company**
+12. **Career tiers 1-3.** The moped start, tier-up ceremonies, the new job types, a new first 5 minutes.
+    *Gate:* a fresh-player test of the first 30 minutes (someone who hasn't played it).
+13. **Business Park and depots.** Plots, building, decor, the Dex showroom, the stunt park, visiting.
+    *Gate:* 20 full plots in one server within budget.
+14. **Company sim.** Hired couriers (visible vans plus income while away), contracts, buildings you buy and brand,
+    company value board. *Gate:* idle income matches the design bible; a full server with every player's fleet out
+    stays within the server budget.
+15. **Together.** Crews, co-op mega parcels, rival races, Courier Wars, city-building projects.
+    *Gate:* tested with real players in a live server.
+
+**Build the other places**
+16. **Port City and Island Chain** (tier 5): trucks, ships, boats; their own maps, kits, set pieces and secrets made
+    with the step-8 generator and the same gate.
+17. **Snowpeak, Canyon and Skyport** (tier 6): helicopters, planes, snowmobiles, monster trucks, flying between
+    places. *Gate:* same as step 8, per place.
+
+**Finish and launch**
+18. **Live layer and prestige.** The living city, daily/weekly/season, badges, prestige, the reveal calendar.
+    *Gate:* the full-length economy sim plus a long playtest through to a prestige (with the test panel to skip time).
+19. **Shop, analytics and safety.** Cosmetics, passes, products, premium season (set up on the Creator Dashboard with
+    the owner), funnel analytics, moderation-safe art and text. *Gate:* every purchase tested end to end.
+20. **Beta and launch.** Balance pass, real phones, store page and thumbnails from real gameplay, closed beta with
+    friends, fixes, public launch, then start the Moon update. *Gate:* beta numbers (day-1 return, session length).
+
+## What the owner provides
+- Sign-offs: the keep/merge/cut list (step 1), the style bible (3), the world flythrough (8), and each new place.
+- Testers: a few friends for multiplayer gates (steps 11, 14, 15) and the closed beta (20).
+- Creator Dashboard work only the owner can do: passes, products, prices, places, store page.
+
+## Known risks
+- **Size:** this is many months of work; the art for the world and five places is the biggest part.
+- **Phones:** a big world must stay smooth on phones; every map step has a budget gate for this reason.
+- **One-player tests miss problems:** multiplayer gates need real testers, not just Studio.
 
 ## After launch
 - **The Moon update:** tier 7 Space Courier, rockets, low-gravity deliveries, a launch pad mega-event.
