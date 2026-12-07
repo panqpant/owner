@@ -465,7 +465,7 @@ def stuntbike():
     body.box((0.5, 0.95, 0.22), (0, -0.38, 0.7), "black", bevel=0.1, segments=3)
     body.box((0.52, 0.5, 0.05), (0, -0.52, 0.79), "magenta", bevel=0.02)  # logo stripe
     # Rear rack and the courier box (teal, magenta badge: loud against lime)
-    bx, by, bz = 0, -2.3, 0.85
+    bx, by, bz = 0, -2.4, 0.85  # 0.24 studs behind the rider's back (measured in Play, as the moped)
     for sx in (-1, 1):
         body.tube((sx * 0.45, ry, hz), (sx * 0.55, by, 0.02), 0.05, "charcoal")
         body.tube((sx * 0.3, -0.45, 0.28), (sx * 0.55, -1.2, 0.02), 0.05, "charcoal")

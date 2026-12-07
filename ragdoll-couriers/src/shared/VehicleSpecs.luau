@@ -32,11 +32,11 @@ return {
 	},
 	StuntBike = {
 		model = "Vehicle_StuntBike",
-		size = Vector3.new(2.65, 3.53, 6.245),
-		centre = Vector3.new(0.0, -0.035, 0.452),
+		size = Vector3.new(2.65, 3.53, 6.345),
+		centre = Vector3.new(0.0, -0.035, 0.503),
 		seat = Vector3.new(0, 0.92, 0.38),
-		anchors = { Vector3.new(0, 0.85, 2.3) },
-		boxCentre = Vector3.new(0.0, 0.85, 2.3),
+		anchors = { Vector3.new(0, 0.85, 2.4) },
+		boxCentre = Vector3.new(0.0, 0.85, 2.4),
 		boxInner = Vector3.new(1.94, 1.46, 1.84),
 		rays = {
 			Vector3.new(-0.6, -0.4, -1.8),
