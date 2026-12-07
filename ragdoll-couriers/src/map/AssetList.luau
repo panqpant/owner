@@ -102,6 +102,7 @@ return {
 		"Item_RoutePin",
 	},
 	["2_vehicles"] = {
+		"Vehicle_Moped",
 		"Vehicle_Scooter",
 		"Vehicle_EBike",
 		"Vehicle_CargoBike",

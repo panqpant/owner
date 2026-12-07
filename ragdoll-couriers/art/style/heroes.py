@@ -73,6 +73,11 @@ def moped(game=False):
     body.cyl(0.24, 0.07, (-1.3, 1.98, 1.52), "chrome", rot=(70, 0, 25), segments=18, bevel=0.02)
     body.cyl(0.2, 0.08, (-1.29, 2.0, 1.52), "tint", rot=(70, 0, 25), segments=18, bevel=0.01)
     body.tube((0.62, 1.84, 1.15), (0.66, 1.84, 1.36), 0.04, "steel")
+    # ...its mirror dangles off the snapped stalk on a cable, the break wrapped in tape: clearly broken, not missing
+    body.box((0.13, 0.13, 0.12), (0.66, 1.84, 1.33), "tape", bevel=0.02)
+    body.sweep([(0.66, 1.84, 1.37), (0.8, 1.86, 1.3), (0.88, 1.88, 1.05)], 0.02, "black")
+    body.cyl(0.2, 0.07, (0.9, 1.88, 0.85), "chrome", rot=(0, 90, 0), segments=18, bevel=0.02)
+    body.cyl(0.16, 0.08, (0.91, 1.88, 0.85), "tint", rot=(0, 90, 0), segments=18, bevel=0.01)
 
     # seat with a split showing the foam (and more tape over it)
     body.box((0.92, 1.35, 0.3), (0, -0.55, 0.26), "black", bevel=0.13, segments=3)

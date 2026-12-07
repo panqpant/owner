@@ -1,5 +1,5 @@
 {
- "triangles": 8696,
+ "triangles": 9220,
  "parts": {
   "Paint": {
    "triangles": 1216,
@@ -10,7 +10,7 @@
    ]
   },
   "Body": {
-   "triangles": 4440,
+   "triangles": 4964,
    "centre": [
     -0.036,
     0.752,
