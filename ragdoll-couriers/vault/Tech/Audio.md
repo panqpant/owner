@@ -23,7 +23,13 @@ Sources and originals: `art/audio/kenney/SOURCES.md`. Uploaded as `RC_sfx_<name>
 **Mix:** effects x0.6 (`Config.SfxVolume`), music 0.14, engine a quiet hum. The old city ambience
 layer is gone. Engine is still the old synth loop, just quieter (no licensed loop found).
 
-## Engine shortlist for the step 5 vehicles (measured 7 Dec 2026, waiting for the owner to listen)
+## Engine sounds for the step 5 vehicles
+**Owner's verdict (7 Dec 2026):** approved the Box Van (Cadillac), Delivery Truck (dump truck 2) and Snowmobile
+(snow kart); these are in `Config.EngineSounds` with a gain that evens out loudness. Rejected as awful: the moped,
+BMX and Semi picks (and the Cadillac isn't approved for the Pickup). The monster truck pick couldn't be played on its
+store page (a player upload). Those five need new candidates.
+
+### First shortlist (measured 7 Dec 2026)
 Measured in Studio with an AudioAnalyzer over each clip's middle 80%: mean loudness, steadiness (sd of the level:
 low is an even drone, which is right for a pitched loop), peak (1.00 = clipped) and seam (level at the end vs the
 start: near 0 loops without a bump). ProSoundEffects and APM are Roblox's licensed libraries; "player" means a
@@ -40,7 +46,6 @@ public player upload, with unknown origin.
 | Snowmobile | snow kart (PSE) | 9112787430 | -26.1 | 1.8 | 0.30 | -2.1 | |
 | Monster Truck | monster rev loop (player) | 75362628796361 | -17.4 | 0.5 | 0.38 | -1.3 | the idle take clips; the Chevelle (PSE) has a 8.9 dB seam |
 
-Listen: `https://create.roblox.com/store/asset/<id>`. Once approved: one engine id per vehicle in Config, falling
-back to `Config.Sounds.engine`.
+Listen: `https://create.roblox.com/store/asset/<id>`. Vehicles without their own sound use `Config.Sounds.engine`.
 
 Code: `src/client/Audio.luau`, `Config.Sounds`, `Config.Music` · Linked: [[Client and HUD]], [[Improvement List]]

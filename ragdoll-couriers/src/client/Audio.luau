@@ -88,9 +88,10 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, model in folder:GetChildren() do
 		local body = model:FindFirstChild("Body") :: BasePart?
 		if body and not engines[body] then
+			local own = Config.EngineSounds[body:GetAttribute("Vehicle") or ""]
 			local s = Instance.new("Sound")
 			s.Name = "Engine"
-			s.SoundId = soundId
+			s.SoundId = if own then own.id else soundId
 			s.Looped = true
 			s.Volume = 0
 			s.RollOffMinDistance = 12
@@ -110,7 +111,9 @@ RunService.Heartbeat:Connect(function(dt)
 		local top = Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
 		local speed = math.clamp(body.AssemblyLinearVelocity.Magnitude / top, 0, 1.4)
 		local pitch = (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
-		local volume = if sfx then 0.05 + 0.1 * math.min(speed, 1) else 0 -- a hum under the ride, not a drone
+		local own = Config.EngineSounds[vehicle]
+		local gain = if own then own.gain else 1
+		local volume = if sfx then (0.05 + 0.1 * math.min(speed, 1)) * gain else 0 -- a hum under the ride, not a drone
 		s.PlaybackSpeed += (pitch - s.PlaybackSpeed) * math.min(1, dt * 8)
 		s.Volume += (volume - s.Volume) * math.min(1, dt * 8)
 	end

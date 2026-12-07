@@ -537,5 +537,13 @@ Config.SfxVolume = 0.6 -- every effect's volume is scaled by this (the old mix w
 -- Engine pitch per vehicle (x the loop's pitch at rest); it rises with speed up to +EngineRev.
 Config.EnginePitch = { Scooter = 1, EBike = 1.7, CargoBike = 0.85, Van = 0.6, RocketScooter = 1.3 }
 Config.EngineRev = 1.1
+-- Recorded engine loops per vehicle (Roblox's licensed ProSoundEffects library), approved by the owner on 7 Dec 2026
+-- after measuring (vault: Audio). gain evens out the recordings' loudness (to about -26 dB); vehicles not
+-- listed use Config.Sounds.engine.
+Config.EngineSounds = {
+	BoxVan = { id = "rbxassetid://9112945424", gain = 1.46 }, -- Cadillac, -29.3 dB
+	DeliveryTruck = { id = "rbxassetid://9112735322", gain = 0.35 }, -- dump truck, -16.9 dB
+	Snowmobile = { id = "rbxassetid://9112787430", gain = 1.0 }, -- snow kart, -26.1 dB
+}
 
 return Config
