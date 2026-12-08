@@ -13,7 +13,10 @@ for the owner are at the bottom.
   - Working: the prompt at the bay; roll-in, door slam and rider fling into the beanbag; the paint and finish
     tabs with the spray beat; a 15,000-coin Chrome purchase; drive-out and the camera hand-back; driving away.
   - Not tested yet: the upgrade purchase and its rev beat (the test save is maxed), touch and gamepad.
-  - The room is stand-in blocks until the Blender interior is imported.
+  - **Interior art (commit db91589, published as version 33):** `art/assets/workshop.py`, packed as
+    `export/import/5_garage.fbx`, filed into `ReplicatedStorage.GarageAssets`. The old blocks stay as invisible
+    colliders, and the door, turntable and beanbag art is welded to them. Still to come: the spray arm, the
+    mallet rig and the noodle-eating idle are code stand-ins, and the lift reads a bit like a goalpost.
   - **Paint zones (commit 87ffff0):** all 17 vehicles export Trim, Box (the Semi: TrailerBox) parts next to Paint.
     Zone faces sit on the white swatch, because `SurfaceAppearance.Color` multiplies: blue over the old orange came
     out olive. Each zone's Blender colour is its factory tint (`FactoryTrim`/`FactoryBox` on Body, from the
