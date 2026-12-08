@@ -68,8 +68,9 @@ x vehicle stats x upgrades decide the handling.
   - **Cargo Boat:** launched at the slipway off the Docks quay. It floats at y −0.3 and rocks: each ray's rest height
     swings with `Config.Waves`. The rays start 6 studs above the hull, because a ray that starts under the water's
     top face never hits it (the first boat sank to the seabed). Boats only get jobs at the 8 quay addresses within
-    100 studs of open sea (`World.docks`). The drop circle sits on the water by the wall. Jobs pay little (48–366
-    coins), because the quay is close to the slipway.
+    100 studs of open sea (`World.docks`). The drop circle sits on the water by the wall. Boat jobs pay ×2
+    (`Config.BoatPay`, version 29). The quay is close to the slipway, so on distance alone they paid 48–366, less than
+    a scooter. Checked on the board: a 450-base amp at 85 m now offers 554, where before it was 277.
   - **Hovercraft:** spawns wherever you are, drives up the beach from the sea (56 studs/s, upright).
   - **Cargo Helicopter** (`Config.Flight`): hold up to lift off, then it cruises at about 73 studs/s and stops when
     you let go. The crate hangs about 10 studs below on a rope and swings. It lands when two skid rays touch (on a
