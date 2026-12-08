@@ -509,7 +509,7 @@ return {
 		model = "Vehicle_Hovercraft",
 		size = Vector3.new(9.9, 9.05, 20.2),
 		centre = Vector3.new(0.0, 2.725, -0.0),
-		seat = Vector3.new(0, 0.55, -4.4),
+		seat = Vector3.new(0, -0.05, -4.4),
 		anchors = {
 			Vector3.new(-1.4, 1.88, 1.8),
 			Vector3.new(1.4, 1.88, 1.8),

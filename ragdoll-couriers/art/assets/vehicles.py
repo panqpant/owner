@@ -1151,12 +1151,13 @@ def hovercraft():
         body.cyl(0.2, 0.3, (sx * 0.9, 8.8, deck + 0.2), "headlight", rot=(90, 0, 0), segments=14, bevel=0.03)
     # wheelhouse: raised up front, a wrap-round windscreen, side windows, radar mast
     roof = top
-    wh = [(3.0, 1.6, roof - 0.4, roof + 1.85), (4.8, 1.65, roof - 0.4, roof + 1.9), (5.8, 1.55, roof - 0.5, roof + 1.55),
-          (6.5, 1.2, roof - 0.7, roof + 0.75)]
+    # half-width 2.4: a seated avatar's shoulders and arms span 4.0 (at 1.6 they came out through its walls, seen in play)
+    wh = [(3.0, 2.4, roof - 0.4, roof + 1.85), (4.8, 2.45, roof - 0.4, roof + 1.9), (5.8, 2.3, roof - 0.5, roof + 1.55),
+          (6.5, 1.8, roof - 0.7, roof + 0.75)]
     _loft(body, wh, "white")
     _loft(body, wh, "tint", a0=-15, a1=195, out=1.012, ymin=4.6)
     for sx in (-1, 1):
-        body.box((0.12, 1.0, 0.75), (sx * 1.59, 3.9, roof + 1.15), "tint", bevel=0.1)
+        body.box((0.12, 1.0, 0.75), (sx * 2.39, 3.9, roof + 1.15), "tint", bevel=0.1)
     body.tube((0, 3.8, roof + 1.8), (0, 3.8, roof + 3.0), 0.09, "white")
     body.box((1.8, 0.25, 0.2), (0, 3.8, roof + 2.6), "white", bevel=0.06)
     body.box((1.2, 0.35, 0.22), (0, 3.8, roof + 3.1), "charcoal", bevel=0.08)  # radar
@@ -1197,7 +1198,9 @@ def hovercraft():
     az = deck + 0.18 + 1.25
     ray_z = g + 1.2  # ride height 2.0: the fingers rest on the ground or the water
     meta = _meta(
-        seat=(0, 4.4, roof + 1.9 - 0.35 - 4.55),  # in the wheelhouse: a big avatar's head (4.55 up) clears its roof
+        # in the wheelhouse: a big avatar's head (4.55 up) clears its roof; 0.6 lower than first built, where the
+        # shoulders skimmed the cabin roof beside the wheelhouse and showed through it (seen in play)
+        seat=(0, 4.4, roof + 1.9 - 0.35 - 4.55 - 0.6),
         anchor=[(-1.4, by + 1.7, az), (1.4, by + 1.7, az), (-1.4, by - 1.7, az), (1.4, by - 1.7, az)],
         wheels={},
         rays=[(-3.2, 7.5, ray_z), (3.2, 7.5, ray_z), (-3.2, -7.5, ray_z), (3.2, -7.5, ray_z)],
