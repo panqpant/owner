@@ -31,14 +31,14 @@ with sea on the west and south.
 | Hubtown Hub to Suburbs | 533 | 14 s | 11 s | 9 s |
 | Hubtown Hub to Business Park | 724 | 19 s | 15 s | 12 s |
 | Hubtown Hub to Countryside | 979 | 26 s | 20 s | 17 s |
-| Hubtown Hub to Harbour Hub | 1,826 | 49 s | 38 s | 31 s |
-| Hubtown Hub to Ridge Hub | 1,923 | 51 s | 40 s | 32 s |
-| Ridge Hub to Canyon | 1,946 | 52 s | 41 s | 33 s |
+| Hubtown Hub to Harbour Hub | 1,690 | 45 s | 35 s | 29 s |
+| Hubtown Hub to Ridge Hub | 2,161 | 57 s | 45 s | 37 s |
+| Ridge Hub to Canyon | 1,707 | 45 s | 36 s | 29 s |
 | Hubtown Hub to Skyport | 2,583 | 1:08 | 54 s | 44 s |
 | Hubtown Hub to Beach | 2,735 | 1:12 | 57 s | 46 s |
-| Harbour Hub to Gullhaven | 2,531 | 1:07 | 53 s | 43 s |
-| Ridge Hub to Summit | 2,575 | 1:08 | 54 s | 43 s |
-| Harbour Hub to Ridge Hub | 3,439 | 1:31 | 1:11 | 58 s |
+| Harbour Hub to Gullhaven | 2,667 | 1:10 | 56 s | 45 s |
+| Ridge Hub to Summit | 2,813 | 1:14 | 59 s | 48 s |
+| Harbour Hub to Ridge Hub | 3,542 | 1:34 | 1:13 | 60 s |
 | Hubtown Hub to Summit | 3,849 | 1:42 | 1:20 | 1:05 |
 | Gullhaven to Skyport | 6,260 | 2:46 | 2:10 | 1:45 |
 
@@ -60,7 +60,10 @@ with sea on the west and south.
   the maps in step 9.
 - Each hub's job board favours its own region (Harbour: boat and island jobs; Ridge: snow, canyon and heli jobs),
   so picking a hub changes your session.
-- The hubs are 1,800-3,400 studs apart by road, so the server spreads out instead of piling up in one plaza.
+- Street-level layouts of the three hub towns and the shared plaza: [[Street Plans]].
+- **Boat drops (8 Dec 2026):** about 24,500 studs of shoreline, so about 160 drops at one per 150 studs. The lake
+  is cut off from the river by the dam, so it needs its own slipway (or a lock); the east half has no water.
+- The hubs are 1,700-3,500 studs apart by road, so the server spreads out instead of piling up in one plaza.
 
 ## Regions
 

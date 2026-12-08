@@ -88,9 +88,9 @@ CANYON = [(6150, 3550), (6450, 3950), (6350, 4400), (6750, 4800), (6700, 5300), 
 DESERT = (6900, 4800, 1500)
 
 HUBS = {
-    "Hubtown Hub": (4250, 4350),
-    "Harbour Hub": (2450, 4300),
-    "Ridge Hub": (6000, 3000),
+    "Hubtown Hub": (4275, 4280),  # matches plan_downtown.png
+    "Harbour Hub": (2665, 4520),  # matches plan_port_city.png; beside the west motorway, with a slipway to the river
+    "Ridge Hub": (6280, 3160),  # Pinecrest, matches plan_pinecrest.png
 }
 
 ROADS = {  # (style, points); style: motorway, main, lane, mountain, trail
