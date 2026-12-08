@@ -178,6 +178,15 @@ Nothing is "done" until all of these are true:
    - rooftops and summits for helicopter rope drops;
    - land-and-water shortcuts for the hovercraft.
 
+   **Look pass for every district** (from a dev tip the owner sent, 8 Dec 2026: references, density, atmosphere):
+   - **References first:** a reference board (real streets, docks, mountain roads) for each district before modelling.
+   - **Density:** a clutter kit and a dressing pass so no street is bare: bins, crates, planters, bollards, cones,
+     overhead cables, awnings, puddles, parked bikes, posters. Checked from the chase cam at riding speed.
+   - **Atmosphere:** the game sets none today. Add Atmosphere (density and haze) with the fog colour matched to each
+     district's sky; ColorCorrection, Bloom and SunRays tuned per place; day/night (step 11) moves them together.
+   - **Ambient particles, natural not confetti:** drifting leaves in the Suburbs, sea spray and gulls at the Docks,
+     steam from Downtown vents, dust on the mountain road, pollen and petals in the Hub. Slow, sparse, light, and
+     halved by phone quality mode.
    *Gate:* `test_plan.py` extended to the whole region (every road connected, every address and secret reachable,
    plenty of reachable delivery spots for every vehicle class,
    no overlaps, flat where roads are); every area driven end to end with every vehicle class; within budget on phone
