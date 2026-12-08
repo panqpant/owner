@@ -62,6 +62,14 @@ x vehicle stats x upgrades decide the handling.
   1.0, head 1.0). Everyone seats, and the torso clears the cargo box by 0.30 (Moped) to 7.97 (Snowmobile) studs.
   The head and hats sit below the roof top on every cab: 0.49 Pickup, 0.55 Monster Truck, 0.89 Delivery Truck,
   0.95 Semi, 1.5 Box Van. Not tested: Rthro-style tall bodies.
+- **Big avatars fit every step 6 craft** (8 Dec 2026, same scales, checked by eye from close side views, with the
+  hull see-through and the arms painted red; rays can't measure these, because the visible meshes aren't queryable).
+  - Boat: open helm, head clear.
+  - Helicopter and plane: inside the shell, nothing showing through.
+  - Hovercraft: needed a fix (version 30). The shoulders showed through the cabin roof beside the wheelhouse. The
+    wheelhouse was widened (half-width 1.6 → 2.4) and the seat lowered 0.6; now clean on both sides, with the head
+    inside the wheelhouse.
+  - The helicopter's windscreen renders opaque, so you can't see the pilot from outside.
 - **Water and air (step 6, ridden in Play 7 Dec 2026).** Body's `Medium` attribute decides what the rays stand on:
   ground vehicles ignore the Water parts (drive off the quay and you sink), boats see only the water, the hovercraft
   both.
