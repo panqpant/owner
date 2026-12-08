@@ -194,7 +194,8 @@ Nothing is "done" until all of these are true:
    settings; a full flythrough the owner signs off; the secrets list in the vault.
 9. **Navigation and maps.** The road graph generated from the new map, GPS along roads, the minimap, the full map
    with fog and discovery, fast travel. *Gate:* a route reaches every address and secret; tested on a phone screen.
-10. **UI v2 and phone controls.** Every screen in the new style, the career and company screens, touch controls for
+10. **UI v2 and phone controls.** Every screen in the new style, held to the bar of the garage menu
+    (owner, 8 Dec 2026; the checklist is under UI in [[Style Bible]]), the career and company screens, touch controls for
     every vehicle class. *Gate:* every screen checked on phone and PC sizes.
 11. **Spectacle systems.** Weather, day/night, the Big Delivery, mega-events, replays and photo mode.
     *Gate:* each one run in a live server with several players and filmed.

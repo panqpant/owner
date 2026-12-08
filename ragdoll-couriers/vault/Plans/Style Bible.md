@@ -66,7 +66,21 @@ Roblox Future lighting. Hubtown runs a warm low sun with soft shadows. Each plac
 day/night (step 11) shifts them. Glass stays opaque tint (it's cheap); only parcels that need it are see-through.
 
 ## UI
-- The kit already in `Ui.luau`: Fredoka One, a thick dark outline on text and panels (UIStroke 2-3 px), chunky rounded
+- **The quality bar is now the Wobble Works garage menu** (owner, 8 Dec 2026: "when you get to the rest of the
+  menus and UI I want them to look just as good as the new garage UI"). The aim is a AAA studio's menus, not
+  "vibe coded" ones. The reference is `src/client/GarageMenu.luau`; see [[Tuning Garage]]. What makes it work:
+  - a dark, solid header banner with the title in heavy italic caps, an orange accent line and a small subtitle;
+  - a page bar with a breadcrumb ("EXTRAS / UNDERGLOW") and a counter ("3 / 13");
+  - flat dark rows, the focused row solid white with dark bold text, and a right-hand value column (price with
+    a coin, OWNED, or a tick);
+  - colour chips, pips for levels, a details box under the list, and a coins pill top-right;
+  - button hints that match the input (keys, gamepad or touch), and full keyboard and gamepad control;
+  - restrained motion: slides and fades on Quint easing, no bouncing; plus cinematic touches where they earn it
+    (letterbox bars, a dark-band title card, camera moves);
+  - readable over anything: white text always sits on a dark band or panel, never straight on the 3D world.
+  Every screen gets this treatment in step 10 (UI v2): HUD, job board, result screen, Store, Dex, Daily,
+  Settings, leaderboards, career and company. Check each screen in Play on PC and phone sizes before calling it done.
+- The older kit in `Ui.luau`: Fredoka One, a thick dark outline on text and panels (UIStroke 2-3 px), chunky rounded
   buttons, ribbon headers with the logo, bouncy pop-ins (Back easing, 0.15-0.25 s), and the blur behind menus.
 - **Icons are rendered in Blender** from the same models, never drawn flat.
 - Big tap targets (at least 44 px on phones) and nothing important along the bottom edge.
