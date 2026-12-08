@@ -209,38 +209,14 @@ function Menus.new(ctx: Context)
 			TextColor3 = Color3.fromRGB(110, 110, 120),
 			Parent = panel,
 		}, true)
-		-- paint: one swatch per Config.Paints colour (locked ones show the level they open at), then any
-		-- Courier Season paints they've earned
-		local swatches = {}
-		for k, paint in Config.Paints do
-			table.insert(swatches, { hex = paint.hex, level = paint.level, send = { "Paint", k } })
-		end
-		for _, hex in profile.seasonPaints or {} do
-			table.insert(swatches, { hex = hex, level = 1, send = { "SeasonPaint", hex } })
-		end
-		local step = math.min(28.5, 283.5 / #swatches)
-		for k, paint in swatches do
-			local on = (profile.paint or "") == paint.hex
-			local open = profile.level >= paint.level
-			local sw = make("TextButton", {
-				Size = UDim2.fromOffset(step - 3.5, step - 3.5),
-				Position = UDim2.new(1, -310 + (k - 1) * step, 0, 194),
-				BackgroundColor3 = if paint.hex == "" then C.cream else Color3.fromHex(paint.hex),
-				Text = if paint.hex == "" then "F" elseif open then "" else tostring(paint.level),
-				Font = Enum.Font.FredokaOne,
-				TextScaled = true,
-				TextColor3 = if paint.hex == "" then C.ink else Color3.new(1, 1, 1),
-				AutoButtonColor = open,
-				Parent = panel,
-			}, { Ui.corner(7), Ui.outline(if on then 4 else 2, if on then C.gold else C.ink) })
-			if not open then
-				sw.BackgroundTransparency = 0.55 -- faded until unlocked
-			else
-				sw.Activated:Connect(function()
-					remote:FireServer(table.unpack(paint.send))
-				end)
-			end
-		end
+		Ui.text({ -- paint and finishes moved to the tuning garage at the Hub
+			Size = UDim2.fromOffset(280, 34),
+			Position = UDim2.new(1, -310, 0, 190),
+			Text = "Paint and finishes: " .. Config.Tuning.name .. " at the Hub",
+			TextColor3 = C.blue,
+			TextWrapped = true,
+			Parent = panel,
+		}, true)
 		-- upgrades
 		for k, key in UPGRADE_ORDER do
 			local u = Config.Upgrades[key]

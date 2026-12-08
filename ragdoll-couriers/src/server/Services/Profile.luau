@@ -28,6 +28,8 @@ function Profile.default(): { [string]: any }
 		equipped = "Scooter",
 		paint = "", -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
 		seasonPaints = {}, -- hexes of Config.SeasonPaints earned (they stay once earned)
+		tuning = {}, -- vehicle -> { primary, trim, box, finish } from the tuning garage (src/shared/Tuning.luau)
+		owned = {}, -- tuning garage unlocks bought once, e.g. ["finish:Chrome"] = true
 		season = { id = 0, points = 0, tier = 0 }, -- this month's Courier Season (Season.add)
 		rank = 0, -- promotions bought (Config.Promotion): +10% pay each
 		codes = {}, -- code -> true once redeemed

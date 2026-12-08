@@ -15,6 +15,7 @@ local Handling = require(Shared.Handling)
 local Offers = require(Shared.Offers)
 local Progress = require(Shared.Progress)
 local Shop = require(Shared.Shop)
+local Tuning = require(Shared.Tuning)
 local WalkMath = require(Shared.WalkMath)
 local VehicleSpecs = require(Shared.VehicleSpecs)
 local ParcelSpecs = require(Shared.ParcelSpecs)
@@ -124,6 +125,7 @@ type State = {
 	lastReroll: number?,
 	airSince: number?, -- stunts: when the vehicle left the ground
 	lastStunt: number?,
+	inGarage: boolean?, -- in the tuning garage: the vehicle waits parked (anchored) at the bay
 }
 local states: { [Player]: State } = {}
 -- This visit's hooks (Session.luau): when they joined, gifts claimed, the delivery chain, a "rare job" gift.
@@ -1208,7 +1210,8 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local profile = Data.get(player) :: { [string]: any }
 	at = launchSpot(profile.equipped, at)
-	state.vehicle = Vehicles.build(player, profile.equipped, at, profile.upgrades, profile.paint)
+	state.vehicle =
+		Vehicles.build(player, profile.equipped, at, profile.upgrades, Tuning.look(profile, profile.equipped))
 	state.lastPos = nil -- respawned somewhere else: not a teleport hack
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
@@ -1362,8 +1365,9 @@ local function sendProfile(player: Player)
 		xpNeed = need,
 		vehicles = profile.vehicles,
 		equipped = profile.equipped,
-		paint = profile.paint,
 		seasonPaints = profile.seasonPaints,
+		tuning = profile.tuning,
+		owned = profile.owned,
 		rank = profile.rank,
 		upgrades = profile.upgrades,
 		passes = profile.passes,
@@ -1464,7 +1468,7 @@ local function switchVehicle(player: Player, state: State, name: string, test: b
 	end
 	(state.vehicle :: Model):Destroy()
 	at = launchSpot(name, at)
-	state.vehicle = Vehicles.build(player, name, at, profile.upgrades, profile.paint)
+	state.vehicle = Vehicles.build(player, name, at, profile.upgrades, Tuning.look(profile, name))
 	state.lastV = Vector3.zero
 	state.lastPos = nil -- the new vehicle starts a fresh speed check
 	local vehicle = state.vehicle
@@ -1523,6 +1527,118 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 	sendProfile(player)
 end
 
+-- What the garage screen needs (not sendProfile: a Profile message opens the Garage menu).
+local function garageData(profile: any, name: string): any
+	return {
+		vehicle = name,
+		look = Tuning.look(profile, name),
+		owned = profile.owned,
+		level = profile.level,
+		coins = profile.coins,
+		seasonPaints = profile.seasonPaints,
+		upgrades = profile.upgrades,
+	}
+end
+
+-- The tuning garage (vault: Tuning Garage). In through the bay's prompt between jobs; the vehicle waits there,
+-- anchored, while the client shows its private showroom; out when the client says so (or they respawn or leave).
+local function enterGarage(player: Player)
+	local state, profile = states[player], Data.get(player)
+	local body = state and state.vehicle and state.vehicle.PrimaryPart
+	local bay = World.garageBay
+	if not state or not profile or not body or not bay or state.inGarage or state.job or state.ragdolled then
+		return
+	end
+	if World.flatDistance(body.Position, bay.Position) > 40 then
+		return
+	end
+	local name = body:GetAttribute("Vehicle") :: string
+	if not profile.vehicles[name] then
+		remote:FireClient(player, "Lost", "Ride one of your own vehicles in to tune it")
+		return
+	end
+	state.inGarage = true
+	body.AssemblyLinearVelocity, body.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	body.Anchored = true
+	remote:FireClient(player, "Garage", garageData(profile, name))
+end
+
+local function exitGarage(player: Player)
+	local state = states[player]
+	if not state or not state.inGarage then
+		return
+	end
+	state.inGarage = false
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if body then
+		if World.garageBay and World.flatDistance(body.Position, World.garageBay.Position) < 40 then
+			-- driven out: facing away from the garage door
+			placeVehicle(state, World.garageBay * CFrame.Angles(0, math.pi, 0) + Vector3.new(0, 3, 0))
+		end
+		body.Anchored = false
+		body:SetNetworkOwner(player)
+		state.lastV = Vector3.zero
+		state.lastPos = nil -- a fresh speed check
+		state.settleUntil = os.clock() + 2
+	end
+end
+
+if World.garageBay then
+	local bay = Instance.new("Part")
+	bay.Name = "GarageBay"
+	bay.Anchored, bay.CanCollide, bay.CanQuery, bay.CanTouch = true, false, false, false
+	bay.Transparency = 1
+	bay.Size = Vector3.new(14, 1, 14)
+	bay.CFrame = World.garageBay
+	bay.Parent = workspace
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Tune up"
+	prompt.ObjectText = Config.Tuning.name
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 30
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = bay
+	prompt.Triggered:Connect(enterGarage)
+end
+
+local function onTune(player: Player, state: State, arg: any)
+	local profile = Data.get(player)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if not profile or not body or not state.inGarage then
+		return
+	end
+	local name = body:GetAttribute("Vehicle") :: string
+	if type(arg) == "table" and type(arg.upgrade) == "string" then
+		-- Performance: the same upgrades as the Garage menu (they work on every vehicle)
+		local ok, cost, why = Shop.canBuyUpgrade(profile, arg.upgrade)
+		if not ok then
+			remote:FireClient(player, "Lost", why or "Can't do that")
+			return
+		end
+		Data.addCoins(player, -(cost :: number))
+		profile.upgrades[arg.upgrade] += 1
+		body:SetAttribute("Upgrade_" .. arg.upgrade, profile.upgrades[arg.upgrade])
+		local data = garageData(profile, name)
+		data.upgraded = arg.upgrade
+		remote:FireClient(player, "Tuned", data)
+		return
+	end
+	local ok, cost, why = Tuning.apply(profile, name, arg)
+	if not ok then
+		remote:FireClient(player, "Lost", why or "Can't do that")
+		return
+	end
+	if cost > 0 then
+		Data.addCoins(player, -cost)
+	end
+	Vehicles.restyle(state.vehicle :: Model, Tuning.look(profile, name))
+	local data = garageData(profile, name)
+	data.bought = cost > 0
+	remote:FireClient(player, "Tuned", data)
+end
+
 -- Every client message counts against a budget of 30 a second; anything beyond is dropped.
 local budget: { [Player]: { tokens: number, at: number } } = {}
 Players.PlayerRemoving:Connect(function(player)
@@ -1546,8 +1662,17 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	if not state or type(kind) ~= "string" or not allowed(player) then
 		return
 	end
+	if state.inGarage and (kind == "Pick" or kind == "Equip" or kind == "Reset" or kind == "Admin") then
+		return -- parked in the tuning garage: leave it first
+	end
 	if kind == "GetProfile" then
 		sendProfile(player)
+		return
+	elseif kind == "Tune" then
+		onTune(player, state, arg)
+		return
+	elseif kind == "GarageExit" then
+		exitGarage(player)
 		return
 	elseif kind == "GetDex" then
 		local profile = Data.get(player)
@@ -1609,29 +1734,6 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			profile.codes[code] = true
 			Data.addCoins(player, reward.coins, true)
 			remote:FireClient(player, "Bonus", `Code {code}: +{reward.coins} coins!`)
-		end
-		return
-	elseif kind == "Paint" then
-		-- a colour from Config.Paints, if their level has unlocked it
-		local profile = Data.get(player)
-		local paint = Config.Paints[tonumber(arg) or 0]
-		if profile and paint and profile.level >= paint.level then
-			profile.paint = paint.hex
-			if state.vehicle then
-				Vehicles.repaint(state.vehicle, profile.equipped, paint.hex)
-			end
-			sendProfile(player)
-		end
-		return
-	elseif kind == "SeasonPaint" then
-		-- a Courier Season paint they've earned
-		local profile = Data.get(player)
-		if profile and type(arg) == "string" and table.find(profile.seasonPaints, arg) then
-			profile.paint = arg
-			if state.vehicle then
-				Vehicles.repaint(state.vehicle, profile.equipped, arg)
-			end
-			sendProfile(player)
 		end
 		return
 	elseif kind == "GetDaily" then

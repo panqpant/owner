@@ -1600,6 +1600,16 @@ local menus = require(script.Parent:WaitForChild("Menus")).new({
 		presetIndex, tune = k, Config.Presets[k]
 	end,
 })
+-- the tuning garage at the Hub (src/client/Garage.luau): its own screen and showroom
+local tuningGarage = require(script.Parent:WaitForChild("Garage")).new({
+	remote = remote,
+	player = player,
+	commas = commas,
+	hud = gui,
+	getJob = function()
+		return job
+	end,
+})
 local showGarage, showStore, showDex, showDaily, showSettings =
 	menus.showGarage, menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
 settingsButton.Activated:Connect(showSettings)
@@ -1926,6 +1936,11 @@ local function onMessage(kind: string, data: any)
 		menus.showBoards(data)
 	elseif kind == "Profile" then
 		showGarage(data)
+	elseif kind == "Garage" then
+		Ui.close() -- any open menu
+		tuningGarage.open(data)
+	elseif kind == "Tuned" then
+		tuningGarage.tuned(data)
 	elseif kind == "Daily" then
 		showDaily(data)
 	elseif kind == "Gifts" then

@@ -227,6 +227,24 @@ local function overWater(at: Vector3): boolean
 	return hit ~= nil and hit.Instance.Name == "Water"
 end
 
+-- The tuning garage's bay (vault: Tuning Garage): a spot in front of the Hub garage's door, facing it, from where
+-- the map layout placed the garage (asset front is -Z; its front wall sits 18 studs ahead of its middle).
+local garageBay: CFrame? = nil
+do
+	local map = game:GetService("ServerStorage"):FindFirstChild("Map")
+	local layout = map and map:FindFirstChild("Layout")
+	if cityOrigin and layout and layout:IsA("ModuleScript") then
+		local raw = require(layout) :: any
+		local num = "(%-?[%d%.]+)"
+		local x, y, z, r = string.match(raw, `"a":"Hub_Garage","p":%[{num},{num},{num}%],"r":{num}`)
+		if x then
+			local target = CFrame.new(cityOrigin + Vector3.new(tonumber(x), tonumber(y), tonumber(z)))
+				* CFrame.Angles(0, math.rad(tonumber(r) :: number), 0)
+			garageBay = target * CFrame.new(0, 0, -26) * CFrame.Angles(0, math.pi, 0)
+		end
+	end
+end
+
 -- The slipway: open water off the Docks quay, south of the moored ship, where boats are launched.
 -- shortcut: the quay edge (x = -900) and sea level (-3) are copied from art/map (plan.py SEA_I, terrain.WATER),
 -- from the city origin; read them from Layout if the coast ever moves.
@@ -441,4 +459,5 @@ return {
 	slipway = slipway,
 	docks = docks,
 	rooftops = rooftops,
+	garageBay = garageBay,
 }

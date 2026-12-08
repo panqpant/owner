@@ -8,6 +8,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Specs = require(Shared.VehicleSpecs)
+local Tuning = require(Shared.Tuning)
 local World = require(script.Parent.World)
 local part, vehiclesFolder = World.part, World.vehiclesFolder
 
@@ -73,20 +74,16 @@ local function colourOf(name: string, hex: string?): Color3
 	return Color3.fromHex(if hex and hex ~= "" then hex else PAINT[name] or PAINT.Scooter)
 end
 
--- Recolours a built vehicle (its Paint parts, or the stand-in shell).
-local function repaint(model: Model, name: string, hex: string?)
-	local colour = colourOf(name, hex)
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and (string.sub(p.Name, 1, 5) == "Paint" or p.Name == "Shell") then
-			p.Color = colour
-		end
-	end
-end
-
-local function build(owner: Player, name: string, at: CFrame, upgrades: { [string]: number }?, paintHex: string?): Model
+local function build(
+	owner: Player,
+	name: string,
+	at: CFrame,
+	upgrades: { [string]: number }?,
+	look: Tuning.Look?
+): Model
 	local spec = Specs[name] or Specs.Scooter
 	name = if Specs[name] then name else "Scooter"
-	local paint = colourOf(name, paintHex)
+	local paint = colourOf(name, look and look.primary)
 	local model = Instance.new("Model")
 	model.Name = owner.Name
 	local root = at * CFrame.new(spec.bodyCentre)
@@ -334,6 +331,10 @@ local function build(owner: Player, name: string, at: CFrame, upgrades: { [strin
 	for key in Config.Upgrades do
 		body:SetAttribute("Upgrade_" .. key, upgrades and upgrades[key] or 0)
 	end
+	body:SetAttribute("Factory", PAINT[name] or PAINT.Scooter) -- the body colour a look of "" goes back to
+	if look then
+		Tuning.restyle(model, look)
+	end
 	model.Parent = vehiclesFolder
 	body:SetNetworkOwner(owner)
 	if trailer then
@@ -350,5 +351,5 @@ end
 
 return {
 	build = build,
-	repaint = repaint,
+	restyle = Tuning.restyle,
 }

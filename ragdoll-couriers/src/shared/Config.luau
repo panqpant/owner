@@ -469,6 +469,16 @@ Config.Paints = {
 	{ name = "Snow", hex = "f4f4f8", level = 6 },
 	{ name = "Midnight", hex = "23252e", level = 8 },
 	{ name = "Gold", hex = "d4a017", level = 12 },
+	{ name = "Coral", hex = "ff7b5c", level = 1 },
+	{ name = "Tangerine", hex = "ff9a2e", level = 2 },
+	{ name = "Teal", hex = "1fb5a8", level = 3 },
+	{ name = "Cream", hex = "f3e6c8", level = 3 },
+	{ name = "Mint", hex = "7fe0b0", level = 5 },
+	{ name = "Magenta", hex = "e83e8c", level = 7 },
+	{ name = "Charcoal", hex = "3a3d46", level = 9 },
+	{ name = "Navy", hex = "23306b", level = 10 },
+	{ name = "Lavender", hex = "b9a3f5", level = 14 },
+	{ name = "Chilli", hex = "b8202a", level = 16 },
 }
 -- The Courier Season's final reward (src/shared/Season.luau): one paint per month, only earnable that month.
 Config.SeasonPaints = {
@@ -484,6 +494,27 @@ Config.SeasonPaints = {
 	{ name = "Pumpkin", hex = "f06a12" },
 	{ name = "Ember", hex = "c2362b" },
 	{ name = "Holly", hex = "0f6b3a" }, -- December
+}
+
+-- The tuning garage (vault/Plans/Tuning Garage.md). Colours are Config.Paints (free once your level opens
+-- them) and earned season paints. Zones are the parts each colour goes on: Paint* (the body), Trim and Box,
+-- where a vehicle has them. "" keeps the vehicle's own colour. Finishes are bought once and work on every
+-- vehicle; `material` is an Enum.Material name, applied to the body paint only. Looks never touch physics.
+Config.Tuning = {
+	name = "Wobble Works",
+	zones = {
+		{ key = "primary", label = "BODY" },
+		{ key = "trim", label = "TRIM" },
+		{ key = "box", label = "BOX" },
+	},
+	finishes = {
+		{ key = "Gloss", cost = 0, material = "SmoothPlastic", reflectance = 0 },
+		{ key = "Matte", cost = 1000, material = "Plastic", reflectance = 0 },
+		{ key = "Metallic", cost = 4000, material = "Metal", reflectance = 0.1 },
+		{ key = "Pearl", cost = 8000, material = "SmoothPlastic", reflectance = 0.3 },
+		{ key = "Chrome", cost = 15000, material = "Foil", reflectance = 0.5 },
+		{ key = "Chameleon", cost = 25000, material = "SmoothPlastic", reflectance = 0.15, shifts = true },
+	},
 }
 
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.
