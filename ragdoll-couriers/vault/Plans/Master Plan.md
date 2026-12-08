@@ -45,8 +45,9 @@ can hide the teleport).
   change the map, co-op mega parcels, rival races.
 - **Identity:** the 14,000-item Dex shown in your depot, outfits, vehicle skins/trails/horns, depot decor, logos.
 - **Getting around:** GPS along real roads (free), minimap that expands to a full map, fast travel between your depots.
-- **Vehicle workshop:** build wild delivery machines from parts (wheels, boosters, cranes, cargo pods, balloons),
-  plus skins, trails and horns. The most clipped thing players will make.
+- **Tuning garage (step 7):** drive-in garage with a cinematic camera, live previews, and cosmetics plus small
+  tweaks for every vehicle. **After launch:** the build-from-parts workshop (wheels, boosters, cranes, cargo pods,
+  balloons), as a big update.
 - **Stunt park:** build ramps and loops on your own depot plot and dare friends to run them.
 - **Living city:** district demand changes through the day; day/night cycle; NPC citizens place the orders.
 - **Badges, photo mode and replays:** Roblox badges for big moments; a photo mode; auto-replays of your best crashes.
@@ -134,8 +135,15 @@ Nothing is "done" until all of these are true:
    built, imported and ridden in Play, published as version 28; big avatars fit, version 30; see [[Riding]]. Rooftop drops for the helicopter
    and airdrops for the plane were played and delivered on 8 Dec 2026, version 31. Engine sounds picked by the owner
    and in, 8 Dec 2026, version 32 (see [[Audio]]). Still open: a runway, which comes with the airfield in step 8; the seaplane was dropped on 8 Dec 2026, owner: redundant next to the boat and plane). Boats, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
-7. **Workshop and identity.** Build-from-parts machines, upgrades, skins, trails, horns, outfits. *Gate:* builds save
-   and load within the size cap; no build can break physics or beat the speed checks.
+7. **The tuning garage** (owner's decision, 8 Dec 2026: the build-from-parts workshop is cut from launch as too much
+   work for what it adds; it becomes a post-launch big update). Drive into a garage at the Hub: the door comes down,
+   the camera goes cinematic, you browse categories with a live preview on your own vehicle, buy, and drive out
+   through the opening door. Categories: paints and finishes, wheels, roof items, trails, horns, lights, and small
+   handling tweaks inside the existing upgrade caps. Our own garage (Blender), menus (`Ui` kit), camera shots and
+   comedy (ragdoll mechanics, a cartoon paint splat). The owner asked to copy GTA V's Los Santos Customs; Claude
+   declined to recreate it, and this is the agreed original version with the same flow. *Gate:* every item shows
+   on every vehicle without clipping the rider or the parcel box; looks never change physics; tweaks stay inside the
+   upgrade caps and the sims still pass; it works with touch; the owner signs off the cutscene feel.
 
 **Build the world (one step: the whole Hubtown 2.0 region)**
 8. **The world.** Everything in "The world" section above, as one piece of work built in this order:
