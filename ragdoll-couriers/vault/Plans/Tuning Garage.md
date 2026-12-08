@@ -43,6 +43,19 @@ for the owner are at the bottom.
   - Pedestrians: `Avatars.dressed` now keeps only avatars with clothing and a hair, hat or face. This fixed
     the plain white walkers, but it hasn't been checked on a live server yet.
   - Still to do in 7b: rims, tyres, headlights, horns, window tint, plates, box skins and bobbleheads.
+- **7b second pass (commits 3e626a0 and ab1d6ad, published as version 35):** horns, box skins, number plates,
+  window tint and headlight colour. The owner agreed to cut rims, tyres, body kits and bobbleheads to after launch.
+  - Vehicles now have Glass, Lights and Plate/PlateFront/TrailerPlate zone parts (vehicles.py, heroes.py).
+  - Horn: H, ButtonL3 or the HONK touch button; the server plays it on the body so everyone nearby hears it
+    (ProSoundEffects library sounds; the owner still has to listen and swap any that are wrong).
+  - Plates: 1,000 coins; filtered with TextService and refused if the filter changes anything; empty = username.
+    No plate on the Moped, Monster Truck, Snowmobile, bikes, boats or aircraft.
+  - Box skins: a Roblox material on the box. Cardboard, Wood crate and Diamond plate use their own colour,
+    because in the box colour they looked like plain paint.
+  - Verified in Play: Van ice-blue headlights, Beep beep horn sound loads, COURIER7 plates front and rear,
+    Limo tint (dark glass, palette off), skins Rusty, Neon, Wood, Cardboard, Diamond plate on the Scooter.
+  - Not verified: the plate editor's new bottom-right position, a filter refusal, a two-player check.
+    The Scooter's rear plate sits under the box overhang, so the chase camera can't see it.
     Also restyle the other menus to match, and decide how Chrome should look.
 - Code: `src/client/Garage.luau`, `src/shared/Tuning.luau` (tests: `tests/tuning.spec.luau`), `Config.Tuning`, and
   the server's `enterGarage`, `exitGarage` and `onTune` in `Main.server.luau`.
