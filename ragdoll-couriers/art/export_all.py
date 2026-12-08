@@ -3,6 +3,7 @@
     export/import/2_vehicles.fbx     the five vehicles and the original parcels
     export/import/3_deliverables.fbx the 182 newer deliverables
     export/import/4_people.fbx       pedestrians and traffic
+    export/import/5_garage.fbx       the tuning garage interior
 Each asset sits under an empty named after it, so it arrives in Studio as a Model with that name.
 Then run src/map/AssetImporter in Studio's command bar (see art/README.md). Also writes
 src/map/AssetList.luau, the names the importer expects.
@@ -19,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402  (imports bpy)
 import bpy  # noqa: E402
 
-from assets import deliverables, dressing, items, landmarks, parcels, pedestrians, vehicles, world  # noqa: E402
+from assets import deliverables, dressing, items, landmarks, parcels, pedestrians, vehicles, workshop, world  # noqa: E402
 
 OUT = os.path.join(lib.EXPORT, "import")
 LIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "map", "AssetList.luau")
@@ -28,6 +29,7 @@ PACKS = {
     "2_vehicles": {**vehicles.ASSETS, **parcels.ASSETS},
     "3_deliverables": deliverables.ASSETS,
     "4_people": {**pedestrians.ASSETS, **{k: v for k, v in world.ASSETS.items() if k.startswith("Traffic_")}, **{k: v for k, v in dressing.ASSETS.items() if k.startswith("Traffic_")}},
+    "5_garage": workshop.ASSETS,
 }
 
 

@@ -11,6 +11,7 @@
 -- gives every part the palette SurfaceAppearance (except Paint parts, which take a colour), and moves:
 --   pedestrians            -> ReplicatedStorage.PedAssets
 --   Traffic_*              -> ReplicatedStorage.TrafficAssets (and a copy in CityAssets for parked cars)
+--   Garage_*               -> ReplicatedStorage.GarageAssets (the tuning garage interior)
 --   everything else        -> ServerStorage.CityAssets
 -- Then it lists anything still missing. Safe to run again: a newer import replaces the old copy.
 
@@ -78,6 +79,7 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 	local cityAssets = folder(ServerStorage, "CityAssets")
 	local pedAssets = folder(ReplicatedStorage, "PedAssets")
 	local trafficAssets = folder(ReplicatedStorage, "TrafficAssets")
+	local garageAssets = folder(ReplicatedStorage, "GarageAssets")
 
 	local wanted: { [string]: boolean } = {}
 	for _, names in AssetList do
@@ -131,6 +133,8 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 		end
 		if string.sub(name, 1, 4) == "Ped_" then
 			put(pedAssets, false)
+		elseif string.sub(name, 1, 7) == "Garage_" then
+			put(garageAssets, false) -- the tuning garage's interior, built on each client
 		elseif string.sub(name, 1, 8) == "Traffic_" then
 			put(cityAssets, true) -- parked cars in the city
 			put(trafficAssets, false) -- moving traffic on every client
@@ -152,6 +156,7 @@ function Importer.run(ids: { color: string, metal: string, rough: string })
 		local home = if string.sub(n, 1, 4) == "Ped_"
 			then pedAssets
 			elseif string.sub(n, 1, 8) == "Traffic_" then trafficAssets
+			elseif string.sub(n, 1, 7) == "Garage_" then garageAssets
 			else cityAssets
 		if not home:FindFirstChild(n) then
 			table.insert(missing, n)

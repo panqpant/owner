@@ -3,7 +3,7 @@
 -- turntable, the door slams, your rider (a ragdoll copy) is flung into the beanbag, and the camera cuts between
 -- shots while you pick colours, finishes and performance. Each purchase gets its own beat. Every sequence skips on
 -- a tap. Nothing here touches your real vehicle: the server restyles that ("Tune" -> "Tuned").
--- shortcut: the room is stand-in blocks until the Blender interior is imported (ReplicatedStorage.GarageAssets).
+-- The room is stand-in blocks, dressed with the Blender interior when ReplicatedStorage.GarageAssets has it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -180,6 +180,44 @@ local function buildRoom(): (Model, BasePart, BasePart, BasePart)
 	for _, p in room:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanTouch = false
+		end
+	end
+	-- the Blender interior (art/assets/workshop.py, filed into ReplicatedStorage.GarageAssets by AssetImporter):
+	-- the blocks above stay as invisible colliders, and the door, table and beanbag carry their art on welds
+	local assets = ReplicatedStorage:FindFirstChild("GarageAssets")
+	if assets and assets:FindFirstChild("Garage_Room") then
+		-- by bounding box: centred over (x, z), its bottom at y (showroom space)
+		local function place(name: string, x: number, y: number, z: number, carrier: BasePart?)
+			local src = assets:FindFirstChild(name)
+			if not src then
+				return
+			end
+			local m = src:Clone() :: Model
+			local box, size = m:GetBoundingBox()
+			m:PivotTo(at(x, y + size.Y / 2, z) * box:ToObjectSpace(m:GetPivot()))
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+					p.Anchored = carrier == nil
+					if carrier then
+						p.Massless = true
+						make("WeldConstraint", { Part0 = carrier, Part1 = p, Parent = p })
+					end
+				end
+			end
+			m.Parent = room
+		end
+		place("Garage_Room", 0, -1, 1)
+		place("Garage_Door", 0, door.Position.Y - SHOW.Position.Y - 9, DOOR_Z, door)
+		place("Garage_Turntable", 0, 0, TABLE_Z, turntable)
+		place("Garage_Beanbag", -27, 0, 26, beanbag)
+		local hide =
+			{ Floor = true, Ceiling = true, Back = true, Side = true, Front = true, Post = true, Lintel = true }
+		hide.Ring, hide.Pegboard, hide.Tool = true, true, true
+		for _, p in room:GetChildren() do
+			if p:IsA("BasePart") and (hide[p.Name] or p == door or p == turntable or p == beanbag) then
+				p.Transparency = 1
+			end
 		end
 	end
 	room.Parent = workspace

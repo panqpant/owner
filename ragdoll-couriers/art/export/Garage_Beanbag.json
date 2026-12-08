@@ -1,0 +1,19 @@
+{
+ "triangles": 348,
+ "parts": {
+  "Beanbag": {
+   "triangles": 348,
+   "centre": [
+    0.02,
+    1.85,
+    -0.0
+   ]
+  }
+ },
+ "size_studs": [
+  9.44,
+  3.7,
+  9.4
+ ],
+ "kind": "garage"
+}

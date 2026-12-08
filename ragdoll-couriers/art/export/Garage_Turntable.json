@@ -1,0 +1,19 @@
+{
+ "triangles": 2340,
+ "parts": {
+  "Turntable": {
+   "triangles": 2340,
+   "centre": [
+    0.0,
+    0.16,
+    -0.0
+   ]
+  }
+ },
+ "size_studs": [
+  27.0,
+  1.12,
+  27.0
+ ],
+ "kind": "garage"
+}

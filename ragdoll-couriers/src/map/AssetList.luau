@@ -101,6 +101,12 @@ return {
 		"Item_Hourglass",
 		"Item_RoutePin",
 	},
+	["5_garage"] = {
+		"Garage_Room",
+		"Garage_Door",
+		"Garage_Turntable",
+		"Garage_Beanbag",
+	},
 	["2_vehicles"] = {
 		"Vehicle_Moped",
 		"Vehicle_StuntBike",
