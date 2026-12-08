@@ -64,8 +64,8 @@ local function label(text: string, adornee: BasePart, height: number)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(240, 40)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-	gui.MaxDistance = 1500
-	gui.AlwaysOnTop = true
+	gui.MaxDistance = 400
+	gui.AlwaysOnTop = false -- labels showing through every wall looked like debug text
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
@@ -163,6 +163,14 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 	end
 	assert(k == n * n, `terrain has {k} cells, expected {n * n}`)
+	-- street life (art/map/world_streets.py): paved cells, kit props; the clients drive and walk the rest
+	local streets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WorldStreets"))
+	local paved = {}
+	for _, run in streets.paved do
+		for c = run[1], run[1] + run[2] - 1 do
+			paved[c] = true
+		end
+	end
 
 	local function cellAt(x: number, z: number): number
 		local i = math.clamp(math.round(x / cell), 0, n - 1)
@@ -197,7 +205,8 @@ function WorldBuilder.build(offset: Vector3?)
 					local c = cellAt(x, z)
 					local m = M[c]
 					local top = if m == 6 then 0 elseif m == 7 then H[c] + 8 else -math.huge
-					hs[ix][iz], lows[ix][iz], tops[ix][iz], mats[ix][iz] = h, low, top, MATERIALS[m]
+					local mat = if paved[c] and m <= 1 then Enum.Material.Pavement else MATERIALS[m]
+					hs[ix][iz], lows[ix][iz], tops[ix][iz], mats[ix][iz] = h, low, top, mat
 					ylo = math.min(ylo, low)
 					yhi = math.max(yhi, h, top)
 				end
@@ -390,6 +399,40 @@ function WorldBuilder.build(offset: Vector3?)
 		print(`World {district}: {n} building meshes placed`)
 	end
 
+	-- street furniture from the city kit (ServerStorage.CityAssets), placed like MapBuilder places the old city's
+	local street = Instance.new("Folder")
+	street.Name = "Street"
+	street.Parent = world
+	local kit = cityAssets
+	local placedProps, missingProps = 0, {}
+	for i, pr in streets.props do
+		local template = kit and kit:FindFirstChild(pr.a)
+		if not (template and template:IsA("Model")) then
+			missingProps[pr.a] = true
+			continue
+		end
+		local model = template:Clone()
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		local c = streets.centres[pr.a]
+		local target = CFrame.new(origin + Vector3.new(pr.p[1], pr.p[2], pr.p[3])) * CFrame.Angles(0, math.rad(pr.r), 0)
+		-- the model's bounding box lands where the kit puts the asset, whatever pivot the importer gave it
+		model:PivotTo((target * CFrame.new(c[1], c[2], c[3])) * model:GetBoundingBox():Inverse() * model:GetPivot())
+		model.Parent = street
+		placedProps += 1
+		if i % 300 == 0 then
+			task.wait()
+		end
+	end
+	local missingNames = {}
+	for name in missingProps do
+		table.insert(missingNames, name)
+	end
+	print(`World street: {placedProps} props placed; missing from CityAssets: {table.concat(missingNames, ", ")}`)
+
 	-- plazas, parks and yards: flat polygons as wedge fans
 	local plazas = Instance.new("Folder")
 	plazas.Name = "Plazas"
@@ -423,7 +466,6 @@ function WorldBuilder.build(offset: Vector3?)
 			m.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
 		end
 		m:SetAttribute("Kind", l.k)
-		label(l.n, m, tall / 2 + 8)
 	end
 	for _, h in plan.hubs do
 		local m = part(

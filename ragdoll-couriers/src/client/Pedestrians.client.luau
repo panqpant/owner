@@ -44,16 +44,51 @@ local function bucketKey(i: number, j: number): number
 	return (i + 1000) * 10000 + (j + 1000) -- numbers, not Vector2: userdata keys compare by identity
 end
 
-for _, walk in walks do
-	local seen = {}
-	for _, p in walk.points do
-		local key = bucketKey(math.floor(p.X / CELL), math.floor(p.Z / CELL))
-		if not seen[key] then
-			seen[key] = true
-			buckets[key] = buckets[key] or {}
-			table.insert(buckets[key], walk)
+local function addWalks(list: { WalkMath.Walk })
+	for _, walk in list do
+		local seen = {}
+		for _, p in walk.points do
+			local key = bucketKey(math.floor(p.X / CELL), math.floor(p.Z / CELL))
+			if not seen[key] then
+				seen[key] = true
+				buckets[key] = buckets[key] or {}
+				table.insert(buckets[key], walk)
+			end
 		end
 	end
+end
+addWalks(walks)
+
+-- the big world's pavements (art/map/world_streets.py), once WorldBuilder has built it
+local function worldWalks(world: Instance)
+	local at = world:GetAttribute("Origin")
+	if typeof(at) ~= "Vector3" then
+		return
+	end
+	local list = {}
+	for _, w in require(Shared:WaitForChild("WorldStreets")).walks do
+		local pts = {}
+		for k, p in w.p do
+			pts[k] = at + Vector3.new(p[1], p[2], p[3])
+		end
+		local walk = WalkMath.path(pts) :: WalkMath.Walk
+		walk.district = w.d
+		walk.weight = 3 * walk.length -- busy town pavements (Walks.density)
+		table.insert(list, walk)
+	end
+	addWalks(list)
+end
+local existingWorld = workspace:FindFirstChild("World")
+if existingWorld then
+	worldWalks(existingWorld)
+else
+	local conn
+	conn = workspace.ChildAdded:Connect(function(child)
+		if child.Name == "World" then
+			conn:Disconnect()
+			worldWalks(child)
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------- people

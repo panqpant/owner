@@ -40,28 +40,55 @@ type Car = {
 }
 local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
 local cars: { Car } = {}
-for _, loop in Traffic.loops do
-	local pts = {}
-	for k, p in loop.p do
-		pts[k] = origin + Vector3.new(p[1], p[2], p[3])
+local function addLoops(loops: { any }, base: Vector3)
+	for _, loop in loops do
+		local pts = {}
+		for k, p in loop.p do
+			pts[k] = base + Vector3.new(p[1], p[2], p[3])
+		end
+		table.insert(pts, pts[1]) -- loops are closed
+		local path = WalkMath.path(pts)
+		for _, c in loop.cars do
+			local n = #cars + 1
+			local paint = Color3.fromHex(if c.a == "Traffic_Taxi" then "ffd23f" else PAINT[(n * 3) % #PAINT + 1])
+			table.insert(cars, {
+				path = path,
+				offset = c.o,
+				speed = c.v,
+				asset = c.a,
+				paint = paint,
+				index = n,
+				lag = 0,
+				parts = {},
+				rest = {},
+			})
+		end
 	end
-	table.insert(pts, pts[1]) -- loops are closed
-	local path = WalkMath.path(pts)
-	for _, c in loop.cars do
-		local n = #cars + 1
-		local paint = Color3.fromHex(if c.a == "Traffic_Taxi" then "ffd23f" else PAINT[(n * 3) % #PAINT + 1])
-		table.insert(cars, {
-			path = path,
-			offset = c.o,
-			speed = c.v,
-			asset = c.a,
-			paint = paint,
-			index = n,
-			lag = 0,
-			parts = {},
-			rest = {},
-		})
+end
+addLoops(Traffic.loops, origin)
+-- the big world's streets (art/map/world_streets.py), once WorldBuilder has built it
+local function worldReady(world: Instance)
+	local at = world:GetAttribute("Origin")
+	if world.Name == "World" and typeof(at) == "Vector3" then
+		addLoops(require(Shared:WaitForChild("WorldStreets")).loops, at)
 	end
+end
+local worldAdded = false
+for _, child in workspace:GetChildren() do
+	if child.Name == "World" then
+		worldAdded = true
+		worldReady(child)
+	end
+end
+if not worldAdded then
+	local conn
+	conn = workspace.ChildAdded:Connect(function(child)
+		if child.Name == "World" then
+			conn:Disconnect()
+			task.wait(1) -- attributes are set as it's built
+			worldReady(child)
+		end
+	end)
 end
 
 local folder = Instance.new("Folder")

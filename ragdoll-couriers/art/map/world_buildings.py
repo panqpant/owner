@@ -74,78 +74,163 @@ def frame_of(b):
     return a, u, v, w, d
 
 
-def shaft(B, x0, v0, w, d, z0, z1, frame, glass):
-    """Glass between z0 and z1 on the footprint [x0, x0 + w] x [v0, v0 + d], floor bands and mullions in `frame`."""
+GLASS = ["tintdark", "tintdark", "tint", "tint", "chrome", "steel", "navy", "teal", "screen"]  # gold: rare, below
+TOWER_FRAMES = ["white", "white", "lightgrey", "charcoal", "concrete", "steel", "stone"]
+GLOWS = ["neonblue", "neonorange", "neongreen", "taillight", "gold"]
+
+
+def shaft(B, x0, v0, w, d, z0, z1, frame, glass, style):
+    """A tower body on [x0, x0 + w] x [v0, v0 + d] from z0 to z1 in one of three facade styles."""
     B.box((w - 1.4, d - 1.4, z1 - z0), (x0 + w / 2, v0 + d / 2, (z0 + z1) / 2), glass)
+    if style == "ribbon":  # solid spandrel band every floor, glass ribbons between
+        k = z0 + 3.5
+        while k <= z1 - 3:
+            B.box((w + 0.3, d + 0.3, 3.4), (x0 + w / 2, v0 + d / 2, k), frame)
+            k += 10
+        for cu, cv in ((0.6, 0.6), (w - 0.6, 0.6), (0.6, d - 0.6), (w - 0.6, d - 0.6)):
+            B.box((1.6, 1.6, z1 - z0), (x0 + cu, v0 + cv, (z0 + z1) / 2), frame)
+        return
+    pitch = 9 if style == "curtain" else 5.5
+    fin = 0.6 if style == "curtain" else 1.4
+    depth = 0.4 if style == "curtain" else 1.2
     k = z0
     while k <= z1 - 2:
-        B.box((w + 0.2, d + 0.2, 0.9), (x0 + w / 2, v0 + d / 2, k), frame)
+        B.box((w + 0.2, d + 0.2, 0.9 if style == "curtain" else 0.6), (x0 + w / 2, v0 + d / 2, k), frame)
         k += 10
     for length, along_u in ((w, True), (d, False)):
-        n = max(2, round(length / 9))
+        n = max(2, round(length / pitch))
         for i in range(n + 1):
             t = 0.4 + (length - 0.8) * i / n
-            for s in (0.3, (d if along_u else w) - 0.3):
+            for s in (0.3 - depth / 2, (d if along_u else w) - 0.3 + depth / 2):
                 at = (x0 + t, v0 + s) if along_u else (x0 + s, v0 + t)
-                B.box((0.7, 0.7, z1 - z0), (at[0], at[1], (z0 + z1) / 2), frame)
+                size = (fin, depth, z1 - z0) if along_u else (depth, fin, z1 - z0)
+                B.box(size, (at[0], at[1], (z0 + z1) / 2), frame)
 
 
-def tower(B, w, d, top, ground, rng):
-    frame = rng.choice(FRAMES)
-    glass = rng.choice(["tint", "tintdark"])
-    lobby = ground + 8
-    B.box((w, d, lobby), (w / 2, d / 2, lobby / 2), frame)
-    if top > 160 and min(w, d) > 24:  # setback: the upper third steps in
-        mid = lobby + (top - lobby) * rng.uniform(0.55, 0.7)
-        mid = lobby + round((mid - lobby) / 10) * 10
-        inset = min(w, d) * rng.uniform(0.12, 0.2)
-        shaft(B, 0, 0, w, d, lobby, mid, frame, glass)
-        B.box((w + 0.6, d + 0.6, 1.4), (w / 2, d / 2, mid + 0.7), "concrete")
-        shaft(B, inset, inset, w - 2 * inset, d - 2 * inset, mid, top, frame, glass)
-        rw, rd, rx = w - 2 * inset, d - 2 * inset, inset
+def crown(B, rx, rw, rd, top, frame, glass, rng, tallest):
+    """Roof of a tower: helipad, stepped glass top or plant deck, a lit band on some."""
+    B.box((rw + 0.6, rd + 0.6, 1.4), (rx + rw / 2, rx + rd / 2, top + 0.7), frame)  # parapet
+    pick = rng.random()
+    if min(rw, rd) > 26 and pick < 0.3:  # helipad (helicopter drops land here)
+        B.box((rw * 0.7, rd * 0.7, 1.2), (rx + rw / 2, rx + rd / 2, top + 1.4), "charcoal")
+        B.cyl(min(rw, rd) * 0.3, 0.2, (rx + rw / 2, rx + rd / 2, top + 2.05), "yellow")
+        B.cyl(min(rw, rd) * 0.3 - 1, 0.25, (rx + rw / 2, rx + rd / 2, top + 2.1), "charcoal")
+        h = min(rw, rd) * 0.22
+        B.box((1.2, 0.2 + h, 0.3), (rx + rw / 2 - h * 0.35, rx + rd / 2, top + 2.3), "white")
+        B.box((1.2, 0.2 + h, 0.3), (rx + rw / 2 + h * 0.35, rx + rd / 2, top + 2.3), "white")
+        B.box((h * 0.7, 1.2, 0.3), (rx + rw / 2, rx + rd / 2, top + 2.3), "white")
+    elif pick < 0.5:  # stepped glass crown
+        sw, sd, z = rw, rd, top
+        for _ in range(rng.choice((2, 3))):
+            sw, sd = sw * 0.72, sd * 0.72
+            hh = rng.uniform(6, 12)
+            B.box((sw, sd, hh), (rx + rw / 2, rx + rd / 2, z + hh / 2), glass)
+            B.box((sw + 0.6, sd + 0.6, 1.0), (rx + rw / 2, rx + rd / 2, z + hh), frame)
+            z += hh
+        if tallest:
+            B.cyl(0.6, 34, (rx + rw / 2, rx + rd / 2, z + 17), "steel")
+            B.cyl(1.2, 2, (rx + rw / 2, rx + rd / 2, z + 35), "taillight")
+    else:  # plant deck
+        B.box((rw * 0.35, rd * 0.3, 5), (rx + rw * 0.33, rx + rd * 0.62, top + 3.2), "grey")
+        B.box((rw * 0.2, rd * 0.2, 3), (rx + rw * 0.72, rx + rd * 0.3, top + 2.2), "lightgrey")
+        for i in range(3):
+            B.cyl(1.3, 2.5, (rx + rw * (0.25 + i * 0.22), rx + rd * 0.25, top + 2.4), "steel")
+        if tallest:
+            B.cyl(0.6, 30, (rx + rw / 2, rx + rd / 2, top + 16), "steel")
+            B.cyl(1.2, 2, (rx + rw / 2, rx + rd / 2, top + 31), "taillight")
+    if rng.random() < 0.35:  # a lit band under the roof line
+        B.box((rw + 0.5, rd + 0.5, 1.0), (rx + rw / 2, rx + rd / 2, top - 3), rng.choice(GLOWS))
+
+
+def shopfront(B, x0, x1, ground, rng, sign=True):
+    """Street-level shop on the front face between x0 and x1: glass, door, awning, sign board."""
+    w = x1 - x0
+    mid = (x0 + x1) / 2
+    B.box((w - 1, 0.5, 6.4), (mid, -0.1, ground + 3.6), "tint")
+    B.box((3.4, 0.6, 5.8), (mid, -0.15, ground + 2.9), "glass")
+    B.box((w - 0.6, 0.6, 1.2), (mid, -0.2, ground + 0.6), "charcoal")  # stall riser
+    B.box((w - 0.4, 3.6, 0.4), (mid, -1.8, ground + 7.4), rng.choice(AWNINGS))
+    if sign:
+        B.box((w * 0.7, 0.5, 2.0), (mid, -0.25, ground + 9.0), rng.choice(["cream", "white", "black", "navy", "red"]))
+
+
+def tower(B, w, d, top, ground, rng, tallest):
+    frame = rng.choice(TOWER_FRAMES)
+    glass = "gold" if rng.random() < 0.05 else rng.choice(GLASS)
+    style = rng.choice(["curtain", "curtain", "ribbon", "piers"])
+    podium = ground + (16 if min(w, d) > 30 else 9)
+    # podium: shops all along the front, a stone or concrete base around the rest
+    base = rng.choice(["stone", "concrete", "charcoal", "lightgrey"])
+    B.box((w, d, podium), (w / 2, d / 2, podium / 2), base)
+    bays = max(1, int(w // 16))
+    for i in range(bays):
+        shopfront(B, i * w / bays + 0.5, (i + 1) * w / bays - 0.5, ground, rng)
+    if podium > ground + 12:
+        B.box((w - 2, 0.4, 4), (w / 2, -0.05, ground + 12.5), "tintdark")  # first-floor glazing
+    B.box((w + 0.8, d + 0.8, 1.2), (w / 2, d / 2, podium), "concrete")
+    inset = 1.5 if min(w, d) > 20 else 0.0
+    x0, w1, d1 = inset, w - 2 * inset, d - 2 * inset
+    if top > 160 and min(w1, d1) > 24:  # setback: the upper third steps in
+        mid = podium + (top - podium) * rng.uniform(0.55, 0.7)
+        mid = podium + round((mid - podium) / 10) * 10
+        step = min(w1, d1) * rng.uniform(0.12, 0.2)
+        shaft(B, x0, x0, w1, d1, podium, mid, frame, glass, style)
+        B.box((w1 + 0.6, d1 + 0.6, 1.4), (x0 + w1 / 2, x0 + d1 / 2, mid + 0.7), "concrete")
+        shaft(B, x0 + step, x0 + step, w1 - 2 * step, d1 - 2 * step, mid, top, frame, glass, style)
+        crown(B, x0 + step, w1 - 2 * step, d1 - 2 * step, top, frame, glass, rng, tallest)
     else:
-        shaft(B, 0, 0, w, d, lobby, top, frame, glass)
-        rw, rd, rx = w, d, 0
-    B.box((min(12, w - 4), 0.4, 5), (w / 2, -0.05, ground + 2.7), "tint")  # lobby glazing
-    B.box((min(14, w - 2), 3.4, 0.5), (w / 2, -1.6, ground + 6.4), "charcoal")  # canopy
-    B.box((rw + 0.6, rd + 0.6, 1.4), (rx + rw / 2, rx + rd / 2, top + 0.7), "concrete")  # parapet
-    B.box((rw * 0.35, rd * 0.3, 4), (rx + rw * 0.35, rx + rd * 0.6, top + 3), "grey")  # roof plant
-    B.box((rw * 0.2, rd * 0.2, 3), (rx + rw * 0.72, rx + rd * 0.3, top + 2.5), "lightgrey")
-    if top > 320:  # only the skyline's tallest get a mast
-        B.cyl(0.6, 30, (rx + rw / 2, rx + rd / 2, top + 16), "steel")
-        B.cyl(1.2, 2, (rx + rw / 2, rx + rd / 2, top + 31), "taillight")
+        shaft(B, x0, x0, w1, d1, podium, top, frame, glass, style)
+        crown(B, x0, w1, d1, top, frame, glass, rng, tallest)
 
 
 def block(B, w, d, top, ground, rng, door):
     wall = rng.choice(WALLS)
-    B.box((w, d, top), (w / 2, d / 2, top / 2), wall)
-    B.box((w + 0.6, d + 0.6, 1.0), (w / 2, d / 2, top + 0.5), "concrete")  # parapet
-    floors = max(1, int((top - ground) // 10))
     trim = "white" if wall not in ("white", "cream", "lightgrey") else "charcoal"
-    # windows on all four faces, every floor above the shop
+    B.box((w, d, top), (w / 2, d / 2, top / 2), wall)
+    plinth = rng.choice(["stone", "charcoal", "brick", "concrete"])
+    B.box((w + 0.4, d + 0.4, ground + 1.2), (w / 2, d / 2, (ground + 1.2) / 2), plinth)
+    # cornice: a deep moulding and a thin band under it
+    B.box((w + 1.6, d + 1.6, 1.4), (w / 2, d / 2, top + 0.2), trim)
+    B.box((w + 0.8, d + 0.8, 0.6), (w / 2, d / 2, top - 1.6), trim)
+    floors = max(1, int((top - ground) // 10))
+    B.box((w + 0.5, d + 0.5, 0.5), (w / 2, d / 2, ground + 10), trim)  # string course over the shop floor
+    balconies = rng.random() < 0.4
+    tall_windows = rng.random() < 0.5
+    wh = 6.0 if tall_windows else 4.4
     for face, length, depth_at in ((0, w, -0.05), (1, w, d + 0.05), (2, d, -0.05), (3, d, w + 0.05)):
         n = max(1, int((length - 4) // 7))
         step = (length - 4) / n
         for f in range(1 if door else 0, floors):
             zc = ground + f * 10 + 5
-            if zc + 3 > top:
+            if zc + wh / 2 + 1 > top:
                 break
             for i in range(n):
                 t = 2 + step * (i + 0.5)
+                out = -1 if face in (0, 2) else 1
                 if face < 2:
-                    B.box((3.0, 0.4, 4.4), (t, depth_at, zc), trim)
-                    B.box((2.4, 0.5, 3.8), (t, depth_at, zc), "tintdark")
+                    B.box((3.0, 0.4, wh), (t, depth_at, zc), trim)
+                    B.box((2.4, 0.5, wh - 0.6), (t, depth_at, zc), "tintdark")
+                    if balconies and face == 0 and f > 0:
+                        B.box((3.6, 2.0, 0.4), (t, depth_at + out * 1.0, zc - wh / 2 - 0.2), "concrete")
+                        B.box((3.6, 0.2, 1.6), (t, depth_at + out * 2.0, zc - wh / 2 + 0.8), "charcoal")
+                    elif (i + f) % 4 == 1:
+                        B.box((1.6, 1.0, 1.0), (t + 1.2, depth_at + out * 0.5, zc - wh / 2 - 0.4), "lightgrey")  # AC unit
                 else:
-                    B.box((0.4, 3.0, 4.4), (depth_at, t, zc), trim)
-                    B.box((0.5, 2.4, 3.8), (depth_at, t, zc), "tintdark")
+                    B.box((0.4, 3.0, wh), (depth_at, t, zc), trim)
+                    B.box((0.5, 2.4, wh - 0.6), (depth_at, t, zc), "tintdark")
     if door:
-        B.box((w - 2, 0.5, 6), (w / 2, -0.1, ground + 3.6), "tint")  # shop window
-        B.box((3.4, 0.6, 5.6), (w / 2, -0.15, ground + 2.8), "glass")  # door
-        B.box((w - 1, 4, 0.4), (w / 2, -2, ground + 7.6), rng.choice(AWNINGS))  # awning
-        B.box((w - 4, 0.4, 2.2), (w / 2, -0.2, ground + 9.2), "cream")  # sign board
+        bays = max(1, int(w // 14))
+        for i in range(bays):
+            shopfront(B, i * w / bays + 0.4, (i + 1) * w / bays - 0.4, ground, rng)
+    roof = top + 0.9
     if rng.random() < 0.5:
-        B.cyl(2.2, 6, (w * 0.7, d * 0.6, top + 3), "wood")  # water tank
-    B.box((3, 3, 2), (w * 0.3, d * 0.4, top + 1), "lightgrey")  # vent
+        B.cyl(2.2, 6, (w * 0.7, d * 0.6, roof + 3), "wood")  # water tank
+        for sx in (-1.4, 1.4):
+            B.box((0.4, 0.4, 3), (w * 0.7 + sx, d * 0.6, roof + 0.2), "charcoal")
+    B.box((3, 3, 2), (w * 0.3, d * 0.4, roof + 1), "lightgrey")  # vent
+    if min(w, d) > 14:
+        B.box((5, 5, 4), (w * 0.25, d * 0.75, roof + 2), wall)  # stair hut
+        B.box((5.6, 5.6, 0.5), (w * 0.25, d * 0.75, roof + 4.2), trim)
 
 
 class Chunks:
@@ -184,7 +269,7 @@ def build(plan, sheet):
         ground = (b["door"][1] - y0) if "door" in b else 1.0
         B = Builder(m, o, u, v, y0)
         if b["f"] >= 7 and not (b["f"] <= 14 and rng.random() < 0.4):  # some mid-height ones in brick and colour
-            tower(B, w, d, top, ground, rng)
+            tower(B, w, d, top, ground, rng, top > 320)
         else:
             block(B, w, d, top, ground, rng, "door" in b)
         ch.add(key, (len(m.bm.faces) - before) * 2)

@@ -241,6 +241,20 @@ def build(plan, ground):
         elif road.kind == "street":
             line(0, 0.35, "white", True)
 
+        # zebra crossings a sample back from every junction mouth on town avenues and streets
+        if road.town and road.kind in ("avenue", "street"):
+            for k in ks[1:]:
+                if clear[k] == clear[k - 1]:
+                    continue
+                span = list(range(k + 1, k + 4)) if clear[k] else list(range(k - 4, k - 1))
+                if span[0] < 0 or span[-1] >= n or not all(clear[j] for j in span):
+                    continue
+                d = -road.hw + 2.5
+                while d <= road.hw - 2.5:
+                    ch.strip(road, span, "d", lambda p, d=d: road.off(p, d + 0.8, 0.04), lambda p, d=d: road.off(p, d - 0.8, 0.04), "white", 0.04)
+                    d += 3.2
+                stats["crossings"] = stats.get("crossings", 0) + 1
+
         # edges, each side: pavement (towns) or shoulder (+ barrier on motorways), then a verge down into the ground
         for side in (1, -1):
             def free(k, extra, side=side):
