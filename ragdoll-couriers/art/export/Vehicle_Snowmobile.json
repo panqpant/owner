@@ -10,11 +10,27 @@
    ]
   },
   "Body": {
-   "triangles": 8028,
+   "triangles": 7448,
    "centre": [
     0.0,
-    -0.328,
+    -0.425,
     3.272
+   ]
+  },
+  "Glass": {
+   "triangles": 108,
+   "centre": [
+    0.0,
+    0.6,
+    -2.45
+   ]
+  },
+  "Lights": {
+   "triangles": 472,
+   "centre": [
+    0.0,
+    -0.18,
+    -5.8
    ]
   }
  },

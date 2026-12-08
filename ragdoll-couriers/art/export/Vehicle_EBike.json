@@ -10,7 +10,7 @@
    ]
   },
   "Body": {
-   "triangles": 6020,
+   "triangles": 5784,
    "centre": [
     0.0,
     0.525,
@@ -23,6 +23,14 @@
     0.0,
     1.27,
     1.95
+   ]
+  },
+  "Lights": {
+   "triangles": 236,
+   "centre": [
+    0.0,
+    1.0,
+    -1.98
    ]
   },
   "FrontWheel": {

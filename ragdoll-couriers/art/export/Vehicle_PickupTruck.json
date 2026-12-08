@@ -1,5 +1,5 @@
 {
- "triangles": 22236,
+ "triangles": 22280,
  "parts": {
   "Paint": {
    "triangles": 616,
@@ -10,11 +10,43 @@
    ]
   },
   "Body": {
-   "triangles": 8980,
+   "triangles": 7144,
    "centre": [
     0.0,
     2.285,
     0.715
+   ]
+  },
+  "Glass": {
+   "triangles": 432,
+   "centre": [
+    0.0,
+    3.6,
+    -1.188
+   ]
+  },
+  "Lights": {
+   "triangles": 1360,
+   "centre": [
+    0.0,
+    3.365,
+    -2.695
+   ]
+  },
+  "PlateFront": {
+   "triangles": 44,
+   "centre": [
+    0.0,
+    -0.2,
+    -7.32
+   ]
+  },
+  "Plate": {
+   "triangles": 44,
+   "centre": [
+    0.0,
+    -0.25,
+    8.99
    ]
   },
   "FrontLeft": {
@@ -53,7 +85,7 @@
  "size_studs": [
   7.38,
   7.71,
-  16.47
+  16.56
  ],
  "seat": [
   0,

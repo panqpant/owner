@@ -72,17 +72,32 @@ def _badge(m: Mesh, loc, facing, r=0.42, ring="white", disc="red"):
     return flat
 
 
+_pending = []  # zone parts the helpers make (glass, lights, plates); the next _extra() call adds them
+
+
 def _zones(body: Mesh):
     """The tuning garage's paint zones (vault: Tuning Garage): the cream trims go to their own Trim part, and a Box
-    part waits for the courier box walls (or a truck's cargo box). Both keep the palette texture in game, tinted."""
+    part waits for the courier box walls (or a truck's cargo box). Both keep the palette texture in game, tinted.
+    Glass and headlights go to Glass and Lights parts, for the window tint and headlight colour."""
     trim, box = Mesh("Trim"), Mesh("Box")
     trim.flat = box.flat = "white"
-    body.route = {"cream": trim}
+    glass, lights = Mesh("Glass"), Mesh("Lights")
+    body.route = {"cream": trim, "glass": glass, "tint": glass, "headlight": lights}
+    _pending[:] = [glass, lights]
     return trim, box
+
+
+def _plate(name, size, loc):
+    """A number plate as its own part ("Plate" at the back, "PlateFront"); the game writes the owner's text on it."""
+    p = Mesh(name)
+    p.box(size, loc, "white", bevel=0.04)
+    _pending.append(p)
 
 
 def _extra(*meshes):
     """The zone parts that got any faces (a vehicle with no cream trim has no Trim part)."""
+    meshes = (*meshes, *_pending)
+    _pending.clear()
     return [m.done() for m in meshes if len(m.bm.faces)]
 
 
@@ -159,7 +174,7 @@ def scooter(rocket=False):
         body.cyl(0.16, 0.09, (sx * 0.8, 1.86, 2.22), "glass", rot=(90, 0, 0), segments=16, bevel=0)
         body.box((0.22, 0.18, 0.14), (sx * 0.55, -2.35, -0.05), "orange", bevel=0.05)  # indicators
     body.box((0.6, 0.22, 0.22), (0, -2.5, -0.05), "taillight", bevel=0.07)
-    body.box((0.8, 0.08, 0.5), (0, -2.55, -0.55), "white", bevel=0.04)  # number plate
+    _plate("Plate", (0.8, 0.08, 0.5), (0, -2.55, -0.55))  # number plate
     body.tube((-0.7, -2.6, -0.85), (0.7, -2.6, -0.85), 0.07, "chrome")  # rear bumper bar
     # Rear rack and the courier box
     for sx in (-1, 1):
@@ -352,6 +367,7 @@ def van(box=False):
     for sx in (-1, 1):
         body.box((0.12, 0.6, 0.9), (sx * 2.6, -6.3, -0.75), "rubber", bevel=0.03)  # mud flaps
     body.box((6.4, 0.5, 0.5), (0, -6.45, -0.25), "charcoal", bevel=0.18)  # rear bumper
+    _plate("Plate", (1.5, 0.1, 0.42), (0, -6.74, -0.25))
     for sx in (-1, 1):
         body.box((0.7, 0.12, 0.42), (sx * (2.15 if box else 2.5), -6.5 if box else -6.34, 0.6), "taillight", bevel=0.08)
     _cabover(paint, body, colour)
@@ -458,7 +474,7 @@ def pickup():
         body.tube((sx * 1.6, 7.35, -0.3), (sx * 1.6, 7.35, 1.6), 0.12, "steel")  # bull bar uprights
     body.sweep([(-2.6, 7.3, 0.2), (-2.4, 7.4, 1.6), (2.4, 7.4, 1.6), (2.6, 7.3, 0.2)], 0.12, "steel")
     body.box((6.4, 0.6, 0.6), (0, 7.0, -0.2), "charcoal", bevel=0.2)  # front bumper
-    body.box((1.5, 0.1, 0.42), (0, 7.32, -0.2), "white", bevel=0.04)  # plate
+    _plate("PlateFront", (1.5, 0.1, 0.42), (0, 7.32, -0.2))
     # Cab: tall enough for a seated rider (the Van's 5.25 roof, measured in play)
     paint.box((6.0, 4.0, 5.0), (0, 1.05, 2.75), colour, bevel=0.6, segments=3)
     body.box((6.04, 3.9, 0.3), (0, 1.05, 0.7), "charcoal", bevel=0.12)  # belt line
@@ -496,6 +512,7 @@ def pickup():
     paint.box((5.6, 0.28, 1.4), (0, by - bd / 2 + 0.14, 0.95), colour, bevel=0.1)  # tailgate
     _badge(body, (0, by - bd / 2, 1.0), "-y", 0.45, disc="red")
     body.box((6.4, 0.5, 0.5), (0, by - bd / 2 - 0.3, -0.25), "charcoal", bevel=0.18)  # rear bumper
+    _plate("Plate", (1.5, 0.1, 0.42), (0, by - bd / 2 - 0.59, -0.25))
     # Roll bar behind the cab with two more spotlights
     for sx in (-1, 1):
         body.tube((sx * 2.6, -1.6, 1.8), (sx * 2.3, -1.6, 4.4), 0.14, "chrome")
@@ -563,7 +580,7 @@ def deliverytruck():
     body.box((7.6, 0.8, 0.8), (0, cy + cd / 2 + 0.3, 0.0), "charcoal", bevel=0.25)  # bumper
     for sx in (-1, 1):
         body.cyl(0.24, 0.2, (sx * 2.9, cy + cd / 2 + 0.72, 0.0), "headlight", rot=(90, 0, 0), segments=16, bevel=0.03)  # fog lamps
-    body.box((1.8, 0.1, 0.5), (0, cy + cd / 2 + 0.72, 0.0), "white", bevel=0.04)  # plate
+    _plate("PlateFront", (1.8, 0.1, 0.5), (0, cy + cd / 2 + 0.72, 0.0))
     # Under the box: a chrome fuel tank, side guards, mud flaps
     body.cyl(0.6, 2.4, (3.0, 0.3, -0.1), "chrome", rot=(90, 0, 0), segments=24, bevel=0.1)
     for sx in (-1, 1):
@@ -572,6 +589,7 @@ def deliverytruck():
         body.box((0.12, 0.9, 1.1), (sx * 3.0, ry - 1.9, -0.6), "rubber", bevel=0.03)
         body.box((0.9, 0.15, 0.5), (sx * 2.8, -8.45, 0.5), "taillight", bevel=0.08)
     body.box((7.2, 0.5, 0.5), (0, -8.5, -0.2), "charcoal", bevel=0.18)  # rear bumper
+    _plate("Plate", (1.6, 0.1, 0.45), (0, -8.79, -0.2))
     # Arches
     for y in (fy, ry):
         for sx in (-1, 1):
@@ -615,7 +633,7 @@ def _cabover(paint, body, colour):
         x = -1.0 + i * 0.5
         body.box((0.3, 0.16, 0.7 - abs(x) * 0.25), (x, 5.98, 0.75 + abs(x) * 0.12), "charcoal", bevel=0.06)
     body.box((6.4, 0.6, 0.55), (0, 6.15, -0.1), "charcoal", bevel=0.2)  # front bumper
-    body.box((1.6, 0.1, 0.45), (0, 6.47, -0.1), "white", bevel=0.04)  # plate
+    _plate("PlateFront", (1.6, 0.1, 0.45), (0, 6.47, -0.1))
     # Roof: a sign box with the badge, lit beacons at each end
     body.box((3.2, 1.0, 0.9), (0, 3.6, 5.8), "white", bevel=0.25, segments=3)
     _badge(body, (0, 4.1, 5.8), "+y", 0.36, disc="red")
@@ -795,6 +813,7 @@ def semi():
         trailer.box((0.12, 0.9, 1.2), (sx * 3.0, -23.6, -0.55), "rubber", bevel=0.03)  # mud flaps
         trailer.box((1.0, 0.15, 0.5), (sx * 3.0, ty - td / 2 - 0.15, 0.9), "taillight", bevel=0.08)
     trailer.box((6.4, 0.3, 0.3), (0, ty - td / 2 - 0.2, -0.3), "steel", bevel=0.08)  # under-ride bar
+    _plate("TrailerPlate", (1.5, 0.1, 0.42), (0, ty - td / 2 - 0.4, -0.3))  # "Trailer...": welds to the trailer
     trailer.cyl(0.35, 0.3, kingpin, "steel", segments=16, bevel=0.03)
     objs += [paint.done(), body.done(), *_extra(trim, boxz), trailer.done(), tbox.done()]
     twheels = {}

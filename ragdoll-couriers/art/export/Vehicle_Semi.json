@@ -1,5 +1,5 @@
 {
- "triangles": 21516,
+ "triangles": 21560,
  "parts": {
   "FrontLeft": {
    "triangles": 1520,
@@ -42,11 +42,35 @@
    ]
   },
   "Body": {
-   "triangles": 5512,
+   "triangles": 4884,
    "centre": [
     0.0,
     3.7,
     -1.555
+   ]
+  },
+  "Glass": {
+   "triangles": 540,
+   "centre": [
+    0.0,
+    4.093,
+    -1.593
+   ]
+  },
+  "Lights": {
+   "triangles": 88,
+   "centre": [
+    0.0,
+    1.65,
+    -8.73
+   ]
+  },
+  "TrailerPlate": {
+   "triangles": 44,
+   "centre": [
+    0.0,
+    -0.3,
+    25.1
    ]
   },
   "TrailerBody": {
@@ -101,7 +125,7 @@
  "size_studs": [
   8.5,
   10.35,
-  34.76
+  34.86
  ],
  "seat": [
   0,

@@ -38,6 +38,9 @@ def moped(game=False):
     """game=True: the in-game build (art/assets/vehicles.py): an open crate the size of the Scooter's courier box
     (the moped carries what the Scooter carries) instead of the closed box, and no smoke mesh (a ParticleEmitter)."""
     paint, body, smoke = Mesh("Paint"), Mesh("Body"), Mesh("Smoke")
+    lights = Mesh("Lights")
+    if game:  # the tuning garage's headlight colour (art/assets/vehicles.py _zones)
+        body.route = {"headlight": lights}
     colour = "coral"  # faded: the factory red long gone
     fy, ry, r = 2.15, -2.05, 0.78
 
@@ -93,7 +96,7 @@ def moped(game=False):
     body.cyl(0.11, 0.2, (0.55, -2.3, -0.95), "charcoal", rot=(90, 0, 0), segments=12, bevel=0.03)
     if game:
         _crate(body)
-        return [paint.done(), body.done(),
+        return [paint.done(), body.done(), lights.done(),
                 _wheel("FrontWheel", r, 0.48, fy, "chrome", "white"),
                 _wheel("RearWheel", r, 0.48, ry, "rust", "grey")]
     # smoke: lumpy dark puffs, each a cluster (single spheres read as balloons)
