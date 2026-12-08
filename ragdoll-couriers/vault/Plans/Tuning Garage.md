@@ -8,6 +8,19 @@ A drive-in garage where you customise every part of every vehicle, with the dept
 The look, names, menus and camera are our own. Decisions so far are in [[Master Plan]] step 7. The questions
 for the owner are at the bottom.
 
+## Status
+- **7a built (8 Dec 2026, commit 79352c0), tested in Studio Play:**
+  - Working: the prompt at the bay; roll-in, door slam and rider fling into the beanbag; the paint and finish
+    tabs with the spray beat; a 15,000-coin Chrome purchase; drive-out and the camera hand-back; driving away.
+  - Not tested yet: the upgrade purchase and its rev beat (the test save is maxed), touch and gamepad.
+  - The room is stand-in blocks until the Blender interior is imported.
+  - **Paint zones:** the vehicle models have only one Paint part, and on some (the hovercraft) it's a thin stripe.
+    Trim and Box parts don't exist yet, so those zones show greyed out.
+  - **Finishes:** Chrome uses the Foil material, which reads as glittery foil rather than a mirror. Every finish
+    needs judging on a properly painted vehicle.
+- Code: `src/client/Garage.luau`, `src/shared/Tuning.luau` (tests: `tests/tuning.spec.luau`), `Config.Tuning`, and
+  the server's `enterGarage`, `exitGarage` and `onTune` in `Main.server.luau`.
+
 ## The visit, shot by shot
 You can go in only without a job (so the anti-cheat and job timers never see it). Every beat can be skipped
 with any button, so repeat buyers aren't stuck watching it.
@@ -52,8 +65,9 @@ with any button, so repeat buyers aren't stuck watching it.
   blank if the filter fails.
 - **Underglow and light patterns:** the server sets an attribute; each client animates its own lights (steady,
   pulse or chase). Low-quality mode turns underglow off for other players.
-- **The existing Garage menu stays** for buying and switching vehicles; its Upgrade buttons move into the tuning
-  garage's Performance tab. One shop for looks and tuning; one menu for owning vehicles.
+- **The existing Garage menu stays** for buying and switching vehicles, and keeps its upgrade buttons (they work
+  anywhere, which matters on phones); the tuning garage's TUNE tab sells the same upgrades with the rev beat. Paint
+  moved out of the Garage menu into the tuning garage.
 
 ## The catalogue
 **17 vehicles:** Moped, Scooter, E-Bike, Cargo Bike, Stunt BMX, Van, Box Van, Pickup Truck, Delivery Truck,
@@ -75,7 +89,7 @@ Semi, Monster Truck, Snowmobile, Rocket Scooter, Cargo Boat, Hovercraft, Cargo H
 | Parcel box skin | Box colourways and badges | 10 | Any vehicle |
 | Bobblehead | Small figure on the dash or handlebar that wobbles with the ragdoll physics | 8 | Any vehicle |
 | Trail | Coloured trail behind you at speed | 10 | Any vehicle |
-| Performance | Engine, Suspension, Brakes, Padding, Cargo Hold: the existing 5 upgrades x 5 levels | 25 levels | Per vehicle (as now) |
+| Performance | Engine, Suspension, Brakes, Padding, Cargo Hold: the existing 5 upgrades x 5 levels | 25 levels | Every vehicle (as now) |
 
 **Kit slot names by family:**
 - **Cars and trucks:** Front bumper, Rear bumper, Side skirts, Roof (rack, light bar, spoiler), Exhaust,
