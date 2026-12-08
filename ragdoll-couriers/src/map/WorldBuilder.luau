@@ -264,6 +264,12 @@ function WorldBuilder.build(offset: Vector3?)
 						Vector3.new(r.w + 16, CLEAR, len + 2),
 						Enum.Material.Air
 					)
+					-- grass decoration blades grow through the road from the voxels just under it: Ground has none
+					terrain:FillBlock(
+						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -6, 0),
+						Vector3.new(r.w + 16, 4, len + 2),
+						Enum.Material.Ground
+					)
 				end
 			end
 			if i > 1 and i < count then
@@ -293,12 +299,13 @@ function WorldBuilder.build(offset: Vector3?)
 
 	-- road art (art/map/world_roads.py, File > Import 3D of art/export/world_roads.fbx): the meshes are the look,
 	-- the slabs above stay as invisible collision
-	local source = game:GetService("ServerStorage"):FindFirstChild("WorldRoads")
-		or workspace:FindFirstChild("world_roads")
-	local centres = require(folder:FindFirstChild("RoadMeshes") :: ModuleScript) :: { [string]: Vector3 }
-	if source then
-		local cityAssets = game:GetService("ServerStorage"):FindFirstChild("CityAssets")
-		local palette = cityAssets and cityAssets:FindFirstChildWhichIsA("SurfaceAppearance", true)
+	local cityAssets = game:GetService("ServerStorage"):FindFirstChild("CityAssets")
+	local palette = cityAssets and cityAssets:FindFirstChildWhichIsA("SurfaceAppearance", true)
+	-- places an imported art pack (meshes named as in its centres module); returns how many were placed
+	local function placeMeshes(source: Instance?, centres: { [string]: Vector3 }, parent: Instance): number
+		if not source then
+			return 0
+		end
 		local placed = 0
 		for _, m in source:GetDescendants() do
 			local at = centres[m.Name]
@@ -310,17 +317,25 @@ function WorldBuilder.build(offset: Vector3?)
 				if palette and not copy:FindFirstChildOfClass("SurfaceAppearance") then
 					palette:Clone().Parent = copy
 				end
-				copy.Parent = roads
+				copy.Parent = parent
 				placed += 1
 			end
 		end
+		return placed
+	end
+	local roadCount = placeMeshes(
+		game:GetService("ServerStorage"):FindFirstChild("WorldRoads") or workspace:FindFirstChild("world_roads"),
+		require(folder:FindFirstChild("RoadMeshes") :: ModuleScript) :: { [string]: Vector3 },
+		roads
+	)
+	if roadCount > 0 then
 		for _, d in roads:GetDescendants() do
 			if d:IsA("BasePart") and not d:IsA("MeshPart") then
 				d.Transparency = 1
 			end
 		end
-		print(`World roads: {placed} road meshes placed, palette {palette ~= nil}`)
 	end
+	print(`World roads: {roadCount} road meshes placed, palette {palette ~= nil}`)
 
 	-- buildings: oriented blocks from the four plan corners, door pads for delivery spots
 	local blocks = Instance.new("Folder")
@@ -357,6 +372,22 @@ function WorldBuilder.build(offset: Vector3?)
 		if idx % 200 == 0 then
 			task.wait()
 		end
+	end
+
+	-- district building art (art/map/world_buildings.py): the greybox blocks of a district with art stay as collision
+	for _, district in { "downtown" } do
+		local mod = folder:FindFirstChild(district:sub(1, 1):upper() .. district:sub(2) .. "Meshes")
+		local src = game:GetService("ServerStorage")
+			:FindFirstChild("World" .. district:sub(1, 1):upper() .. district:sub(2))
+		local n = mod and placeMeshes(src, require(mod :: ModuleScript) :: { [string]: Vector3 }, blocks) or 0
+		if n > 0 then
+			for _, d in blocks:GetChildren() do
+				if d.Name == district and d:IsA("BasePart") and not d:IsA("MeshPart") then
+					d.Transparency = 1
+				end
+			end
+		end
+		print(`World {district}: {n} building meshes placed`)
 	end
 
 	-- plazas, parks and yards: flat polygons as wedge fans

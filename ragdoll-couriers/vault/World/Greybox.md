@@ -39,3 +39,15 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   studs past the edge, then banks at 0.6 rise per stud. Steep faces (> 0.55) show rock, not snow or grass, and
   streams on slopes over 15% are dry rocky gullies (voxel water stood up as walls there). About 45% of the
   river cells are mountain torrents and dry now; lowland rivers keep their water.
+- Grass blades grew through roads and pavements from the voxels just under them: WorldBuilder now lays a 4-stud
+  band of Ground (no decoration) under every road, as wide as the air clear.
+
+## Building art: Downtown (8 Dec)
+- `art/map/world_buildings.py` (`blender -b -P art/map/world_buildings.py -- downtown [--preview]`) builds each
+  plan building to its footprint, front on the door side: glass towers (lobby, setback, canopy, roof plant, a mast
+  only over 320 studs) for 7+ floors, else framed-window blocks with shopfronts, awnings, signs and roof tanks.
+  170 buildings, 22 meshes, about 217k triangles. Previews `art/previews/world_downtown_a/_b.png`.
+- Imported to `ServerStorage.WorldDowntown`; WorldBuilder places it from `World/DowntownMeshes.luau` and hides that
+  district's greybox blocks (kept as collision). Add the other districts to the `{ "downtown" }` list in
+  WorldBuilder as their art lands (pack `World<District>`, module `<District>Meshes`).
+- Next: the other districts' buildings, then hubs and set pieces.

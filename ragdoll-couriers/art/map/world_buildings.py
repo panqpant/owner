@@ -1,0 +1,248 @@
+"""Building art for the 6,000-stud world, district by district, in the old city kit's look (art/assets/world.py:
+office towers and apartment blocks), each built to its exact plan footprint and height.
+
+Run (Blender 5.3):  blender -b -P art/map/world_buildings.py -- downtown [--preview]
+Writes art/export/world_<sheet>.fbx (+ .json) and src/map/World/<Sheet>Meshes.luau for WorldBuilder.
+--preview renders art/previews/world_<sheet>.png instead of exporting.
+
+- 7 floors and up: glass tower, coloured lobby, floor bands every floor and mullions, canopy over the door,
+  parapet and roof plant (a spire on the tallest).
+- Under 7: a coloured block with framed windows every floor, a shopfront and awning on the door side, parapet,
+  water tanks and vents on the roof.
+Colours are palette swatches picked per building (every face on the atlas), so a whole chunk merges into one mesh;
+chunks roll over to a new mesh before Roblox's 20k triangle limit.
+"""
+
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+
+import lib  # noqa: E402
+from world_roads import CHUNK, WORLD, load_plan, to_blender  # noqa: E402
+
+WALLS = ["coral", "skyblue", "yellow", "pink", "teal", "orange", "cream", "brick", "tan", "white", "lightgrey"]
+FRAMES = ["navy", "charcoal", "white", "teal", "skyblue", "coral", "lightgrey", "black"]
+AWNINGS = ["coral", "skyblue", "yellow", "teal", "navy", "pink", "white"]
+LIMIT = 11000  # one big building adds up to ~8k
+
+
+class Builder:
+    """Boxes in a building's local frame (u along the front, v inwards from it, up), placed in world space."""
+
+    def __init__(self, mesh, origin, u, v, y0):
+        self.m, self.o, self.u, self.v, self.y0 = mesh, origin, u, v, y0
+
+    def box(self, size, at, colour, bevel=0.0):
+        """size (along u, along v, up); at = local centre (u, v, height above y0)."""
+        x = self.o[0] + self.u[0] * at[0] + self.v[0] * at[1]
+        z = self.o[1] + self.u[1] * at[0] + self.v[1] * at[1]
+        self.m.box(size, to_blender((x, self.y0 + at[2], z)), colour, rot=(0, 0, self.yaw_b), bevel=bevel)
+
+    @property
+    def yaw_b(self):
+        # local u in Blender plan coords is (u.x, -u.z): the rotation that takes +X to it
+        return math.degrees(math.atan2(-self.u[1], self.u[0]))
+
+    def cyl(self, r, h, at, colour):
+        x = self.o[0] + self.u[0] * at[0] + self.v[0] * at[1]
+        z = self.o[1] + self.u[1] * at[0] + self.v[1] * at[1]
+        self.m.cyl(r, h, to_blender((x, self.y0 + at[2], z)), colour, segments=10, bevel=0)
+
+
+def frame_of(b):
+    """Front edge = the footprint edge nearest the door. Returns origin (front-left corner), u, v, width, depth."""
+    c = [(b["c"][i], b["c"][i + 1]) for i in range(0, 8, 2)]
+    door = (b["door"][0], b["door"][2]) if "door" in b else None
+    best = None
+    for k in range(4):
+        a, e = c[k], c[(k + 1) % 4]
+        mid = ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2)
+        score = math.dist(mid, door) if door else -math.dist(a, e)  # no door: the longest side faces out
+        if best is None or score < best[0]:
+            best = (score, k)
+    k = best[1]
+    a, e, f = c[k], c[(k + 1) % 4], c[(k + 3) % 4]
+    w = math.dist(a, e)
+    d = math.dist(a, f)
+    u = ((e[0] - a[0]) / w, (e[1] - a[1]) / w)
+    v = ((f[0] - a[0]) / d, (f[1] - a[1]) / d)
+    return a, u, v, w, d
+
+
+def shaft(B, x0, v0, w, d, z0, z1, frame, glass):
+    """Glass between z0 and z1 on the footprint [x0, x0 + w] x [v0, v0 + d], floor bands and mullions in `frame`."""
+    B.box((w - 1.4, d - 1.4, z1 - z0), (x0 + w / 2, v0 + d / 2, (z0 + z1) / 2), glass)
+    k = z0
+    while k <= z1 - 2:
+        B.box((w + 0.2, d + 0.2, 0.9), (x0 + w / 2, v0 + d / 2, k), frame)
+        k += 10
+    for length, along_u in ((w, True), (d, False)):
+        n = max(2, round(length / 9))
+        for i in range(n + 1):
+            t = 0.4 + (length - 0.8) * i / n
+            for s in (0.3, (d if along_u else w) - 0.3):
+                at = (x0 + t, v0 + s) if along_u else (x0 + s, v0 + t)
+                B.box((0.7, 0.7, z1 - z0), (at[0], at[1], (z0 + z1) / 2), frame)
+
+
+def tower(B, w, d, top, ground, rng):
+    frame = rng.choice(FRAMES)
+    glass = rng.choice(["tint", "tintdark"])
+    lobby = ground + 8
+    B.box((w, d, lobby), (w / 2, d / 2, lobby / 2), frame)
+    if top > 160 and min(w, d) > 24:  # setback: the upper third steps in
+        mid = lobby + (top - lobby) * rng.uniform(0.55, 0.7)
+        mid = lobby + round((mid - lobby) / 10) * 10
+        inset = min(w, d) * rng.uniform(0.12, 0.2)
+        shaft(B, 0, 0, w, d, lobby, mid, frame, glass)
+        B.box((w + 0.6, d + 0.6, 1.4), (w / 2, d / 2, mid + 0.7), "concrete")
+        shaft(B, inset, inset, w - 2 * inset, d - 2 * inset, mid, top, frame, glass)
+        rw, rd, rx = w - 2 * inset, d - 2 * inset, inset
+    else:
+        shaft(B, 0, 0, w, d, lobby, top, frame, glass)
+        rw, rd, rx = w, d, 0
+    B.box((min(12, w - 4), 0.4, 5), (w / 2, -0.05, ground + 2.7), "tint")  # lobby glazing
+    B.box((min(14, w - 2), 3.4, 0.5), (w / 2, -1.6, ground + 6.4), "charcoal")  # canopy
+    B.box((rw + 0.6, rd + 0.6, 1.4), (rx + rw / 2, rx + rd / 2, top + 0.7), "concrete")  # parapet
+    B.box((rw * 0.35, rd * 0.3, 4), (rx + rw * 0.35, rx + rd * 0.6, top + 3), "grey")  # roof plant
+    B.box((rw * 0.2, rd * 0.2, 3), (rx + rw * 0.72, rx + rd * 0.3, top + 2.5), "lightgrey")
+    if top > 320:  # only the skyline's tallest get a mast
+        B.cyl(0.6, 30, (rx + rw / 2, rx + rd / 2, top + 16), "steel")
+        B.cyl(1.2, 2, (rx + rw / 2, rx + rd / 2, top + 31), "taillight")
+
+
+def block(B, w, d, top, ground, rng, door):
+    wall = rng.choice(WALLS)
+    B.box((w, d, top), (w / 2, d / 2, top / 2), wall)
+    B.box((w + 0.6, d + 0.6, 1.0), (w / 2, d / 2, top + 0.5), "concrete")  # parapet
+    floors = max(1, int((top - ground) // 10))
+    trim = "white" if wall not in ("white", "cream", "lightgrey") else "charcoal"
+    # windows on all four faces, every floor above the shop
+    for face, length, depth_at in ((0, w, -0.05), (1, w, d + 0.05), (2, d, -0.05), (3, d, w + 0.05)):
+        n = max(1, int((length - 4) // 7))
+        step = (length - 4) / n
+        for f in range(1 if door else 0, floors):
+            zc = ground + f * 10 + 5
+            if zc + 3 > top:
+                break
+            for i in range(n):
+                t = 2 + step * (i + 0.5)
+                if face < 2:
+                    B.box((3.0, 0.4, 4.4), (t, depth_at, zc), trim)
+                    B.box((2.4, 0.5, 3.8), (t, depth_at, zc), "tintdark")
+                else:
+                    B.box((0.4, 3.0, 4.4), (depth_at, t, zc), trim)
+                    B.box((0.5, 2.4, 3.8), (depth_at, t, zc), "tintdark")
+    if door:
+        B.box((w - 2, 0.5, 6), (w / 2, -0.1, ground + 3.6), "tint")  # shop window
+        B.box((3.4, 0.6, 5.6), (w / 2, -0.15, ground + 2.8), "glass")  # door
+        B.box((w - 1, 4, 0.4), (w / 2, -2, ground + 7.6), rng.choice(AWNINGS))  # awning
+        B.box((w - 4, 0.4, 2.2), (w / 2, -0.2, ground + 9.2), "cream")  # sign board
+    if rng.random() < 0.5:
+        B.cyl(2.2, 6, (w * 0.7, d * 0.6, top + 3), "wood")  # water tank
+    B.box((3, 3, 2), (w * 0.3, d * 0.4, top + 1), "lightgrey")  # vent
+
+
+class Chunks:
+    """One mesh per 500-stud chunk, rolling over to a new one past LIMIT triangles."""
+
+    def __init__(self, sheet):
+        self.sheet, self.current, self.tris, self.done = sheet, {}, {}, []
+
+    def mesh(self, x, z):
+        key = (int(x // CHUNK), int(z // CHUNK))
+        if key not in self.current or self.tris[key] > LIMIT:
+            idx = sum(1 for m in self.done if m.name.startswith(f"World_{self.sheet}_{key[0]}_{key[1]}_"))
+            self.current[key] = lib.Mesh(f"World_{self.sheet}_{key[0]}_{key[1]}_{idx}")
+            self.tris[key] = 0
+            self.done.append(self.current[key])
+        return key, self.current[key]
+
+    def add(self, key, tris):
+        self.tris[key] += tris
+
+
+def build(plan, sheet):
+    rng = random.Random(sheet)
+    ch = Chunks(sheet)
+    n = 0
+    for b in plan["buildings"]:
+        if b["s"] != sheet:
+            continue
+        o, u, v, w, d = frame_of(b)
+        cx = sum(b["c"][0::2]) / 4
+        cz = sum(b["c"][1::2]) / 4
+        key, m = ch.mesh(cx, cz)
+        before = len(m.bm.faces)
+        y0 = b["y"]
+        top = b["h"]
+        ground = (b["door"][1] - y0) if "door" in b else 1.0
+        B = Builder(m, o, u, v, y0)
+        if b["f"] >= 7 and not (b["f"] <= 14 and rng.random() < 0.4):  # some mid-height ones in brick and colour
+            tower(B, w, d, top, ground, rng)
+        else:
+            block(B, w, d, top, ground, rng, "door" in b)
+        ch.add(key, (len(m.bm.faces) - before) * 2)
+        n += 1
+    return ch, n
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    sheet = next((a for a in args if not a.startswith("--")), "downtown")
+    plan = load_plan()
+    lib.reset()
+    ch, n = build(plan, sheet)
+    objs = [m.done(sharp=40) for m in ch.done]
+    big = [(o.name, lib.tris([o])) for o in objs if lib.tris([o]) > 19000]
+    assert not big, big
+    print(f"{sheet}: {n} buildings, {len(objs)} meshes, {lib.tris(objs)} triangles")
+    if "--preview" in args:
+        preview(sheet, objs)
+        return
+    info = lib.export(f"world_{sheet}", objs)
+    name = sheet.title().replace("_", "")
+    with open(os.path.join(WORLD, f"{name}Meshes.luau"), "w", encoding="utf-8") as f:
+        f.write("-- Generated by art/map/world_buildings.py. Do not edit by hand.\n")
+        f.write("-- Each building mesh's centre in world-local studs (Roblox frame), for WorldBuilder.\nreturn {\n")
+        for part, p in sorted(info["parts"].items()):
+            x, y, z = p["centre"]
+            f.write(f"\t{part} = Vector3.new({x}, {y}, {z}),\n")
+        f.write("}\n")
+
+
+def preview(sheet, objs):
+    import bpy
+    from mathutils import Vector
+
+    lo, hi = lib.bounds(objs)
+    c = Vector([(lo[i] + hi[i]) / 2 for i in range(3)])
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.resolution_x, scene.render.resolution_y = 1600, 900
+    world = bpy.data.worlds.new("w")
+    world.color = (0.75, 0.85, 1.0)
+    scene.world = world
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 4
+    sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+    scene.collection.objects.link(sun)
+    for name, loc in (("a", c + Vector((-500, -650, 420))), ("b", c + Vector((-60, -260, 60)))):
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        cam.location = loc
+        cam.rotation_euler = (c - loc).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = 35
+        cam.data.clip_end = 5000
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+        scene.render.filepath = os.path.join(os.path.dirname(HERE), "previews", f"world_{sheet}_{name}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    main()

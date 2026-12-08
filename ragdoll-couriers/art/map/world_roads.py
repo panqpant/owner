@@ -322,4 +322,5 @@ def main():
     print(f"world roads: {len(objs)} meshes, {info['triangles']} triangles, {stats}")
 
 
-main()
+if __name__ == "__main__":
+    main()
