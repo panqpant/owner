@@ -367,8 +367,12 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			offer.label = if offer.to == "house" then "House" else "Depot"
 			offer.distance = (zones[offer.to].Position - zones[state.lastStop].Position).Magnitude
 		end
-		offer.pay =
-			math.floor(Offers.pay(item, offer.distance) * (if offer.address2 then Config.TwoDrop.bonus else 1) + 0.5)
+		offer.pay = math.floor(
+			Offers.pay(item, offer.distance)
+					* (if offer.address2 then Config.TwoDrop.bonus else 1)
+					* (if afloat then Config.BoatPay else 1)
+				+ 0.5
+		)
 		-- one EXPRESS job now and then (never a new player's first)
 		local anyExpress = false
 		for _, o in offers do

@@ -76,6 +76,9 @@ Config.MaxLockedOffers = 1 -- at most this many offers per board need a vehicle 
 Config.FirstParcel = "Pillow" -- base id: a brand-new player's first job is always a plain one, and it survives anything
 Config.OffersPerBoard = 3
 Config.TypicalJobDistance = 500 -- pay is for this distance; longer runs pay more (x0.6 to x2)
+-- Boat jobs pay x this: the quay's 8 docks are 300-450 studs from the slipway and often closer to each other, so on
+-- distance alone a 2.5M boat paid less than a scooter (48-366 coins a run in Play). x2 = a long land run's top factor.
+Config.BoatPay = 2
 
 -- Payout bonuses
 Config.SpeedBonus = 0.2 -- +20% if delivered within par time
