@@ -35,3 +35,7 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   each by `World/RoadMeshes.luau`, copies the palette SurfaceAppearance from CityAssets, and hides the slabs
   (they stay as collision). Re-run the script and re-import after any road change.
 - Terrain is cleared from 4 studs under every road: at 2, voxels poked through the meshes.
+- Cuttings and embankments (8 Dec): the exporter shapes the ground to every road: level 1 stud under it to 10
+  studs past the edge, then banks at 0.6 rise per stud. Steep faces (> 0.55) show rock, not snow or grass, and
+  streams on slopes over 15% are dry rocky gullies (voxel water stood up as walls there). About 45% of the
+  river cells are mountain torrents and dry now; lowland rivers keep their water.

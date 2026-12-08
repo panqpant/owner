@@ -332,28 +332,43 @@ def simplify3(line, eps=0.5):
     return simplify3(line[: bi + 1], eps)[:-1] + simplify3(line[bi:], eps)
 
 
+BANK = 0.6  # cutting and embankment slope (rise per stud out): about 31 degrees
+SHELF = 10  # studs of level ground each side of the road (pavement, verge)
+
+
 def carve(H, graded, wet, sea):
-    """Ground under and beside every road is set to the road's height (not under bridges: the river stays open)."""
-    k = 2  # px per grid cell
-    size = (N - 1) * k + 1
-    hi = Image.new("F", (size, size), 0)
-    mk = Image.new("L", (size, size), 0)
-    fe = Image.new("L", (size, size), 0)
-    dh, dm, df = ImageDraw.Draw(hi), ImageDraw.Draw(mk), ImageDraw.Draw(fe)
-    s = k / CELL
-    for r in reversed(graded):  # the most important road is drawn last and wins
-        line, wd = r["line"], r["width"]
-        for (x1, y1, z1), (x2, y2, z2) in zip(line, line[1:]):
-            seg = [(x1 * s, z1 * s), (x2 * s, z2 * s)]
-            dh.line(seg, fill=(y1 + y2) / 2 - 0.4, width=max(1, round((wd + 30) * s)))
-            df.line(seg, fill=255, width=max(1, round((wd + 30) * s)))
-            dm.line(seg, fill=255, width=max(1, round((wd + 12) * s)))
-    hi = np.asarray(hi)[::k, ::k]
-    m = np.asarray(mk)[::k, ::k] > 0
-    f = np.asarray(fe)[::k, ::k] > 0
+    """Shape the ground to every road: level 1 stud under it out to SHELF past the edge, then banks at BANK up
+    to the hillside (cuttings) or down to the land (embankments). Fills first, then cuts, so a road under another
+    is never buried. Open water is left alone (bridges)."""
     open_water = wet | sea
-    H = np.where(f & ~m & ~open_water, (H + hi) / 2, H)  # half-way bank beside the road
-    return np.where(m & ~open_water, hi, H)
+    H = H.copy()
+    reach = 80
+    segs = []
+    for r in graded:
+        half = r["width"] / 2 + SHELF
+        for (x1, y1, z1), (x2, y2, z2) in zip(r["line"], r["line"][1:]):
+            segs.append((x1, y1, z1, x2, y2, z2, half))
+
+    def field(x1, y1, z1, x2, y2, z2, half):
+        i0, i1 = max(0, int((min(x1, x2) - half - reach) // CELL)), min(N - 1, int((max(x1, x2) + half + reach) // CELL) + 1)
+        j0, j1 = max(0, int((min(z1, z2) - half - reach) // CELL)), min(N - 1, int((max(z1, z2) + half + reach) // CELL) + 1)
+        xs = np.arange(i0, i1 + 1) * CELL
+        zs = np.arange(j0, j1 + 1) * CELL
+        gx, gz = np.meshgrid(xs, zs)
+        dx, dz = x2 - x1, z2 - z1
+        ln2 = dx * dx + dz * dz or 1e-9
+        t = np.clip(((gx - x1) * dx + (gz - z1) * dz) / ln2, 0, 1)
+        d = np.hypot(gx - (x1 + t * dx), gz - (z1 + t * dz))
+        y = y1 + (y2 - y1) * t - 1.0  # just under the pavement and verge; the builder clears deeper under the road
+        return (slice(j0, j1 + 1), slice(i0, i1 + 1)), np.maximum(0, d - half) * BANK, y, d
+
+    for seg in segs:  # embankments
+        sl, out, y, d = field(*seg)
+        H[sl] = np.where((d < seg[6] + 40) & ~open_water[sl], np.maximum(H[sl], y - out), H[sl])
+    for seg in segs:  # cuttings and the level shelf
+        sl, out, y, d = field(*seg)
+        H[sl] = np.where((d < seg[6] + reach) & ~open_water[sl], np.minimum(H[sl], y + out), H[sl])
+    return H
 
 
 # ---------------------------------------------------------------- export
@@ -377,6 +392,13 @@ def main():
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
     H = carve(H, graded, wet, sea)
+    # steep faces show rock: snow or grass on a steep bank renders as a sheer icy or green wall
+    gz_, gx_ = np.gradient(H, CELL)
+    steep = np.hypot(gx_, gz_) > 0.55
+    mat = np.where(steep & np.isin(mat, (0, 1, 5)), 4, mat)
+    # streams down steep ground can't hold voxel water (it stands up as a wall): a dry rocky gully there
+    fz_, fx_ = np.gradient(F, CELL)
+    mat = np.where((mat == 7) & (np.hypot(fx_, fz_) > 0.15), 4, mat)
     ground = Grid(H)
 
     # buildings: every sheet's, minus any that overlaps a road or an earlier sheet's building
