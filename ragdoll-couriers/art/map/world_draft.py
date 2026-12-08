@@ -77,9 +77,10 @@ ISLANDS = {
     "Palm Key": blob(1150, 6350, 360, seed=3),
     "": blob(400, 5500, 120, n=7, seed=4),
 }
-LAKE = blob(4950, 2200, 380, seed=5)
-RIVER = [(4950, 2600), (4800, 3000), (4500, 3350), (4150, 3700), (3800, 4050), (3400, 4400), (2900, 4650), (2350, 4750), (1800, 4720)]
-CREEK = [(6400, 1500), (6100, 1900), (5700, 2150), (5300, 2250)]
+LAKE = blob(4900, 2150, 300, seed=5)
+RIVER = [(4900, 2400), (4950, 2600), (4800, 3000), (4500, 3350), (4150, 3700), (3800, 4050), (3400, 4400), (2900, 4650), (2350, 4750), (1800, 4720), (1350, 4680)]
+TARN = blob(6450, 1450, 120, n=8, seed=6)  # the creek's source: a meltwater lake under the summit
+CREEK = [(6420, 1520), (6100, 1900), (5600, 2150), (5150, 2200)]
 PEAKS = [(5600, 1150, 1.0, 900), (6600, 850, 0.85, 800), (7250, 1800, 0.8, 750), (4600, 900, 0.6, 700), (6250, 2250, 0.55, 650), (3700, 1700, 0.3, 700), (7600, 3000, 0.35, 700)]
 CANYON = [(6150, 3550), (6450, 3950), (6350, 4400), (6750, 4800), (6700, 5300), (7100, 5700), (7450, 5850)]
 DESERT = (6900, 4800, 1500)
@@ -93,13 +94,13 @@ HUBS = {
 ROADS = {  # (style, points); style: motorway, main, lane, mountain, trail
     "ring": ("motorway", blob(4100, 3950, 850, n=10, wobble=0.08, seed=9) + ["closed"]),
     "west motorway": ("motorway", [(3300, 4100), (2900, 4250), (2450, 4300), (2200, 4250)]),
-    "east motorway": ("motorway", [(4900, 3600), (5300, 3500), (5650, 3250), (6000, 3000), (6400, 3050), (6900, 3300)]),
+    "east motorway": ("motorway", [(4900, 3600), (5300, 3500), (5650, 3250), (6000, 3000), (6400, 3050)]),
     "south motorway": ("motorway", [(4500, 4750), (4800, 5300), (5300, 5900), (5900, 6400), (6500, 6700), (7100, 6800)]),
-    "coast road": ("main", [(2300, 4800), (2450, 5400), (2600, 6000), (2900, 6650), (3400, 7050), (3900, 7150), (4500, 7150), (5000, 7000), (5600, 6700), (6200, 6650)]),
-    "north coast road": ("main", [(2250, 4150), (2150, 3600), (2050, 3000), (2150, 2300), (2300, 1600), (2600, 900), (3100, 500)]),
-    "forest road": ("main", [(3600, 3300), (3700, 2700), (3600, 2100), (3900, 1700), (4400, 1900), (4600, 2250)]),
-    "dam road": ("main", [(5650, 3250), (5400, 2900), (5100, 2700), (4800, 2650), (4600, 2250)]),
-    "switchbacks": ("mountain", [(5100, 2700), (5350, 2350), (5150, 2150), (5450, 1950), (5200, 1750), (5500, 1600), (5300, 1400), (5600, 1150)]),
+    "coast road": ("main", [(2400, 4380), (2300, 4800), (2450, 5400), (2600, 6000), (2900, 6650), (3400, 7050), (3900, 7150), (4500, 7150), (5000, 7000), (5600, 6750), (6500, 6700)]),
+    "north coast road": ("main", [(2250, 4150), (2150, 3600), (2050, 3000), (2100, 2550), (2150, 2300), (2300, 1600)]),
+    "forest road": ("main", [(3600, 3300), (3700, 2700), (3600, 2100), (3900, 1700), (4300, 1800), (4450, 2100), (4450, 2500)]),
+    "dam road": ("main", [(5650, 3250), (5400, 2900), (5100, 2700), (4800, 2650), (4450, 2500)]),
+    "switchbacks": ("mountain", [(5100, 2700), (5450, 2500), (5400, 2300), (5600, 2100), (5400, 1900), (5650, 1700), (5400, 1500), (5600, 1150)]),
     "ridge road": ("mountain", [(5600, 1150), (6000, 950), (6600, 850), (7000, 1250), (7250, 1800), (7100, 2400), (6600, 2700), (6000, 3000)]),
     "canyon road": ("main", [(6400, 3050), (6550, 3700), (6900, 4400), (7150, 5100), (7300, 5700), (7100, 6200), (7100, 6800)]),
     "quarry road": ("lane", [(6900, 4400), (6500, 4800), (6250, 5200), (5700, 5500), (5300, 5900)]),
@@ -116,10 +117,35 @@ ROADS = {  # (style, points); style: motorway, main, lane, mountain, trail
     "canyon trail": ("trail", [(6600, 4100), (7000, 3900), (7400, 4300), (7600, 5000), (7200, 5300)]),
     "dune trail": ("trail", [(3400, 7050), (3000, 7000), (2700, 6600)]),
     "island road": ("lane", [(780, 4050), (1150, 4300), (1100, 4800), (700, 4900), (450, 4500), (780, 4050)]),
-    "gull road": ("lane", [(700, 2300), (1000, 2150), (1250, 2450), (1000, 2750), (700, 2600)]),
+    "gull road": ("lane", [(700, 2300), (1000, 2150), (1250, 2450), (1000, 2750), (700, 2600), (700, 2300)]),
 }
-BRIDGES = [("causeway", [(1950, 2550), (1350, 2480)])]
-RAIL = [(1900, 4500), (2450, 4500), (3200, 4350), (4000, 4150), (4700, 3800), (5300, 3600), (6000, 3150), (6500, 3300), (6800, 3700)]
+def snap_roads():
+    """Join each road end to the nearest road it meets. A hand-placed end that stops short of its junction reads as a
+    broken road, so every end must land on another road (or the causeway); anything further than 320 studs fails."""
+    lines = {k: catmull([p for p in pts if p != "closed"], closed=pts[-1] == "closed") for k, (_, pts) in ROADS.items()}
+    lines["causeway"] = BRIDGES[0][1]
+    loose = []
+    for k, (_, pts) in ROADS.items():
+        if pts[-1] == "closed":
+            continue
+        for end in (0, -1):
+            p = pts[end]
+            if math.dist(pts[0], pts[-1]) < 5:
+                continue  # a loop
+            dist, q = min((math.dist(p, q), q) for kk, line in lines.items() if kk != k for q in line)
+            if dist < 5:
+                continue
+            if dist > 320:
+                loose.append((k, p, round(dist)))
+            elif end == 0:
+                pts.insert(0, q)
+            else:
+                pts.append(q)
+    return loose
+
+
+BRIDGES = [("causeway", [(2100, 2550), (1250, 2450)])]
+RAIL = [(2250, 4500), (2450, 4500), (3200, 4350), (4000, 4150), (4700, 3800), (5300, 3600), (6050, 3150)]  # ends at Pinecrest station
 FERRIES = [[(2100, 4650), (1500, 4550), (1250, 4450)], [(2350, 5100), (1700, 5900), (1350, 6250)], [(1300, 4700), (1250, 5700), (1200, 6100)]]
 MONORAIL = blob(4150, 3900, 330, n=8, wobble=0.1, seed=11)
 CABLE_CAR = [(5450, 2700), (5600, 1150)]
@@ -152,7 +178,7 @@ LANDMARKS = [  # (x, y, label)
 
 SPOTS = {  # delivery spot samples by class (the real plan has many more; see the targets table)
     "boat": [(2250, 4800), (2000, 4600), (2700, 4680), (3200, 4480), (3700, 4130), (4100, 3770), (4550, 3300),
-             (4700, 2050), (5250, 2300), (4800, 2500), (1250, 4450), (1150, 4850), (550, 4800), (1350, 2550),
+             (4650, 2050), (5100, 2250), (4800, 2400), (1250, 4450), (1150, 4850), (550, 4800), (1350, 2550),
              (650, 2300), (1350, 6250), (950, 6550), (3700, 7350), (4400, 7300), (2800, 6800), (2450, 1300),
              (2050, 3300), (420, 5420), (2100, 5700)],
     "heli": [(4050, 3700), (4250, 3850), (4100, 4050), (3950, 3900), (5600, 1150), (6600, 850), (7250, 1800),
@@ -195,7 +221,8 @@ def terrain():
         d.polygon([P(*p) for p in catmull(pts, closed=True)], fill=255)
     water = Image.new("L", (n, n), 0)
     dw = ImageDraw.Draw(water)
-    dw.polygon([P(*p) for p in catmull(LAKE, closed=True)], fill=255)
+    for pond in (LAKE, TARN):
+        dw.polygon([P(*p) for p in catmull(pond, closed=True)], fill=255)
     for line, wid in ((RIVER, 70), (CREEK, 18)):
         dw.line([P(*p) for p in catmull(line)], fill=255, width=int(wid * S * 2), joint="curve")
     landf = np.asarray(land, dtype=np.float32) / 255 * (1 - np.asarray(water, dtype=np.float32) / 255)
@@ -237,7 +264,7 @@ def terrain():
     shallow = np.array([90, 175, 225])
     wat = deep * (1 - shore[..., None] * 1.3).clip(0, 1) + shallow * (shore[..., None] * 1.3).clip(0, 1)
     out = col * landf[..., None] + wat * (1 - landf[..., None])
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB"), landf
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB"), landf, land
 
 
 # ---------------------------------------------------------------- drawing
@@ -281,7 +308,7 @@ def town(d, cx, cy, r, count, seed, grid_angle=None, colour=(236, 232, 224)):
 
 
 def main(out):
-    img, landf = terrain()
+    img, landf, land = terrain()
     d = ImageDraw.Draw(img)
 
     # canyon floor and walls, drawn over the terrain so it reads as a cut
@@ -322,6 +349,16 @@ def main(out):
     town(d, 4300, 7150, 300, 40, 11, colour=(250, 225, 200))
     town(d, 5550, 1250, 160, 14, 12, colour=(205, 180, 150))
 
+    # rivers and lakes again, over the towns, so they run unbroken to the sea
+    water = Image.new("RGB", img.size, (64, 140, 210))
+    cut = Image.new("L", img.size, 0)  # only over land: the sea already has the river mouth
+    dc = ImageDraw.Draw(cut)
+    for pond in (LAKE, TARN):
+        dc.polygon([P(*p) for p in catmull(pond, closed=True)], fill=255)
+    for line, wid in ((RIVER, 70), (CREEK, 18)):
+        dc.line([P(*p) for p in catmull(line)], fill=255, width=int(wid * S * 2), joint="curve")
+    img.paste(water, (0, 0), Image.fromarray(np.minimum(np.asarray(cut), np.asarray(land))))
+
     # airfield
     for (x0, y0, x1, y1) in ((6100, 6950, 7500, 6950), (6500, 6600, 7300, 7350)):
         d.line([P(x0, y0), P(x1, y1)], fill=(70, 72, 78), width=int(110 * S))
@@ -335,6 +372,10 @@ def main(out):
         "mountain": ((95, 92, 90), 38, None),
         "lane": ((150, 130, 100), 30, None),
     }
+    loose = snap_roads()
+    if loose:
+        raise SystemExit(f"roads that end in nowhere: {loose}")
+    decks = []
     for _, (style, pts) in ROADS.items():
         closed = pts and pts[-1] == "closed"
         pts = [p for p in pts if p != "closed"]
@@ -348,8 +389,16 @@ def main(out):
         w = int(width * S)
         d.line(line, fill=(30, 30, 35), width=w + 4, joint="curve")
         d.line(line, fill=colour, width=w, joint="curve")
+        for a_, b_ in zip(line, line[1:]):  # over water: a bridge deck
+            mx, my = int((a_[0] + b_[0]) / 2), int((a_[1] + b_[1]) / 2)
+            if 0 <= mx < PX and 0 <= my < PX and landf[my, mx] < 0.5:
+                decks.append((a_, b_, w))
         if edge:
             dashed(d, line, edge, 2, 12, 10)
+    for a_, b_, w in decks:
+        d.line([a_, b_], fill=(30, 30, 35), width=w + 10)
+    for a_, b_, w in decks:
+        d.line([a_, b_], fill=(214, 214, 220), width=w + 2)
     for _, pts in BRIDGES:
         d.line([P(*p) for p in pts], fill=(30, 30, 35), width=int(46 * S) + 6)
         d.line([P(*p) for p in pts], fill=(200, 200, 205), width=int(46 * S))
@@ -421,7 +470,7 @@ def main(out):
     d = ImageDraw.Draw(full)
     x = PX + 40
     d.text((x, 40), "RAGDOLL COURIERS", font=font(42), fill=(255, 140, 0))
-    d.text((x, 92), "World map: draft 1", font=font(34), fill=(255, 255, 255))
+    d.text((x, 92), "World map: draft 2", font=font(34), fill=(255, 255, 255))
     d.text((x, 136), "8,000 x 8,000 studs, one streamed place", font=font(20), fill=(180, 185, 200))
     d.line([(x, 175), (x + PANEL - 80, 175)], fill=(255, 140, 0), width=3)
     y = 200

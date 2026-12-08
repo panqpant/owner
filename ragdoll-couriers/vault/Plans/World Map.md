@@ -1,6 +1,6 @@
 ---
 tags: [plan, world]
-status: draft 1 for the owner's sign-off (8 Dec 2026)
+status: draft 2 for the owner's sign-off (8 Dec 2026)
 ---
 # World Map (step 8)
 
