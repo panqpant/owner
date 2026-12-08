@@ -25,6 +25,25 @@ for the owner are at the bottom.
     Vehicles with no trim or box (Moped, Pickup, Snowmobile, Monster Truck, Heli, Plane) show that tab greyed.
   - **Finishes:** Chrome uses the Foil material, which reads as glittery foil rather than a mirror. Every finish
     needs judging on a properly painted vehicle.
+- **7b first pass (commit a88ff59, published as version 34), tested in Studio Play:**
+  - The owner called the beanbag tacky, and wanted a cooler entry and AAA-style menus (original, not a copy).
+    The beanbag and rider dismount are gone: the rider stays on. Entering is a cinematic: dark bay, door slam,
+    lamps clicking on one by one while the camera sweeps, then a WOBBLE WORKS title card on a dark band (white
+    on the lit garage was unreadable).
+  - The new menu is `src/client/GarageMenu.luau`: a left-hand list (Workshop > Respray / Finish / Extras /
+    Performance / Drive Out), with try-on on focus, a coins pill and input-specific hints. Keyboard tested;
+    mouse wheel, gamepad and touch aren't tested yet.
+  - Extras (`Config.Tuning.extras`): underglow (steady, pulse, strobe), speed trail and coloured tyre smoke.
+    The server writes them as `X_` attributes on Body, and `src/client/Extras.luau` draws them on every
+    client, so everyone sees everyone's. They're placed from the model's bounding box, about 1 stud up,
+    because the body part sits inside some art (the hovercraft skirt) and vehicles sink into the turntable.
+    Underglow uses a low PointLight: at body centre it washed the whole vehicle white.
+    Tested: buying the underglow, trail and smoke and seeing them in the preview. Not yet: a two-player
+    check that others see them, and pulse and strobe.
+  - Pedestrians: `Avatars.dressed` now keeps only avatars with clothing and a hair, hat or face. This fixed
+    the plain white walkers, but it hasn't been checked on a live server yet.
+  - Still to do in 7b: rims, tyres, headlights, horns, window tint, plates, box skins and bobbleheads.
+    Also restyle the other menus to match, and decide how Chrome should look.
 - Code: `src/client/Garage.luau`, `src/shared/Tuning.luau` (tests: `tests/tuning.spec.luau`), `Config.Tuning`, and
   the server's `enterGarage`, `exitGarage` and `onTune` in `Main.server.luau`.
 
