@@ -14,8 +14,12 @@ for the owner are at the bottom.
     tabs with the spray beat; a 15,000-coin Chrome purchase; drive-out and the camera hand-back; driving away.
   - Not tested yet: the upgrade purchase and its rev beat (the test save is maxed), touch and gamepad.
   - The room is stand-in blocks until the Blender interior is imported.
-  - **Paint zones:** the vehicle models have only one Paint part, and on some (the hovercraft) it's a thin stripe.
-    Trim and Box parts don't exist yet, so those zones show greyed out.
+  - **Paint zones (commit 87ffff0):** all 17 vehicles export Trim, Box (the Semi: TrailerBox) parts next to Paint.
+    Zone faces sit on the white swatch, because `SurfaceAppearance.Color` multiplies: blue over the old orange came
+    out olive. Each zone's Blender colour is its factory tint (`FactoryTrim`/`FactoryBox` on Body, from the
+    `ZONES` table in `Vehicles.luau`; rebuilding prints `ZONE <part> <colour>` to check against it). Checked in
+    Play on the hovercraft: body, trim and box tints and the factory reset. Not yet seen on the trucks or bikes.
+    Vehicles with no trim or box (Moped, Pickup, Snowmobile, Monster Truck, Heli, Plane) show that tab greyed.
   - **Finishes:** Chrome uses the Foil material, which reads as glittery foil rather than a mirror. Every finish
     needs judging on a properly painted vehicle.
 - Code: `src/client/Garage.luau`, `src/shared/Tuning.luau` (tests: `tests/tuning.spec.luau`), `Config.Tuning`, and
