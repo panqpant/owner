@@ -1,0 +1,359 @@
+"""Set pieces for the 6,000-stud world (build order item 4), district by district. Downtown: Parcel Tower, the
+spiral car park you can drive up, the elevated monorail loop (ride along the top of the beam) with its three
+stations, and the subway entrances.
+
+Run (Blender 5.3):  blender -b -P art/map/world_landmarks.py -- downtown [--preview]
+Writes art/export/world_landmarks_<sheet>.fbx and src/map/World/<Sheet>Landmarks.luau: mesh centres, invisible
+collision boxes (centre, size, facing) and the plan landmarks the art replaces (WorldBuilder hides their blocks).
+
+Every piece is made once as mesh and once as a collision box, from the same numbers, so what you see is what you
+hit. Coordinates as everywhere in the world: plan studs are Roblox local (x east, y up, z south).
+"""
+
+import heapq
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+
+import lib  # noqa: E402
+from world_buildings import Builder, shaft  # noqa: E402
+from world_roads import WORLD, Index, Road, load_plan, load_terrain, to_blender  # noqa: E402
+from world_streets import build_graph, point_at  # noqa: E402
+
+LIMIT = 11000
+
+
+class Kit:
+    """Mesh pieces in chunked meshes plus the matching collision boxes."""
+
+    def __init__(self, sheet):
+        self.sheet, self.meshes, self.boxes, self.tris = sheet, [], [], 0
+        self.m = None
+        self.new()
+
+    def new(self):
+        self.m = lib.Mesh(f"World_{self.sheet}_lm_{len(self.meshes)}")
+        self.meshes.append(self.m)
+
+    def check(self):
+        if len(self.m.bm.faces) * 2 > LIMIT:
+            self.new()
+
+    def box(self, c, size, f=(0, 0, -1), colour="concrete", collide=True, bevel=0.0):
+        """c = centre (Roblox local), size = (width, height, length), f = the way the length runs (Roblox)."""
+        fx, fy, fz = f
+        ln = math.sqrt(fx * fx + fy * fy + fz * fz) or 1
+        fx, fy, fz = fx / ln, fy / ln, fz / ln
+        bx, by = fx, -fz  # Blender plan direction
+        yaw = math.degrees(math.atan2(-bx, by))
+        pitch = math.degrees(math.asin(max(-1, min(1, fy))))
+        self.check()
+        self.m.box((size[0], size[2], size[1]), to_blender(c), colour, rot=(pitch, 0, yaw), bevel=bevel)
+        if collide:
+            self.boxes.append([round(v, 3) for v in (*c, *size, fx, fy, fz)])
+
+    def cyl(self, c, r, h, colour, collide=False, segments=16):
+        self.check()
+        self.m.cyl(r, h, to_blender(c), colour, segments=segments, bevel=0)
+        if collide:  # a square box inside the cylinder is close enough to hit
+            self.boxes.append([round(v, 3) for v in (*c, r * 1.6, h, r * 1.6, 0, 0, -1)])
+
+
+def grid_dir(plan, x, z):
+    """Direction (x, z) of the nearest road: landmarks line up with the street grid."""
+    best = None
+    for r in plan["roads"]:
+        p = r["p"]
+        for i in range(0, len(p) - 3, 3):
+            d = math.hypot(p[i] - x, p[i + 2] - z)
+            if best is None or d < best[0]:
+                best = (d, p[i + 3] - p[i], p[i + 5] - p[i + 2])
+    ln = math.hypot(best[1], best[2]) or 1
+    return best[1] / ln, best[2] / ln
+
+
+def parcel_tower(kit, l, plan):
+    """The skyline's centrepiece: a glass tower carrying a giant taped-up parcel, helipad on the lid."""
+    x, y, z = l["p"]
+    ux, uz = grid_dir(plan, x, z)
+    vx, vz = -uz, ux
+    base, shaft_w, box_w = 2 * l["r"] - 6, 60, 74
+    top_shaft, lid = y + 444, y + 500  # the skyline's tallest (Downtown's next is 468)
+    # the tower body through world_buildings' Builder (local u, v frame from the front-left corner)
+    corner = (x - ux * shaft_w / 2 - vx * shaft_w / 2, z - uz * shaft_w / 2 - vz * shaft_w / 2)
+    B = Builder(kit.m, corner, (ux, uz), (vx, vz), y)
+    kit.box((x, y + 1.5, z), (base, 3, base), (ux, 0, uz), "stone")
+    kit.box((x, y + 11, z), (base - 10, 16, base - 10), (ux, 0, uz), "charcoal")
+    kit.box((x, y + 19.6, z), (base - 6, 1.2, base - 6), (ux, 0, uz), "concrete", collide=False)
+    shaft(B, 0, 0, shaft_w, shaft_w, 20, top_shaft - y, "white", "tintdark", "ribbon")
+    kit.boxes.append([round(v, 3) for v in (x, (y + 20 + top_shaft) / 2, z, shaft_w, top_shaft - y - 20, shaft_w, ux, 0, uz)])
+    kit.m = kit.m  # Builder wrote into the current mesh
+    # lobby glass and a big orange canopy on all four sides
+    for s in range(4):
+        a = math.radians(90 * s)
+        dx, dz = ux * math.cos(a) - vx * math.sin(a), uz * math.cos(a) - vz * math.sin(a)
+        ox, oz = -dz, dx
+        mid = (x + ox * (base - 10) / 2, z + oz * (base - 10) / 2)
+        kit.box((mid[0] + ox * 0.3, y + 8, mid[1] + oz * 0.3), (base - 22, 10, 0.6), (ox, 0, oz), "tint", collide=False)
+        kit.box((mid[0] + ox * 3, y + 15, mid[1] + oz * 3), (base - 18, 0.8, 6), (ox, 0, oz), "pumpkin", collide=False)
+    # the parcel: cardboard, tape over the lid and down two sides, a FRAGILE-red label, corner bevels
+    pc = (x, (top_shaft + lid) / 2, z)
+    kit.box(pc, (box_w, lid - top_shaft, box_w), (ux, 0, uz), "cardboard", bevel=1.2)
+    kit.boxes.append([round(v, 3) for v in (*pc, box_w, lid - top_shaft, box_w, ux, 0, uz)])
+    kit.box((x, lid + 0.15, z), (10, 0.5, box_w + 0.2), (ux, 0, uz), "tape", collide=False)
+    kit.box((x, lid + 0.16, z), (box_w + 0.2, 0.5, 10), (ux, 0, uz), "tape", collide=False)
+    for s in (1, -1):
+        kit.box((x + ux * s * (box_w / 2 + 0.2), pc[1], z + uz * s * (box_w / 2 + 0.2)), (10, lid - top_shaft, 0.5), (ux, 0, uz), "tape", collide=False)
+        kit.box((x + vx * s * (box_w / 2 + 0.2), pc[1] - 6, z + vz * s * (box_w / 2 + 0.2)), (22, 12, 0.5), (vx, 0, vz), "red", collide=False)
+        kit.box((x + vx * s * (box_w / 2 + 0.5), pc[1] - 6, z + vz * s * (box_w / 2 + 0.5)), (18, 2, 0.3), (vx, 0, vz), "white", collide=False)
+    # helipad on the lid (helicopter drops), beacons on the corners
+    kit.cyl((x, lid + 0.6, z), 20, 0.6, "charcoal", segments=24)
+    kit.cyl((x, lid + 0.95, z), 17, 0.2, "yellow", segments=24)
+    kit.cyl((x, lid + 1.0, z), 16, 0.25, "charcoal", segments=24)
+    for o in (-4.5, 4.5):
+        kit.box((x + ux * o, lid + 1.2, z + uz * o), (1.6, 0.3, 11), (ux, 0, uz), "white", collide=False)
+    kit.box((x, lid + 1.2, z), (7.4, 0.3, 1.6), (ux, 0, uz), "white", collide=False)
+    for sx in (1, -1):
+        for sz in (1, -1):
+            cx = x + (ux * sx + vx * sz) * (box_w / 2 - 2)
+            cz = z + (uz * sx + vz * sz) * (box_w / 2 - 2)
+            kit.cyl((cx, lid + 2, cz), 0.8, 3, "steel")
+            kit.cyl((cx, lid + 4, cz), 1.2, 1.4, "taillight")
+
+
+def spiral(kit, l, plan, roads):
+    """Three turns of ramp round a concrete core, 12 studs a turn (about 8%): drive up, jump off the top."""
+    x, y, z = l["p"]
+    turns, rise, r_mid, width = 3, 12.0, 22.0, 15.0
+    # start the ramp at the angle facing the nearest road
+    near = min(((p[0] - x) ** 2 + (p[2] - z) ** 2, p) for r in roads for p in r.pts[::3])[1]
+    a0 = math.atan2(near[2] - z, near[0] - x)
+    seg = math.radians(10)
+    n = int(turns * 2 * math.pi / seg)
+    grade = rise / (2 * math.pi * r_mid)
+    kit.cyl((x, y + turns * rise / 2 + 1, z), 12, turns * rise + 2, "concrete", collide=True, segments=24)
+    for i in range(n):
+        a = a0 + seg * (i + 0.5)
+        h = y + 0.6 + rise * (i + 0.5) / n * turns
+        cx, cz = x + math.cos(a) * r_mid, z + math.sin(a) * r_mid
+        tx, tz = -math.sin(a), math.cos(a)  # travel: counter-clockwise in plan
+        length = seg * (r_mid + width / 2) + 0.6
+        kit.box((cx, h, cz), (width, 1.2, length), (tx, grade, tz), "asphalt")
+        # outer kerb wall and a column under every third piece
+        ox, oz = x + math.cos(a) * (r_mid + width / 2 + 0.5), z + math.sin(a) * (r_mid + width / 2 + 0.5)
+        kit.box((ox, h + 1.0, oz), (1.0, 2.4, length), (tx, grade, tz), "yellow" if i % 2 else "concrete", collide=False)
+        if i % 3 == 0 and h > y + 4:
+            kit.cyl((ox - math.cos(a) * 1.5, (y + h) / 2, oz - math.sin(a) * 1.5), 0.9, h - y, "concrete")
+    top = y + turns * rise + 0.6
+    kit.cyl((x, top + 0.6, z), r_mid + width / 2, 1.2, "concrete", collide=False, segments=32)
+    kit.boxes.append([round(v, 3) for v in (x, top + 0.6, z, (r_mid + width / 2) * 1.6, 1.2, (r_mid + width / 2) * 1.6, 0, 0, -1)])
+    for k in range(24):  # railing posts round the roof
+        a = k * math.pi / 12
+        kit.cyl((x + math.cos(a) * (r_mid + width / 2 - 0.5), top + 2.2, z + math.sin(a) * (r_mid + width / 2 - 0.5)), 0.25, 2.4, "steel")
+    kit.cyl((x, top + 3.4, z), r_mid + width / 2 - 0.5, 0.3, "steel", segments=32)
+    # the sign: a big P on a pole
+    kit.cyl((x, top + 8, z), 0.6, 14, "steel")
+    kit.box((x, top + 15, z), (8, 8, 1), (1, 0, 0), "blue", collide=False)
+    kit.box((x - 1.2, top + 15, z + 0.6), (1.4, 5.5, 0.3), (1, 0, 0), "white", collide=False)
+    kit.box((x + 0.6, top + 16.5, z + 0.6), (2.6, 2.5, 0.3), (1, 0, 0), "white", collide=False)
+
+
+def subway(kit, l, plan):
+    """A glass-roofed entrance: stairs going down into the dark, a lit roundel on a post."""
+    x, y, z = l["p"]
+    ux, uz = grid_dir(plan, x, z)
+    vx, vz = -uz, ux
+    kit.box((x, y + 0.2, z), (10, 0.4, 16), (ux, 0, uz), "stone")
+    kit.box((x, y + 0.45, z), (8, 0.2, 13), (ux, 0, uz), "screen", collide=False)  # the hole
+    for i in range(6):  # steps falling away into it
+        kit.box((x + ux * (5.5 - i * 1.9), y + 0.5 - i * 0.02 + 0.08, z + uz * (5.5 - i * 1.9)), (7.6, 0.12, 1.2), (ux, 0, uz), "lightgrey", collide=False)
+    for s in (1, -1):  # side walls, glass roof
+        kit.box((x + vx * s * 4.6, y + 1.6, z + vz * s * 4.6), (1.0, 3.2, 15), (ux, 0, uz), "charcoal")
+        kit.box((x + vx * s * 4.6, y + 5.2, z + vz * s * 4.6), (0.4, 4.0, 15), (ux, 0, uz), "glass", collide=False)
+    kit.box((x - ux * 7.2, y + 3.6, z - uz * 7.2), (10, 7.2, 1.0), (ux, 0, uz), "charcoal")
+    kit.box((x, y + 7.4, z), (10.4, 0.5, 16.4), (ux, 0, uz), "tint", collide=False)
+    px, pz = x + ux * 9.5 + vx * 4, z + uz * 9.5 + vz * 4
+    kit.cyl((px, y + 4, pz), 0.4, 8, "steel")
+    kit.cyl((px, y + 8.6, pz), 2.0, 0.6, "red", segments=20)
+    kit.box((px, y + 8.6, pz), (2.6, 0.9, 0.7), (ux, 0, uz), "white", collide=False)
+
+
+def monorail(kit, stations, roads, index, sheet):
+    """A loop through the stations, along avenue and street centrelines 30 up, a pillar every ~40 studs where it
+    won't stand in a junction. The beam's top is ridable."""
+    town = [r for r in roads if r.name.startswith(sheet + ":") and r.kind in ("avenue", "street")]
+    nodes, edges = build_graph(town)
+    adj = {}
+    for e, (r, s0, s1, n0, n1) in enumerate(edges):
+        adj.setdefault(n0, []).append((s1 - s0, n1, e, True))
+        adj.setdefault(n1, []).append((s1 - s0, n0, e, False))
+
+    def nearest(p):
+        return min(adj, key=lambda i: math.hypot(nodes[i][0] - p[0], nodes[i][2] - p[2]))
+
+    def route(a, b):
+        dist, prev, q = {a: 0}, {}, [(0, a)]
+        while q:
+            d, i = heapq.heappop(q)
+            if i == b:
+                break
+            if d > dist.get(i, 1e18):
+                continue
+            for w, j, e, fwd in adj[i]:
+                if d + w < dist.get(j, 1e18):
+                    dist[j], prev[j] = d + w, (i, e, fwd)
+                    heapq.heappush(q, (d + w, j))
+        path, i = [], b
+        while i != a:
+            i0, e, fwd = prev[i]
+            path.append((e, fwd))
+            i = i0
+        return path[::-1]
+
+    stops = [nearest(s["p"]) for s in stations]
+    pts = []
+    for k in range(len(stops)):
+        for e, fwd in route(stops[k], stops[(k + 1) % len(stops)]):
+            r, s0, s1, _, _ = edges[e]
+            n = max(2, int((s1 - s0) // 6))
+            for i in range(n):
+                s = s0 + (s1 - s0) * (i / n if fwd else 1 - i / n)
+                (px, py, pz), _ = point_at(r, s)
+                pts.append((px, py, pz))
+    # Chaikin twice: round the right-angle corners into curves a train could take
+    for _ in range(3):
+        out = []
+        for i in range(len(pts)):
+            p, q = pts[i], pts[(i + 1) % len(pts)]
+            out += [tuple(0.75 * p[c] + 0.25 * q[c] for c in range(3)), tuple(0.25 * p[c] + 0.75 * q[c] for c in range(3))]
+        pts = out
+    # deck height: 30 over the road, smoothed so the beam doesn't follow every bump
+    ys = [p[1] + 30 for p in pts]
+    for _ in range(40):
+        ys = [(ys[i - 1] + 2 * ys[i] + ys[(i + 1) % len(ys)]) / 4 for i in range(len(ys))]
+    line = [(p[0], y, p[2]) for p, y in zip(pts, ys)]
+    # resample evenly every 8 studs
+    even, acc = [line[0]], 0.0
+    for p, q in zip(line, line[1:] + line[:1]):
+        d = math.dist(p, q)
+        while acc + d >= 8:
+            t = (8 - acc) / d
+            p = tuple(p[c] + (q[c] - p[c]) * t for c in range(3))
+            even.append(p)
+            d = math.dist(p, q)
+            acc = 0.0
+        acc += d
+    line = even
+    # report the closest the beam comes to anything taller than it (buildings and the tower)
+    from world_streets import in_quad
+
+    clash = [(round(p[0]), round(p[2])) for p in line[::2] for b in PLAN_BUILDINGS if b["y"] + b["h"] > p[1] - 4 and in_quad(p[0], p[2], b["c"], 3)]
+    print(f"monorail clashes with buildings: {clash[:10]} ({len(clash)})")
+    for l in TOWERS:
+        d = min(math.hypot(p[0] - l["p"][0], p[2] - l["p"][2]) for p in line)
+        print(f"monorail passes {d:.0f} studs from the centre of {l['n']} (radius {l['r']})")
+    length = 0.0
+    for i in range(len(line)):
+        p, q = line[i], line[(i + 1) % len(line)]
+        f = (q[0] - p[0], q[1] - p[1], q[2] - p[2])
+        seg = math.dist(p, q)
+        length += seg
+        c = tuple((p[k] + q[k]) / 2 for k in range(3))
+        kit.box((c[0], c[1] - 1.5, c[2]), (5, 3, seg + 0.4), f, "concrete")
+        kit.box((c[0], c[1] + 0.25, c[2]), (1.6, 0.5, seg + 0.4), f, "steel", collide=False)
+        if i % 5 == 0:
+            g = min(rp[1] for rp in (p,)) - 30
+            ground = min((rr.pts[k][1] for rr, k in index.near(p[0], p[2], 1)), default=p[1] - 30)
+            if not index.covering(p[0], p[2], None, 0) or len(index.covering(p[0], p[2], None, 0)) == 1:
+                hh = p[1] - 3 - ground
+                kit.box((p[0], ground + hh / 2, p[2]), (2.6, hh, 2.6), f, "concrete")
+                kit.box((p[0], p[1] - 3.6, p[2]), (7, 1.2, 3), f, "concrete", collide=False)
+    # stations: a platform beside the beam at the point nearest each stop, a canopy, stairs down to the street
+    for s in stations:
+        sx, _, sz = s["p"]
+        i = min(range(len(line)), key=lambda k: math.hypot(line[k][0] - sx, line[k][2] - sz))
+        p, q = line[i - 2], line[(i + 2) % len(line)]
+        f = (q[0] - p[0], 0, q[2] - p[2])
+        ln = math.hypot(f[0], f[2]) or 1
+        fx, fz = f[0] / ln, f[2] / ln
+        side = 1 if (sx - line[i][0]) * -fz + (sz - line[i][2]) * fx > 0 else -1
+        nx, nz = -fz * side, fx * side
+        cx, cy, cz = line[i][0] + nx * 7.5, line[i][1] - 1, line[i][2] + nz * 7.5
+        kit.box((cx, cy, cz), (10, 2, 44), (fx, 0, fz), "lightgrey")
+        kit.box((cx + nx * 4.6, cy + 2, cz + nz * 4.6), (0.6, 2.4, 44), (fx, 0, fz), "steel", collide=False)
+        for o in (-16, 0, 16):
+            kit.cyl((cx + fx * o + nx * 3.5, cy + 5, cz + fz * o + nz * 3.5), 0.5, 8, "steel")
+        kit.box((cx, cy + 9.2, cz), (12, 0.6, 46), (fx, 0, fz), "pumpkin", collide=False)
+        # stairs down from the platform's far end
+        ground_y = min(rr.pts[k][1] for rr, k in index.near(cx, cz, 2))
+        steps = int((cy - ground_y) / 1.2)
+        for k in range(steps):
+            t = k * 1.6
+            kit.box((cx + nx * 3 + fx * (24 + t), cy - 0.6 - k * 1.2, cz + nz * 3 + fz * (24 + t)), (4, 0.5, 1.8), (fx, 0, fz), "concrete", collide=False)
+        kit.box((cx + nx * 0.5, cy + 9.8, cz + nz * 0.5), (10, 2, 0.4), (nx, 0, nz), "navy", collide=False)
+    return length, len(line)
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    sheet = next((a for a in args if not a.startswith("--")), "downtown")
+    global PLAN_BUILDINGS, TOWERS
+    plan = load_plan()
+    load_terrain(plan)
+    PLAN_BUILDINGS = plan["buildings"]
+    TOWERS = [l for l in plan["landmarks"] if l["k"] in ("tower", "spiral")]
+    roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
+    index = Index(roads)
+    lib.reset()
+    kit = Kit(sheet)
+    def sheet_of(l):  # a landmark belongs to the sheet of its nearest building
+        x, _, z = l["p"]
+        return min(plan["buildings"], key=lambda b: (b["c"][0] - x) ** 2 + (b["c"][1] - z) ** 2)["s"]
+
+    mine = [l for l in plan["landmarks"] if sheet_of(l) == sheet]
+    replaced = []
+    for l in mine:
+        if l["k"] == "tower":
+            parcel_tower(kit, l, plan)
+        elif l["k"] == "spiral":
+            spiral(kit, l, plan, [r for r in roads if r.kind != "motorway"])
+        elif l["k"] == "subway":
+            subway(kit, l, plan)
+        else:
+            continue
+        replaced.append(l["n"])
+    stations = [l for l in mine if l["k"] == "station"]
+    if stations:
+        length, n = monorail(kit, stations, roads, index, sheet)
+        replaced += [s["n"] for s in stations]
+        print(f"monorail: {length:.0f} studs, {n} beam pieces")
+    objs = [m.done(sharp=40) for m in kit.meshes if len(m.bm.faces)]
+    big = [(o.name, lib.tris([o])) for o in objs if lib.tris([o]) > 19000]
+    assert not big, big
+    print(f"{sheet} landmarks: {sorted(set(replaced))}, {len(objs)} meshes, {lib.tris(objs)} triangles, {len(kit.boxes)} collision boxes")
+    if "--preview" in args:
+        from world_buildings import preview
+
+        preview(f"{sheet}_landmarks", objs)
+        return
+    info = lib.export(f"world_landmarks_{sheet}", objs)
+    name = sheet.title().replace("_", "")
+    with open(os.path.join(WORLD, f"{name}Landmarks.luau"), "w", encoding="utf-8") as f:
+        f.write("-- Generated by art/map/world_landmarks.py. Do not edit by hand.\n")
+        f.write("-- meshes: centres (world-local studs); boxes: invisible collision {x, y, z, width, height, length, facing x, y, z};\n")
+        f.write("-- replaces: plan landmarks whose greybox blocks WorldBuilder hides.\nreturn {\n\tmeshes = {\n")
+        for part, p in sorted(info["parts"].items()):
+            x, y, z = p["centre"]
+            f.write(f"\t\t{part} = Vector3.new({x}, {y}, {z}),\n")
+        f.write("\t},\n\tboxes = {\n")
+        for b in kit.boxes:
+            f.write("\t\t{" + ", ".join(str(v) for v in b) + "},\n")
+        f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n}\n")
+
+
+if __name__ == "__main__":
+    main()

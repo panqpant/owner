@@ -467,6 +467,41 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 		m:SetAttribute("Kind", l.k)
 	end
+	-- set pieces (art/map/world_landmarks.py): meshes, invisible collision boxes, and the blocks they replace hidden
+	for _, district in { "downtown" } do
+		local title = district:sub(1, 1):upper() .. district:sub(2)
+		local mod = folder:FindFirstChild(title .. "Landmarks")
+		local src = game:GetService("ServerStorage"):FindFirstChild("World" .. title .. "Landmarks")
+		if not (mod and src) then
+			continue
+		end
+		local set = require(mod :: ModuleScript) :: any
+		local pieces = Instance.new("Folder")
+		pieces.Name = title .. "SetPieces"
+		pieces.Parent = marks
+		local n = placeMeshes(src, set.meshes, pieces)
+		for _, b in set.boxes do
+			local at = origin + Vector3.new(b[1], b[2], b[3])
+			local hit = part(
+				"Collision",
+				Vector3.new(b[4], b[5], b[6]),
+				CFrame.lookAt(at, at + Vector3.new(b[7], b[8], b[9])),
+				"ffffff",
+				pieces
+			)
+			hit.Transparency = 1
+		end
+		local hidden = {}
+		for _, name in set.replaces do
+			hidden[name] = true
+		end
+		for _, m in marks:GetChildren() do
+			if m:IsA("BasePart") and hidden[m.Name] then
+				m.Transparency, m.CanCollide = 1, false
+			end
+		end
+		print(`World {district} set pieces: {n} meshes, {#set.boxes} collision boxes`)
+	end
 	for _, h in plan.hubs do
 		local m = part(
 			h.n,

@@ -299,6 +299,47 @@ def build(plan, ground):
                 # one colour per run (from its middle): the verge picks up grass, sand, rock or snow from the land
                 ch.strip(road, run, "c", lambda p: road.off(p, side * edge, -0.06 if outer_w else -0.02), verge_to, verge_colour(run[len(run) // 2]), 0.5)
 
+        # quays: a stone deck out to the riverbed, a railing, and a wall dropping below the water (hides the muddy bank)
+        if road.kind == "quay":
+            for side in (1, -1):
+                reach = []
+                for k in ks:
+                    (x, y, z), (lx, lz) = road.frame(k)
+                    d = None
+                    for step in range(0, 31):
+                        dd = road.hw + step * 2
+                        g, mat = ground(x + lx * side * dd, z + lz * side * dd)
+                        if mat == 7:
+                            d = (dd, g + 8)
+                            break
+                    reach.append(d)
+                found = [r for r in reach if r]
+                if len(found) < len(reach) / 3:
+                    continue  # the river isn't on this side
+                smooth = []
+                for k in ks:  # median of the nearby samples: no saw-tooth walls
+                    near = sorted(r[0] for r in reach[max(0, k - 4) : k + 5] if r)
+                    smooth.append(near[len(near) // 2] if near else None)
+                for run in runs(ks, lambda k: smooth[k] is not None and smooth[k] > road.hw + 1):
+                    ch.strip(road, run, "e", lambda p: [road.off([k], side * road.hw, 0.3)[0] for k in p],
+                             lambda p: [road.off([k], side * smooth[k], 0.3)[0] for k in p], "stone", 1.2)
+                    for k in run:
+                        (x, y, z), (lx, lz) = road.frame(k)
+                        d, wl = smooth[k], (reach[k] or found[0])[1]
+                        if k + 1 < n:
+                            nx_, _, nz_ = road.pts[k + 1]
+                            fx, fz = nx_ - x, nz_ - z
+                            seg = math.hypot(fx, fz)
+                            yaw = math.degrees(math.atan2(-fz, fx))
+                            top, bottom = y + 0.3, min(wl - 5, y - 6)
+                            cx, cz = x + lx * side * d + fx / 2, z + lz * side * d + fz / 2
+                            ch.box(cx, cz, "e", (seg + 0.4, 1.6, top - bottom), (cx, (top + bottom) / 2, cz), "stone", yaw)
+                            ch.box(cx, cz, "e", (seg + 0.4, 0.4, 0.4), (cx - lx * side * 0.6, y + 3.0, cz - lz * side * 0.6), "steel", yaw)
+                        if k % 3 == 0:
+                            px, pz = x + lx * side * (d - 0.6), z + lz * side * (d - 0.6)
+                            ch.box(px, pz, "e", (0.3, 0.3, 2.8), (px, y + 1.7, pz), "steel", 0)
+                    stats["quay walls"] = stats.get("quay walls", 0) + 1
+
         # bridges: deck, railings, pillars to the bed
         for run in runs(ks, lambda k: water[k]):
             stats["bridged"] += 1

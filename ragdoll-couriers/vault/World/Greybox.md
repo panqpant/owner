@@ -51,3 +51,39 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   district's greybox blocks (kept as collision). Add the other districts to the `{ "downtown" }` list in
   WorldBuilder as their art lands (pack `World<District>`, module `<District>Meshes`).
 - Next: the other districts' buildings, then hubs and set pieces.
+
+## Downtown polish (8 Dec, owner: "perfect Downtown first, then take what you learned to the rest")
+- **Street life** `art/map/world_streets.py <sheets>` writes `src/shared/WorldStreets.luau`:
+  - props from the approved city kit (lamps, trees, traffic lights at every junction mouth, bus stops, benches,
+    bins, hydrants, postboxes, flower beds, park planting), placed by WorldBuilder from `CityAssets`;
+  - traffic loops on the junction graph, in the right-hand lane, corners smoothed (Traffic.client adds them when
+    the World appears);
+  - pavement walks (Pedestrians.client);
+  - a paving mask: Pavement terrain near buildings and roads, park grass in the open lots.
+- **Roads:** zebra crossings at every town junction mouth (layer d). Quay roads get a stone deck out to the
+  riverbed, a railing and a wall down below the water (layer e).
+- **Buildings:** towers in three façade styles (curtain, ribbon, piers) on shop podiums, crowns (helipad, stepped,
+  plant deck), lit bands, varied glass (dark, silver, blue, rare gold). Blocks with plinths, cornices, balconies,
+  AC units, shopfronts and stair huts.
+- **Set pieces** `art/map/world_landmarks.py -- downtown` writes `World/DowntownLandmarks.luau` (mesh centres,
+  collision boxes, the plan landmarks it replaces). Imported as `ServerStorage.WorldDowntownLandmarks`:
+  - Parcel Tower, 500 studs: the tallest in the skyline, a taped parcel on top with a helipad on the lid;
+  - the spiral car park: 3 turns at about 8%, drivable, with a roof deck;
+  - the monorail loop: 2,362 studs along avenue centrelines, 30 up, a ridable beam, 3 stations;
+  - 3 subway entrances.
+- Debug labels are gone (landmarks unlabelled, hub labels no longer show through walls).
+
+## Lessons for the other districts
+- Read the kit (`art/assets/world.py`, `Street_*` in Layout.luau) before modelling props: Downtown needed no new
+  prop models at all.
+- Put generated geometry that needs collision in a `boxes` list (centre, size, facing). Visual meshes stay
+  CanCollide false.
+- Check every Blender export for meshes over the triangle limit. Give new detail its own layer, not the surface layer.
+- A plan landmark belongs to the sheet of its nearest building, not to a bounding box (the Clock tower got pulled
+  into Downtown).
+
+## Open (Downtown)
+- **River banks:** where no quay road runs along the river, the bank is still a muddy slope.
+- **Hubtown Hub / Wobble Works:** still greybox (the hub design is its own task).
+- **Monorail train:** none yet (Traffic.client could run one along the beam).
+- **Subway tunnels:** none yet (the entrances are decorative).
