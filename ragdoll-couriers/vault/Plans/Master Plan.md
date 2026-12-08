@@ -182,8 +182,9 @@ Nothing is "done" until all of these are true:
    - **References first:** a reference board (real streets, docks, mountain roads) for each district before modelling.
    - **Density:** a clutter kit and a dressing pass so no street is bare: bins, crates, planters, bollards, cones,
      overhead cables, awnings, puddles, parked bikes, posters. Checked from the chase cam at riding speed.
-   - **Atmosphere:** the game sets none today. Add Atmosphere (density and haze) with the fog colour matched to each
-     district's sky; ColorCorrection, Bloom and SunRays tuned per place; day/night (step 11) moves them together.
+   - **Atmosphere:** today there is one global set (Atmosphere, ColorCorrection, Bloom, SunRays in
+     `default.project.json`). Make it per district: haze and fog colour matched to each district's sky, blended as
+     you ride between them; day/night (step 11) moves them together.
    - **Ambient particles, natural not confetti:** drifting leaves in the Suburbs, sea spray and gulls at the Docks,
      steam from Downtown vents, dust on the mountain road, pollen and petals in the Hub. Slow, sparse, light, and
      halved by phone quality mode.
