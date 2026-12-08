@@ -132,8 +132,8 @@ Nothing is "done" until all of these are true:
    rider fits every vehicle (heads, arms, big avatars).
 6. **Water and air vehicles** (physics done 7 Dec 2026: Cargo Boat, Hovercraft, Cargo Helicopter and Cargo Plane
    built, imported and ridden in Play, published as version 28; see [[Riding]]. Still open: their engine sounds (the
-   owner picks them), the rope-delivery and airdrop job types, a seaplane, big-avatar fit, and a runway, which comes
-   with the airfield in step 8). Boats, seaplanes, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
+   owner picks them), the rope-delivery and airdrop job types, big-avatar fit, and a runway, which comes
+   with the airfield in step 8; the seaplane was dropped on 8 Dec 2026, owner: redundant next to the boat and plane). Boats, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
 7. **Workshop and identity.** Build-from-parts machines, upgrades, skins, trails, horns, outfits. *Gate:* builds save
    and load within the size cap; no build can break physics or beat the speed checks.
 
@@ -153,7 +153,7 @@ Nothing is "done" until all of these are true:
    delivery spots for each. Today boats have only 8 quay docks, the plane has nowhere to land or deliver, and the
    helicopter only makes plain drops. So plan each class on its own:
    - a long coastline, the lake and rivers, with waterside drops everywhere for boats;
-   - the airfield, plus airdrop targets across the map, for planes and seaplanes;
+   - the airfield, plus airdrop targets across the map, for planes;
    - rooftops and summits for helicopter rope drops;
    - land-and-water shortcuts for the hovercraft.
 
