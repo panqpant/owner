@@ -156,7 +156,7 @@ Nothing is "done" until all of these are true:
    this original version matches its depth and flow. *Gate:* every part fits its vehicle without clipping the
    rider or the parcel box; looks never change physics; performance tiers stay inside the caps and the sims still
    pass; the loadout saves and replicates to other players cheaply; it works with touch; the owner signs off the
-   cutscene feel.
+   cutscene feel. Design note: [[Tuning Garage]].
 
 **Build the world (one step: the whole Hubtown 2.0 region)**
 8. **The world.** Everything in "The world" section above, as one piece of work built in this order:
