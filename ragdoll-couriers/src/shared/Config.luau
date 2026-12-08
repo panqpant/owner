@@ -738,6 +738,13 @@ Config.EngineSounds = {
 	Semi = { id = "rbxassetid://9112971190", gain = 1.0 }, -- 1979 Mack, -26.1 dB
 	Snowmobile = { id = "rbxassetid://9112787430", gain = 1.0 }, -- go kart, -26.1 dB
 	MonsterTruck = { id = "rbxassetid://9114833653", gain = 2.5 }, -- hot rod idle, -35.4 dB
+	-- step 6 craft (owner's picks, 8 Dec 2026). `loop`: seconds of the take that loop (the helicopter takes are all
+	-- fly-bys; 4-14 s is the steady stretch, measured). `idle`: the level held while someone is seated, so a hovering
+	-- helicopter isn't silent.
+	CargoBoat = { id = "rbxassetid://9112750624", gain = 0.66 }, -- bow wash slow trolling 2, -22.4 dB
+	Hovercraft = { id = "rbxassetid://9112798559", gain = 1.4 }, -- jet skis some chop 1, -28.9 dB
+	CargoHeli = { id = "rbxassetid://9113417561", gain = 0.9, loop = { 4, 14 }, idle = 0.8 }, -- Huey hovering, -25 dB
+	CargoPlane = { id = "rbxassetid://9112773830", gain = 0.9, idle = 0.4 }, -- DC-8 jet 1, -25.1 dB
 }
 
 return Config

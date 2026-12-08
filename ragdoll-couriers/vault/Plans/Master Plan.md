@@ -132,8 +132,8 @@ Nothing is "done" until all of these are true:
    rider fits every vehicle (heads, arms, big avatars).
 6. **Water and air vehicles** (physics done 7 Dec 2026: Cargo Boat, Hovercraft, Cargo Helicopter and Cargo Plane
    built, imported and ridden in Play, published as version 28; big avatars fit, version 30; see [[Riding]]. Rooftop drops for the helicopter
-   and airdrops for the plane were played and delivered on 8 Dec 2026, version 31. Still open: their engine sounds
-   (the owner picks them) and a runway, which comes with the airfield in step 8; the seaplane was dropped on 8 Dec 2026, owner: redundant next to the boat and plane). Boats, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
+   and airdrops for the plane were played and delivered on 8 Dec 2026, version 31. Engine sounds picked by the owner
+   and in, 8 Dec 2026 (see [[Audio]]). Still open: a runway, which comes with the airfield in step 8; the seaplane was dropped on 8 Dec 2026, owner: redundant next to the boat and plane). Boats, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
 7. **Workshop and identity.** Build-from-parts machines, upgrades, skins, trails, horns, outfits. *Gate:* builds save
    and load within the size cap; no build can break physics or beat the speed checks.
 

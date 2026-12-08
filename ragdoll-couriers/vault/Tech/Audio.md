@@ -37,6 +37,23 @@ Every step 5 vehicle now has a recorded loop the owner picked by ear (7 Dec 2026
 | Snowmobile | Go Kart Engine Constant 1 | 9112787430 | 1.0 |
 | Monster Truck | Hot Rod Humming Idle 1 | 9114833653 | 2.5 |
 
+## Engine sounds for the step 6 craft
+The owner picked these by ear on 8 Dec 2026 from a measured shortlist of 25 ProSoundEffects takes (gain brings each
+to about -26 dB, like the step 5 picks):
+
+| Craft | Sound | Id | Gain | Notes |
+|---|---|---|---|---|
+| Cargo Boat | Bow Wash Slow Trolling Speed 2 | 9112750624 | 0.66 | engine and water, the steadiest take (sd 1.0) |
+| Hovercraft | Jet Skis Some Chop 1 | 9112798559 | 1.4 | |
+| Cargo Helicopter | Bell Huey Hovering Fly By 3 | 9113417561 | 0.9 | loops only 4-14 s (`loop`): every helicopter take is a fly-by, and that stretch held -23 to -26 dB |
+| Cargo Plane | Douglas DC-8 Jet 1 | 9112773830 | 0.9 | |
+
+Aircraft keep an `idle` level while someone is seated (helicopter 0.8, plane 0.4), so a hovering helicopter isn't
+silent, and they rev against their flying speed (`Config.Flight`), not their taxi speed. Checked in Play: the
+helicopter sat at volume 0.058 parked and seated, inside its 4-14 s loop; the plane at 0.014; the hovercraft silent
+at a standstill. Other options measured: Landing Craft Interior 1-3 (boat), Pod Idle Constant and an electric
+propeller throb (hovercraft), Huey Hover 1 and 2 (helicopter), Harbor Air 1 and 5 (plane).
+
 **How engines play (owner, 7 Dec 2026: "too loud", and only when driving):** silent at a standstill, fading in over
 the first few studs/s; peak volume 0.1 x gain (was 0.15, with a 0.05 idle hum). Recorded loops bend pitch only
 0.9 to about 1.4, so they don't turn into chipmunks; the old vehicles keep the old loop. Checked in Play on the

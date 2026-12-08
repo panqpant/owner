@@ -97,6 +97,11 @@ RunService.Heartbeat:Connect(function(dt)
 			s.Volume = 0
 			s.RollOffMinDistance = 12
 			s.RollOffMaxDistance = 140
+			if own and own.loop then
+				s.PlaybackRegionsEnabled = true
+				s.LoopRegion = NumberRange.new(own.loop[1], own.loop[2])
+				s.TimePosition = own.loop[1]
+			end
 			s.Parent = body
 			s:Play()
 			engines[body] = s
@@ -109,7 +114,10 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local vehicle = body:GetAttribute("Vehicle") or "Scooter"
 		local v = Config.Vehicles[vehicle]
-		local top = Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
+		local flight = Config.Flight[vehicle] -- aircraft rev with their flying speed, not their taxi speed
+		local top = if flight
+			then flight.speed or flight.cruise
+			else Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
 		local speed = math.clamp(body.AssemblyLinearVelocity.Magnitude / top, 0, 1.4)
 		local own = Config.EngineSounds[vehicle]
 		local pitch = if own
@@ -117,7 +125,11 @@ RunService.Heartbeat:Connect(function(dt)
 			else (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
 		local gain = if own then own.gain else 1
 		local moving = math.clamp((speed - 0.03) / 0.15, 0, 1) -- fades in over the first few studs/s
-		local volume = if sfx then 0.1 * moving * math.min(speed + 0.3, 1) * gain else 0
+		local seat = body.Parent and body.Parent:FindFirstChild("Seat") :: Seat?
+		local floor = if own and own.idle and seat and seat.Occupant then own.idle else 0 -- rotors turn while seated
+		local volume = if sfx
+			then 0.1 * math.max(moving, floor) * math.max(math.min(speed + 0.3, 1), floor) * gain
+			else 0
 		s.PlaybackSpeed += (pitch - s.PlaybackSpeed) * math.min(1, dt * 8)
 		s.Volume += (volume - s.Volume) * math.min(1, dt * 8)
 	end
