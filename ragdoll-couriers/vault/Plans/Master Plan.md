@@ -150,8 +150,8 @@ Nothing is "done" until all of these are true:
       big landmarks.
 
    **Owner's requirement (8 Dec 2026):** the map must be amazing for every vehicle type, with loads of possible
-   delivery spots for each. Today boats have only 8 quay docks, the plane has nowhere to land or deliver, and the
-   helicopter only makes plain drops. So plan each class on its own:
+   delivery spots for each. Today boats have only 8 quay docks, the plane has no runway and airdrops only onto
+   street addresses, and the helicopter's rooftop drops reach 119 roofs, mostly Downtown. So plan each class on its own:
    - a long coastline, the lake and rivers, with waterside drops everywhere for boats;
    - the airfield, plus airdrop targets across the map, for planes;
    - rooftops and summits for helicopter rope drops;
