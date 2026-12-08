@@ -149,7 +149,16 @@ Nothing is "done" until all of these are true:
    4. **Secrets:** 100 gnomes, golden-parcel spots, secret shortcuts, time-trial roads, scenic spots, the easter eggs,
       big landmarks.
 
+   **Owner's requirement (8 Dec 2026):** the map must be amazing for every vehicle type, with loads of possible
+   delivery spots for each. Today boats have only 8 quay docks, the plane has nowhere to land or deliver, and the
+   helicopter only makes plain drops. So plan each class on its own:
+   - a long coastline, the lake and rivers, with waterside drops everywhere for boats;
+   - the airfield, plus airdrop targets across the map, for planes and seaplanes;
+   - rooftops and summits for helicopter rope drops;
+   - land-and-water shortcuts for the hovercraft.
+
    *Gate:* `test_plan.py` extended to the whole region (every road connected, every address and secret reachable,
+   plenty of reachable delivery spots for every vehicle class,
    no overlaps, flat where roads are); every area driven end to end with every vehicle class; within budget on phone
    settings; a full flythrough the owner signs off; the secrets list in the vault.
 9. **Navigation and maps.** The road graph generated from the new map, GPS along roads, the minimap, the full map
