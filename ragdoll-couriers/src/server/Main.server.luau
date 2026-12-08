@@ -76,8 +76,10 @@ type Job = {
 	distance: number,
 	zone: BasePart,
 	label: string,
-	kind: string, -- "address" or "customer"
+	kind: string, -- "address", "customer", "rope" (helicopter: a rooftop) or "airdrop" (plane)
 	customer: Actor?,
+	dropped: number?, -- airdrop: when the parcel left the plane
+	accuracy: number?, -- airdrop: 1 at the ring's centre, 0 at its edge
 	ownZone: boolean, -- a city zone made for this job (destroyed with it)
 	nearMisses: number,
 	pay: number,
@@ -91,7 +93,7 @@ type Offer = {
 	itemId: number,
 	needs: string?, -- a vehicle other than the one they're on, if this job needs one
 	district: string?,
-	kind: string, -- "address" or "customer"
+	kind: string, -- "address", "customer", "rope" or "airdrop"
 	address: BasePart?,
 	walk: any?, -- WalkMath.Walk for a customer
 	to: string, -- test road: "depot" or "house"
@@ -289,8 +291,13 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		return
 	end
 	local riding = body:GetAttribute("Vehicle") or "Scooter"
-	-- a boat only gets addresses by the water, one drop at a time (World.docks)
-	local afloat = (VehicleSpecs[riding] or {}).medium == "water" and next(World.docks) ~= nil
+	-- a boat only gets addresses by the water, a helicopter rooftops (World.docks, World.rooftops), a plane airdrops:
+	-- one drop at a time, never a customer
+	local spec = VehicleSpecs[riding] or {}
+	local afloat = spec.medium == "water" and next(World.docks) ~= nil
+	local roped = spec.sling ~= nil and next(World.rooftops) ~= nil
+	local airdrop = (Config.Flight[riding] or {}).kind == "plane"
+	local special = afloat or roped or airdrop
 	local month = (os.date("!*t") :: any).month
 	-- at spawn the client owns the fresh vehicle before its position settles: measure from the spawn instead
 	local fromPos = from or body.Position
@@ -325,8 +332,12 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		if not Offers.canCarry(item, riding) then
 			offer.needs = Offers.needs(item)
 		end
+		-- a locked offer switches them into a street vehicle when picked: it's a street job
+		local afloat, roped, airdrop =
+			afloat and not offer.needs, roped and not offer.needs, airdrop and not offer.needs
+		local special = afloat or roped or airdrop
 		if cityMode then
-			if k == count and #walks > 0 and not afloat and math.random() < Config.CustomerOfferChance then
+			if k == count and #walks > 0 and not special and math.random() < Config.CustomerOfferChance then
 				local walk = pickWalk(fromPos, open)
 				offer.kind, offer.walk, offer.district = "customer", walk, walk.district
 				offer.label = "Customer on foot, " .. walk.district
@@ -336,8 +347,8 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 				local address = pickAddress(
 					fromPos,
 					open,
-					if profile.deliveries == 0 and k == 1 and not afloat then World.firstRamp else nil,
-					if afloat then World.docks else nil
+					if profile.deliveries == 0 and k == 1 and not special then World.firstRamp else nil,
+					if afloat then World.docks elseif roped then World.rooftops else nil
 				)
 				offer.address = address
 				offer.district = address:GetAttribute("District") :: string?
@@ -345,12 +356,17 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 					.. ", "
 					.. tostring(address:GetAttribute("District") or "City")
 				offer.distance = flatDistance(address.Position, fromPos)
+				if roped then
+					offer.kind, offer.label = "rope", "Rooftop: " .. offer.label
+				elseif airdrop then
+					offer.kind, offer.label = "airdrop", "Airdrop: " .. offer.label
+				end
 				-- now and then a two-drop run: on to a second address from the first (never a first job)
 				local anyTwo = false
 				for _, o in offers do
 					anyTwo = anyTwo or o.address2 ~= nil
 				end
-				if profile.deliveries > 0 and not anyTwo and not afloat and math.random() < Config.TwoDrop.chance then
+				if profile.deliveries > 0 and not anyTwo and not special and math.random() < Config.TwoDrop.chance then
 					local second = pickAddress(address.Position, open)
 					if second ~= address then
 						offer.address2 = second
@@ -370,7 +386,7 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		offer.pay = math.floor(
 			Offers.pay(item, offer.distance)
 					* (if offer.address2 then Config.TwoDrop.bonus else 1)
-					* (if afloat then Config.BoatPay else 1)
+					* (if afloat then Config.BoatPay elseif roped then Config.RopeDrop.pay else 1)
 				+ 0.5
 		)
 		-- one EXPRESS job now and then (never a new player's first)
@@ -450,7 +466,15 @@ local function startJob(player: Player, state: State, offer: Offer)
 				and state.vehicle.PrimaryPart:GetAttribute("Vehicle")
 			local afloat = (VehicleSpecs[riding or ""] or {}).medium == "water"
 			local address = offer.address :: BasePart
-			zone.CFrame = zoneCFrame(if afloat then World.docks[address] or address.Position else address.Position)
+			local at = if afloat
+				then World.docks[address]
+				elseif offer.kind == "rope" then World.rooftops[address]
+				else nil
+			zone.CFrame = zoneCFrame(at or address.Position)
+			if offer.kind == "airdrop" then
+				zone.Size = Vector3.new(0.4, Config.Airdrop.radius * 2, Config.Airdrop.radius * 2)
+				zone.Transparency = 0.6
+			end
 			job.nextStop = offer.address2
 		end
 		job.to = offer.kind
@@ -997,6 +1021,14 @@ local function deliver(player: Player, state: State)
 	if eventMult > 1 then
 		bonus *= eventMult
 		table.insert(bonusLines, `{activeEvent.name} x{eventMult}`)
+	end
+	if job.accuracy then -- airdrop: the closer to the centre, the more
+		local extra = Config.Airdrop.bullseye * job.accuracy
+		bonus *= 1 + extra
+		table.insert(
+			bonusLines,
+			`{if job.accuracy >= 0.85 then "Bullseye" else "On target"} +{math.floor(extra * 100 + 0.5)}%`
+		)
 	end
 	local multiplier = Formula.multiplier(
 		Store.hasPass(player, "DoublePay"),
@@ -1699,6 +1731,9 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			local id = ids[(table.find(ids, riding) or 0) % #ids + 1]
 			if switchVehicle(player, state, id, true) then
 				remote:FireClient(player, "Bonus", "Test ride: " .. id)
+				if not state.job then
+					makeOffers(player, state) -- its own jobs (a craft's rooftops, airdrops, docks)
+				end
 			end
 		elseif arg == "shelf" then
 			profile.shelf.at -= 8 * 3600 -- pretend you were away for 8 hours
@@ -1717,6 +1752,24 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 				remote:FireClient(player, "Bonus", "Switched to the " .. Config.Vehicles[offer.needs].name)
 			end
 			startJob(player, state, offer)
+		end
+		return
+	elseif kind == "Drop" then
+		-- airdrop: let go of the parcel over the ring (Config.Airdrop); it parachutes down
+		local job, parcel = state.job, state.parcel
+		local body = state.vehicle and state.vehicle.PrimaryPart
+		if job and job.kind == "airdrop" and not job.dropped and parcel and body and parcelAttached(state) then
+			if body.Position.Y - job.zone.Position.Y < Config.Airdrop.minHeight then
+				remote:FireClient(player, "Lost", "Too low to drop: climb!")
+				return
+			end
+			detachParcel(state)
+			-- out through the belly: let go inside the hold, it would just sit on the cargo floor
+			local box, size = (state.vehicle :: Model):GetBoundingBox()
+			parcel.CFrame = CFrame.new(box.Position - Vector3.new(0, size.Y / 2 + parcel.Size.Y / 2 + 1, 0))
+			parcel:SetNetworkOwner(nil) -- the server flies the parachute
+			job.dropped = os.clock()
+			remote:FireClient(player, "Dropped", parcel)
 		end
 		return
 	elseif kind == "PedHit" then
@@ -1773,7 +1826,7 @@ local cosTilt = math.cos(math.rad(Config.TiltCrashDegrees))
 local stuntRay = RaycastParams.new()
 stuntRay.FilterType = Enum.RaycastFilterType.Exclude
 
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(dt: number)
 	local now = os.clock()
 	for player, state in states do
 		local vehicle, parcel, job = state.vehicle, state.parcel, state.job
@@ -1912,6 +1965,24 @@ RunService.Heartbeat:Connect(function()
 			failJob(player, state, "Parcel lost!")
 			continue
 		end
+
+		-- Airdrop: the parcel under its parachute, until it settles; then how close it came to the ring's centre.
+		if job.dropped then
+			local A = Config.Airdrop
+			local fall = parcel.AssemblyLinearVelocity
+			local drift = fall * Vector3.new(1, 0, 1) * math.max(0, 1 - A.drag * dt)
+			parcel.AssemblyLinearVelocity = Vector3.new(drift.X, math.max(fall.Y, -A.fall), drift.Z)
+			if now - job.dropped > 1 and fall.Magnitude < 1.5 or now - job.dropped > 30 then
+				local off = flatDistance(parcel.Position, job.zone.Position)
+				if off <= A.radius and math.abs(parcel.Position.Y - job.zone.Position.Y) < Config.DropHeight then
+					job.accuracy = 1 - off / A.radius
+					deliver(player, state)
+				else
+					failJob(player, state, "Missed the drop zone!")
+				end
+			end
+			continue
+		end
 		if not parcelAttached(state) and state.detachedAt then
 			local near = (parcel.Position - body.Position).Magnitude < Config.ReloadDistance
 			local swiper = if state.thief then nil else swiperOf(player, parcel)
@@ -1950,8 +2021,20 @@ RunService.Heartbeat:Connect(function()
 			if parcelAttached(state) and handOver and not state.ragdolled then
 				deliver(player, state)
 			end
+		elseif job.kind == "rope" then
+			-- the crate lowered onto the roof while the helicopter hovers (Config.RopeDrop)
+			if
+				parcelAttached(state)
+				and flatDistance(parcel.Position, job.zone.Position) < 12
+				and math.abs(parcel.Position.Y - job.zone.Position.Y) < 6
+				and body.Position.Y - job.zone.Position.Y > Config.RopeDrop.hover
+				and not state.ragdolled
+			then
+				deliver(player, state)
+			end
 		elseif
-			parcelAttached(state)
+			job.kind ~= "airdrop"
+			and parcelAttached(state)
 			and flatDistance(body.Position, job.zone.Position) < 12
 			and math.abs(parcel.Position.Y - job.zone.Position.Y) < Config.DropHeight -- aircraft: come down to it
 			and not state.ragdolled

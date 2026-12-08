@@ -20,6 +20,16 @@ local Session = require("../src/shared/Session"); Session.config = Config
 local r = math.random
 local P, F, B = Career.Prestige, Career.Fleet, Career.Buildings
 local SESSION = Career.Pacing.sessionMinutes * 60
+-- Each craft's own jobs (Main makeOffers): dock runs pay Config.BoatPay, rooftop drops Config.RopeDrop.pay, and an
+-- airdrop pays up to +Config.Airdrop.bullseye at the ring's centre (taken as 85% landed, half way out on average).
+local function jobPay(v)
+	local spec = Offers.vehicles[v.id] or {}
+	return v.pay
+		* (if spec.medium == "water" then Config.BoatPay
+			elseif spec.sling then Config.RopeDrop.pay
+			elseif (Config.Flight[v.id] or {}).kind == "plane" then 0.85 * (1 + Config.Airdrop.bullseye / 2)
+			else 1)
+end
 local PLAYERS = 7 -- one random player is too noisy to gate on (seed 1 alone was 40% faster than the median)
 
 -- one player's state, reset per player by `newPlayer`
@@ -81,7 +91,7 @@ local function play(runNo)
 		bonus *= Session.chainMult(chain) * Session.eventMult(event, "Suburbs", r() < 0.3, if r() < 0.2 then "Suburbs" else "Hub")
 		local mult = Formula.multiplier(false, false, t < luckyUntil, 0, 0)
 		local p = Formula.delivery(bestPay, condition, 30, 40, crashed, Config.SpeedBonus, Config.CleanBonus, 0, bonus, mult)
-		local scale = T.payMult * vehicle.pay * globalPay
+		local scale = T.payMult * jobPay(vehicle) * globalPay
 		earn("deliveries", p.total * scale)
 		xp += Progress.xpFor(p.total) * (1 + perks.FastLearner * P.perks.FastLearner.xp) -- from the pay before the tier scale: levels don't run away at the top
 		if r() < 6 / 70 then earn("golden parcels", Session.giftCoins(Config.GoldenParcels.coins, level) * T.payMult) end
@@ -119,7 +129,7 @@ local function play(runNo)
 		for _, v in Career.Tiers[tier].vehicles do
 			if not owned[v.id] and level >= (v.level or 1) and afford(v.price) then
 				owned[v.id] = true; coins -= v.price; value += v.price
-				if v.pay > vehicle.pay then vehicle = v end
+				if jobPay(v) > jobPay(vehicle) then vehicle = v end
 				note(v.name)
 			end
 		end

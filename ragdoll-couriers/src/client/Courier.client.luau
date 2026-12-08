@@ -426,6 +426,13 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then
 		remote:FireServer("Reset")
+	elseif
+		not processed
+		and (input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX)
+		and job
+		and job.kind == "airdrop"
+	then
+		remote:FireServer("Drop") -- Config.Airdrop
 	end
 end)
 
@@ -460,12 +467,18 @@ if UserInputService.TouchEnabled then
 	local downButton = thumb("DOWN", C.blue, 90, UDim2.new(1, -255, 1, -250), function(on)
 		touchLift = if on then -1 elseif touchLift < 0 then 0 else touchLift
 	end)
+	local dropButton = thumb("DROP", C.orange, 90, UDim2.new(1, -365, 1, -300), function(on)
+		if on then
+			remote:FireServer("Drop")
+		end
+	end)
 	RunService.Heartbeat:Connect(function()
 		local folder = workspace:FindFirstChild("Vehicles")
 		local mine = folder and folder:FindFirstChild(player.Name)
 		local body = mine and mine:FindFirstChild("Body")
 		local air = body ~= nil and body:GetAttribute("Medium") == "air"
 		upButton.Visible, downButton.Visible = air, air
+		dropButton.Visible = air and job ~= nil and job.kind == "airdrop"
 	end)
 end
 
@@ -884,8 +897,17 @@ local function steerTo(body: BasePart, target: CFrame, rate: number)
 	body.AssemblyAngularVelocity = axis * angle * rate
 end
 
-type Flying = { on: boolean, since: number, yaw: number, pitch: number, speed: number, base: number, hinted: string? }
-local fly: Flying = { on = false, since = 0, yaw = 0, pitch = 0, speed = 0, base = 0, hinted = nil }
+type Flying = {
+	on: boolean,
+	since: number,
+	yaw: number,
+	pitch: number,
+	speed: number,
+	base: number,
+	vy: number,
+	hinted: string?,
+}
+local fly: Flying = { on = false, since = 0, yaw = 0, pitch = 0, speed = 0, base = 0, vy = 0, hinted = nil }
 
 -- One step of flight. Returns true while it's flying (then it has set the velocity and attitude itself).
 local function flyStep(body: BasePart, f: any, grounded: number, dt: number): boolean
@@ -903,6 +925,7 @@ local function flyStep(body: BasePart, f: any, grounded: number, dt: number): bo
 			return false
 		end
 		fly.on, fly.since, fly.yaw, fly.speed, fly.base = true, os.clock(), yawOf(cf), math.max(vf, 0), body.Position.Y
+		fly.vy = v.Y
 		fly.pitch = if f.kind == "plane" then math.rad(8) else 0
 	end
 	local high = body.Position.Y - fly.base > f.ceiling
@@ -922,8 +945,10 @@ local function flyStep(body: BasePart, f: any, grounded: number, dt: number): bo
 		if high then
 			climb = math.min(climb, 0)
 		end
-		local vy = v.Y + (climb - v.Y) * math.min(1, dt * 3)
-		body.AssemblyLinearVelocity = flat + Vector3.yAxis * vy
+		-- eased from the last commanded climb, not the measured one: the crate on its rope pulled it into a steady
+		-- sink (found in play: it settled onto the street with nothing pressed)
+		fly.vy += (climb - fly.vy) * math.min(1, dt * 3)
+		body.AssemblyLinearVelocity = flat + Vector3.yAxis * fly.vy
 		body:ApplyImpulse(Vector3.yAxis * mass * g * dt) -- the rotor holds it up
 		local ahead = flat:Dot(heading.LookVector) / f.speed
 		local pitch = -math.rad(f.pitch) * math.clamp(ahead, -1, 1) -- nose down to fly forward
@@ -1203,8 +1228,41 @@ local guideMarker = make("Part", {
 	CanTouch = false,
 })
 local approachStep = math.huge -- 20-stud steps to the drop-off, for the rising ticks
+-- an airdrop's ring and its bullseye (Config.Airdrop), drawn here: the server's zone part hadn't streamed in that
+-- far up, and only the pillar showed (seen in play)
+local function disc(size: number, transparency: number): BasePart
+	return make("Part", {
+		Name = "AirdropRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, size, size),
+		Color = Color3.fromRGB(90, 255, 140),
+		Material = Enum.Material.Neon,
+		Transparency = transparency,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	})
+end
+local watchingDrop = false -- the camera is on an airdropped parcel until it lands
+local function endDropWatch()
+	local humanoid = myHumanoid()
+	if watchingDrop and humanoid then
+		camera.CameraSubject = humanoid
+	end
+	watchingDrop = false
+end
+local dropRing = disc(Config.Airdrop.radius * 2, 0.65)
+local bullseye = disc(Config.Airdrop.radius * 0.3, 0.1)
 local function updateGuide()
 	local _, body = myVehicle()
+	local airdrop = job ~= nil and job.kind == "airdrop"
+	for k, d in { dropRing, bullseye } do
+		d.Parent = if airdrop then workspace else nil
+		if airdrop then
+			d.CFrame = CFrame.new(job.zonePos + Vector3.new(0, 0.3 + k * 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		end
+	end
 	if not job or not body then
 		if guideBeam then
 			guideBeam.Enabled = false
@@ -1923,6 +1981,17 @@ local function onMessage(kind: string, data: any)
 			showJobCard(data)
 			if data.kind == "customer" then
 				showPopup("CUSTOMER ON FOOT!", "Find them at the green light!", C.green, 2.5)
+			elseif data.kind == "rope" then
+				showPopup("ROOFTOP DROP!", "Hover over the roof and lower the crate onto the light", C.green, 3)
+			elseif data.kind == "airdrop" then
+				showPopup(
+					"AIRDROP!",
+					if UserInputService.TouchEnabled
+						then "Fly over the ring and hit DROP. Dead centre pays double!"
+						else "Fly over the ring and press F. Dead centre pays double!",
+					C.green,
+					3
+				)
 			elseif data.fragile then
 				showPopup("FRAGILE!", "Go easy on bumps!", C.orange, 2)
 			end
@@ -1982,6 +2051,13 @@ local function onMessage(kind: string, data: any)
 			streakChip.TextColor3 = C.red
 			Ui.pop(streakChip, 0.25)
 		end
+	elseif kind == "Dropped" then
+		-- airdrop: watch it come down (back to the plane when it lands: Delivered or Lost)
+		showPopup("PARCEL AWAY!", "Come on, land in the middle...", C.green, 1.5)
+		if typeof(data) == "Instance" and data:IsA("BasePart") then
+			watchingDrop = true
+			camera.CameraSubject = data
+		end
 	elseif kind == "Recover" then
 		for p, was in savedCollide do
 			if p.Parent then
@@ -1996,6 +2072,7 @@ local function onMessage(kind: string, data: any)
 		end
 		ragdolled = false
 	elseif kind == "Delivered" then
+		endDropWatch()
 		-- coins fly from the middle of the screen into the coin counter
 		for k = 1, math.clamp(math.floor(data.total / 40) + 4, 4, 14) do
 			local start = UDim2.new(0.5, math.random(-140, 140), 0.45, math.random(-60, 60))
@@ -2021,6 +2098,7 @@ local function onMessage(kind: string, data: any)
 		showJobCard(nil)
 		showResult(data)
 	elseif kind == "Lost" then
+		endDropWatch()
 		if string.find(data, "THIEF", 1, true) then
 			Audio.play("thief")
 		end

@@ -366,6 +366,14 @@ Config.Edge = 1350
 -- A delivery counts only with the parcel within this many studs of the circle's height: a helicopter has to lower
 -- its crate to it, a plane has to come down low.
 Config.DropHeight = 25
+-- Helicopter jobs (vault: Riding): the address is a flat roof or summit within `reach` studs of it and at least `rise`
+-- above its street (World.rooftops). Hover and lower the crate onto the circle: the body must stay `hover` studs up,
+-- so landing on the roof doesn't count. Pays `pay` times a street job.
+Config.RopeDrop = { pay = 1.5, rise = 15, reach = 32, hover = 5 }
+-- Plane jobs: fly over the ring and drop the parcel (F, the DROP button on phones, X on a gamepad), at least
+-- `minHeight` studs above it. It parachutes down at `fall` studs/s, drifting on and losing that speed at `drag` a
+-- second. Landing within `radius` delivers, up to +`bullseye` x the pay at the centre; outside it the parcel is lost.
+Config.Airdrop = { radius = 60, bullseye = 1, fall = 18, drag = 0.6, minHeight = 30 }
 
 -- Upgrades: levels 0..MaxLevel, each level costs Upgrade.cost * (level + 1)^2.
 -- engine: +speed/+accel, suspension: +upright/+damping, brakes: +brake, padding: -parcel damage,

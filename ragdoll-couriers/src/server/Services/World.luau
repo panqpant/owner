@@ -1,6 +1,7 @@
 -- The world the game runs in: the kill-test road (always built, near the origin) and, when
 -- workspace.City exists (art/README.md), the city's addresses, spawn and pedestrian walks.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -237,6 +238,22 @@ local slipway: CFrame? = if cityOrigin
 -- Only the sea west of the quay edge counts: a boat launched there can't reach the lake or inland ponds.
 -- A boat's drop circle goes on that water. Measured in Studio: 8 addresses, all along the quay.
 local docks: { [BasePart]: Vector3 } = {}
+local rooftops: { [BasePart]: Vector3 } = {}
+-- The top surface under a spot, if it's level and dry with room for the crate: rays 4 studs around it agree.
+local function flatTop(p: Vector3): Vector3?
+	local down = Vector3.new(0, -800, 0)
+	local hit = workspace:Raycast(p + Vector3.new(0, 400, 0), down, wetRay)
+	if not hit or hit.Normal.Y < 0.95 or hit.Instance.Name == "Water" then
+		return nil
+	end
+	for _, o in { Vector3.new(4, 0, 0), Vector3.new(-4, 0, 0), Vector3.new(0, 0, 4), Vector3.new(0, 0, -4) } do
+		local near = workspace:Raycast(hit.Position + o + Vector3.new(0, 400, 0), down, wetRay)
+		if not near or math.abs(near.Position.Y - hit.Position.Y) > 1.5 then
+			return nil
+		end
+	end
+	return hit.Position
+end
 if cityMode then
 	local addressFolder = (city :: Instance):FindFirstChild("Addresses")
 	wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel, addressFolder :: Instance }
@@ -256,7 +273,40 @@ if cityMode then
 			end
 		end
 	end
+	-- Helicopter addresses (Config.RopeDrop): the middle of a flat roof near the address, well above its street.
+	-- (Spots found around the address sit on roof edges: measured in Studio, 2 of 1,020 passed.)
+	local down = Vector3.new(0, -800, 0)
+	for _, a in cityAddresses do
+		for _, r in { 8, 16, 24, Config.RopeDrop.reach } do
+			for k = 0, 7 do
+				local t = k * math.pi / 4
+				local p = a.Position + Vector3.new(math.cos(t) * r, 0, math.sin(t) * r)
+				local hit = workspace:Raycast(p + Vector3.new(0, 400, 0), down, wetRay)
+				if hit and hit.Position.Y - a.Position.Y >= Config.RopeDrop.rise and hit.Instance:IsA("BasePart") then
+					local middle = hit.Instance.Position
+					local top = flatTop(Vector3.new(middle.X, a.Position.Y, middle.Z)) or flatTop(p)
+					if top and top.Y - a.Position.Y >= Config.RopeDrop.rise then
+						rooftops[a] = top
+						break
+					end
+				end
+			end
+			if rooftops[a] then
+				break
+			end
+		end
+	end
 	wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel }
+	if RunService:IsStudio() then
+		local nDocks, nRoofs = 0, 0
+		for _ in docks do
+			nDocks += 1
+		end
+		for _ in rooftops do
+			nRoofs += 1
+		end
+		print(`World: {#cityAddresses} addresses, {nDocks} docks, {nRoofs} rooftops`)
+	end
 end
 
 local function flatDistance(a: Vector3, b: Vector3): number
@@ -390,4 +440,5 @@ return {
 	overWater = overWater,
 	slipway = slipway,
 	docks = docks,
+	rooftops = rooftops,
 }
