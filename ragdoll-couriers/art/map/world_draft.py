@@ -218,6 +218,9 @@ def value_noise(n, cells, seed):
     return np.asarray(Image.fromarray(g, "F").resize((n, n), Image.BICUBIC), dtype=np.float32)  # float: 8-bit bands
 
 
+FIELDS = {}  # the last terrain() call's raw fields, at PX x PX
+
+
 def terrain():
     n = PX
     ys, xs = np.mgrid[0:n, 0:n].astype(np.float32) / S
@@ -271,6 +274,8 @@ def terrain():
     shallow = np.array([90, 175, 225])
     wat = deep * (1 - shore[..., None] * 1.3).clip(0, 1) + shallow * (shore[..., None] * 1.3).clip(0, 1)
     out = col * landf[..., None] + wat * (1 - landf[..., None])
+    FIELDS.update(h=h, land=np.asarray(land, dtype=np.float32) / 255, water=np.asarray(water, dtype=np.float32) / 255,
+                  forest=forest_mask, desert=desert, rock=rockm, snow=snowm, beach=beach)  # for world_export.py
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB"), landf, land
 
 

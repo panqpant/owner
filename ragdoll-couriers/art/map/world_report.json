@@ -1,0 +1,68 @@
+{
+ "roads": 140,
+ "buildings": 624,
+ "doors": 594,
+ "dropped": 40,
+ "steep": [
+  [
+   "switchbacks",
+   "street",
+   16
+  ],
+  [
+   "ridge road",
+   "street",
+   17
+  ],
+  [
+   "pinecrest: Station Road",
+   "street",
+   16
+  ]
+ ],
+ "cuts": [
+  [
+   "dam road",
+   34
+  ],
+  [
+   "causeway",
+   38
+  ],
+  [
+   "switchbacks",
+   56
+  ],
+  [
+   "ridge road",
+   38
+  ]
+ ],
+ "low_crossings": [],
+ "hubs": [
+  {
+   "n": "Hubtown Hub",
+   "p": [
+    3205.7,
+    10.0,
+    3208.8
+   ]
+  },
+  {
+   "n": "Harbour Hub",
+   "p": [
+    1999.2,
+    16.6,
+    3391.8
+   ]
+  },
+  {
+   "n": "Ridge Hub",
+   "p": [
+    4709.1,
+    102.8,
+    2368.5
+   ]
+  }
+ ]
+}

@@ -1145,6 +1145,15 @@ RunService.PreSimulation:Connect(function(dt)
 			-- more than any engine, so you crawled up ramps and hills
 			local climb = if throttle > 0.05 and look.Y > 0 then g * look.Y * dt else 0
 			body.AssemblyLinearVelocity = v + look * (dvF + climb) * frac + right * dvL * frac
+			if climb > 0 then
+				-- the Semi's trailer and its wheels are their own assemblies on joints: cancel their pull down the slope
+				-- too, or it drags the rig to a stop on a 15% grade (measured: stalled after 55 studs from rest)
+				for _, p in model:GetChildren() do
+					if p:IsA("BasePart") and (p.Name == "Trailer" or string.sub(p.Name, 1, 5) == "Axle_") then
+						p.AssemblyLinearVelocity += look * climb
+					end
+				end
+			end
 			-- Parking: no input and barely moving. Measured without it: ~3 studs a minute of creep at rest. Slow sliding is
 			-- eased out, then the vehicle is held where it stopped, gently and in flat world directions only: an earlier
 			-- hold pulled hard along the body's tilted plane, fought the suspension bounce and made the vehicle shake.
@@ -1193,7 +1202,17 @@ RunService.PreSimulation:Connect(function(dt)
 	local city = workspace:FindFirstChild("City")
 	local flat = (body.Position - ((city and city:GetAttribute("Origin") :: Vector3?) or Vector3.zero))
 		* Vector3.new(1, 0, 1)
-	if flat.Magnitude > Config.Edge then
+	local edge = Config.Edge
+	-- the 6,000-stud world (WorldBuilder) has its own centre and edge: whichever centre is nearer applies
+	local world = workspace:FindFirstChild("World")
+	local worldCentre = world and world:GetAttribute("Centre") :: Vector3?
+	if worldCentre then
+		local fromWorld = (body.Position - worldCentre) * Vector3.new(1, 0, 1)
+		if fromWorld.Magnitude < flat.Magnitude then
+			flat, edge = fromWorld, (world :: Instance):GetAttribute("Edge") :: number
+		end
+	end
+	if flat.Magnitude > edge then
 		local outward = flat.Unit
 		local vel = body.AssemblyLinearVelocity
 		local out = vel:Dot(outward)

@@ -1,0 +1,391 @@
+--!strict
+-- Greybox of the 6,000-stud world from art/map/world_export.py (World/Plan + World/Terrain1-6).
+-- Studio command bar, never in the live game:
+--     require(game.ServerStorage.Map.WorldBuilder:Clone()).build()
+-- Terrain is written as voxels; roads, buildings, plazas and landmarks are plain anchored parts under workspace.World.
+
+local HttpService = game:GetService("HttpService")
+
+local WorldBuilder = {}
+
+local ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local MATERIALS = {
+	[0] = Enum.Material.Grass,
+	[1] = Enum.Material.LeafyGrass,
+	[2] = Enum.Material.Sand,
+	[3] = Enum.Material.Sandstone,
+	[4] = Enum.Material.Rock,
+	[5] = Enum.Material.Snow,
+	[6] = Enum.Material.Sand, -- seabed, water to 0
+	[7] = Enum.Material.Ground, -- riverbed, water 8 above it
+}
+local ROAD_LOOK = {
+	motorway = { "3a3d42", Enum.Material.Asphalt },
+	avenue = { "45484d", Enum.Material.Asphalt },
+	street = { "50535a", Enum.Material.Asphalt },
+	lane = { "5a5d63", Enum.Material.Asphalt },
+	alley = { "6a6660", Enum.Material.Concrete },
+	quay = { "8a8478", Enum.Material.Concrete },
+	trail = { "a08a64", Enum.Material.Ground },
+	cobble = { "7a6e62", Enum.Material.Cobblestone },
+}
+local LANDMARK = { -- height, collides
+	tower = { 220, true },
+	spiral = { 36, true },
+	station = { 20, true },
+	garage = { 24, true },
+	shed = { 24, true },
+	crane = { 90, true },
+	helipad = { 1, true },
+	slipway = { 1, false },
+	pier = { 2, false },
+	bridge = { 2, false },
+	subway = { 6, false },
+}
+local CHUNK = 128 -- studs of terrain per WriteVoxels call
+local THICK = 4 -- road slab, deep enough to hide the gap left by clearing the voxel at its top
+local CLEAR = 64 -- studs of air kept over every road (the deepest cut is 56)
+
+local function part(name: string, size: Vector3, cf: CFrame, hex: string, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = Color3.fromHex(hex)
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local function label(text: string, adornee: BasePart, height: number)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(240, 40)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+	gui.MaxDistance = 1500
+	gui.AlwaysOnTop = true
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBold
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Parent = gui
+	gui.Parent = adornee
+end
+
+-- Two wedges make a triangle (a, b, c in world space, flat or not), `thick` studs through.
+local function triangle(
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	thick: number,
+	hex: string,
+	parent: Instance,
+	material: Enum.Material?
+)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	if ac:Cross(ab).Magnitude < 1e-3 then
+		return -- degenerate
+	end
+	local right = ac:Cross(ab).Unit
+	local up = bc:Cross(right).Unit
+	local back = bc.Unit
+	local height = math.abs(ab:Dot(up))
+	for _, w in
+		{ { (a + b) / 2, right, back, math.abs(ab:Dot(back)) }, { (a + c) / 2, -right, -back, math.abs(ac:Dot(back)) } }
+	do
+		local wedge = Instance.new("WedgePart")
+		wedge.Anchored = true
+		wedge.Size = Vector3.new(thick, height, w[4])
+		wedge.CFrame = CFrame.fromMatrix(w[1], w[2], up, w[3])
+		wedge.Color = Color3.fromHex(hex)
+		wedge.Material = material or Enum.Material.SmoothPlastic
+		wedge.Parent = parent
+		-- flat triangles only: clear the terrain above so 4-stud voxels don't poke through
+		workspace.Terrain:FillWedge(
+			wedge.CFrame + Vector3.new(0, CLEAR / 2 - 1.5, 0),
+			Vector3.new(CLEAR, height, w[4]),
+			Enum.Material.Air
+		)
+	end
+end
+
+function WorldBuilder.build(offset: Vector3?)
+	local folder = script.Parent:FindFirstChild("World") :: Folder
+	assert(folder, "ServerStorage.Map.World is missing: run art/map/world_export.py and sync")
+	local plan = HttpService:JSONDecode(require(folder:FindFirstChild("Plan") :: ModuleScript) :: any)
+	local n, cell, extent = plan.n, plan.cell, plan.extent
+	-- the world's middle sits at `offset`; the default keeps it clear of the old city round the origin
+	local centre = offset or Vector3.new(10000, 0, 0)
+	local origin = Vector3.new(centre.X - extent / 2, 0, centre.Z - extent / 2)
+	assert(origin.X % 4 == 0 and origin.Z % 4 == 0, "offset must leave the corner on the 4-stud voxel grid")
+
+	local old = workspace:FindFirstChild("World")
+	if old then
+		old:Destroy()
+	end
+	local world = Instance.new("Folder")
+	world.Name = "World"
+	world:SetAttribute("Origin", origin)
+	world:SetAttribute("Centre", Vector3.new(centre.X, 0, centre.Z))
+	world:SetAttribute("Edge", extent / 2 - 50) -- Courier.client turns vehicles back past this
+	world.Parent = workspace
+
+	-- terrain grid: 3 characters per cell, value = round((height + 100) * 2) * 8 + material
+	local lookup = {}
+	for i = 1, 64 do
+		lookup[string.byte(ALPHA, i)] = i - 1
+	end
+	local H, M = table.create(n * n, 0), table.create(n * n, 0)
+	local k = 0
+	for chunk = 1, 6 do
+		local rows = require(folder:FindFirstChild("Terrain" .. chunk) :: ModuleScript) :: { string }
+		for _, row in rows do
+			for i = 0, n - 1 do
+				local a, b, c = string.byte(row, i * 3 + 1, i * 3 + 3)
+				local v = lookup[a] * 4096 + lookup[b] * 64 + lookup[c]
+				k += 1
+				M[k] = v % 8
+				H[k] = (v // 8) / 2 - 100
+			end
+		end
+	end
+	assert(k == n * n, `terrain has {k} cells, expected {n * n}`)
+
+	local function cellAt(x: number, z: number): number
+		local i = math.clamp(math.round(x / cell), 0, n - 1)
+		local j = math.clamp(math.round(z / cell), 0, n - 1)
+		return j * n + i + 1
+	end
+	local function height(x: number, z: number): number
+		local gx, gz = math.clamp(x / cell, 0, n - 1.001), math.clamp(z / cell, 0, n - 1.001)
+		local i, j = math.floor(gx), math.floor(gz)
+		local fx, fz = gx - i, gz - j
+		local r = j * n + i + 1
+		local top = H[r] + (H[r + 1] - H[r]) * fx
+		local bottom = H[r + n] + (H[r + n + 1] - H[r + n]) * fx
+		return top + (bottom - top) * fz
+	end
+
+	local terrain = workspace.Terrain
+	local started = os.clock()
+	for cz = 0, extent - 1, CHUNK do
+		for cx = 0, extent - 1, CHUNK do
+			local nx = math.min(CHUNK, extent - cx) // 4
+			local nz = math.min(CHUNK, extent - cz) // 4
+			local hs, lows, tops, mats = {}, {}, {}, {}
+			local ylo, yhi = math.huge, -math.huge
+			for ix = 1, nx do
+				hs[ix], lows[ix], tops[ix], mats[ix] = {}, {}, {}, {}
+				for iz = 1, nz do
+					local x, z = cx + ix * 4 - 2, cz + iz * 4 - 2
+					local h = height(x, z)
+					-- solid down to the lowest neighbour so cliffs have sides
+					local low = math.min(h, height(x - 4, z), height(x + 4, z), height(x, z - 4), height(x, z + 4)) - 8
+					local c = cellAt(x, z)
+					local m = M[c]
+					local top = if m == 6 then 0 elseif m == 7 then H[c] + 8 else -math.huge
+					hs[ix][iz], lows[ix][iz], tops[ix][iz], mats[ix][iz] = h, low, top, MATERIALS[m]
+					ylo = math.min(ylo, low)
+					yhi = math.max(yhi, h, top)
+				end
+			end
+			ylo, yhi = math.floor(ylo / 4) * 4, math.ceil(yhi / 4) * 4
+			local ny = (yhi - ylo) // 4
+			local vm, vo = table.create(nx), table.create(nx)
+			for ix = 1, nx do
+				local mx, ox = table.create(ny), table.create(ny)
+				for iy = 1, ny do
+					local yb = ylo + (iy - 1) * 4
+					local my, oy = table.create(nz, Enum.Material.Air), table.create(nz, 0)
+					for iz = 1, nz do
+						local h = hs[ix][iz]
+						if yb + 4 > lows[ix][iz] and yb < h then
+							my[iz] = mats[ix][iz]
+							oy[iz] = math.clamp((h - yb) / 4, 0.05, 1)
+						elseif yb < tops[ix][iz] then
+							my[iz] = Enum.Material.Water
+							oy[iz] = math.clamp((tops[ix][iz] - yb) / 4, 0.05, 1)
+						end
+					end
+					mx[iy], ox[iy] = my, oy
+				end
+				vm[ix], vo[ix] = mx, ox
+			end
+			local lo = origin + Vector3.new(cx, ylo, cz)
+			terrain:WriteVoxels(Region3.new(lo, lo + Vector3.new(nx * 4, ny * 4, nz * 4)), 4, vm, vo)
+		end
+		task.wait()
+		print(
+			`World terrain: row {cz // CHUNK + 1} of {math.ceil(extent / CHUNK)} ({math.round(os.clock() - started)} s)`
+		)
+	end
+
+	-- roads: a slab per segment and a disc at each bend, top at the graded height
+	local roads = Instance.new("Folder")
+	roads.Name = "Roads"
+	roads.Parent = world
+	for _, r in plan.roads do
+		local look = ROAD_LOOK[r.k] or ROAD_LOOK.street
+		local model = Instance.new("Model")
+		model.Name = r.n
+		model:SetAttribute("Kind", r.k)
+		local p = r.p
+		local count = #p // 3
+		for i = 1, count do
+			local a = origin + Vector3.new(p[i * 3 - 2], p[i * 3 - 1], p[i * 3])
+			if i < count then
+				local b = origin + Vector3.new(p[i * 3 + 1], p[i * 3 + 2], p[i * 3 + 3])
+				local len = (b - a).Magnitude
+				if len > 0.1 then
+					local slab = part(
+						"Road",
+						Vector3.new(r.w, THICK, len),
+						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -THICK / 2, 0),
+						look[1],
+						model
+					)
+					slab.Material = look[2]
+					-- 4-stud voxels round the carved ground up through the slab: clear the air over every road
+					terrain:FillBlock(
+						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, CLEAR / 2 - 2, 0),
+						Vector3.new(r.w + 6, CLEAR, len + 2),
+						Enum.Material.Air
+					)
+				end
+			end
+			if i > 1 and i < count then
+				-- the gap on the outside of a bend: a flat triangle between the two slab ends, whose corners sit
+				-- at exactly the joint height (a disc here stood proud of sloping slabs and stopped climbs)
+				local d1 = (a - (origin + Vector3.new(p[i * 3 - 5], 0, p[i * 3 - 3]))) * Vector3.new(1, 0, 1)
+				local d2 = ((origin + Vector3.new(p[i * 3 + 1], 0, p[i * 3 + 3])) - a) * Vector3.new(1, 0, 1)
+				if d1.Magnitude > 0.1 and d2.Magnitude > 0.1 then
+					local r1 = Vector3.new(-d1.Z, 0, d1.X).Unit
+					local r2 = Vector3.new(-d2.Z, 0, d2.X).Unit
+					local side = if r1:Dot(d2) < 0 then 1 else -1
+					local low = a - Vector3.new(0, THICK / 2, 0)
+					triangle(low, low + r1 * side * r.w / 2, low + r2 * side * r.w / 2, THICK, look[1], model, look[2])
+				end
+			end
+			-- piers under bridges, every few points where the ground drops away
+			local ground = height(p[i * 3 - 2], p[i * 3])
+			if i % 3 == 0 and p[i * 3 - 1] - ground > 8 and r.w >= 24 then
+				local drop = p[i * 3 - 1] - THICK - ground + 4
+				part("Pier", Vector3.new(6, drop, 6), CFrame.new(a.X, a.Y - THICK - drop / 2, a.Z), "8c8c8c", model).Material =
+					Enum.Material.Concrete
+			end
+		end
+		model.Parent = roads
+	end
+	task.wait()
+
+	-- buildings: oriented blocks from the four plan corners, door pads for delivery spots
+	local blocks = Instance.new("Folder")
+	blocks.Name = "Buildings"
+	blocks.Parent = world
+	for idx, b in plan.buildings do
+		local c = b.c
+		local p0 = Vector3.new(c[1], 0, c[2])
+		local ax, bz = Vector3.new(c[3], 0, c[4]) - p0, Vector3.new(c[7], 0, c[8]) - p0
+		local mid = (p0 + Vector3.new(c[5], 0, c[6])) / 2
+		local pos = origin + Vector3.new(mid.X, b.y + b.h / 2, mid.Z)
+		local block = part(
+			b.s,
+			Vector3.new(ax.Magnitude, b.h, bz.Magnitude),
+			CFrame.fromMatrix(pos, ax.Unit, Vector3.yAxis),
+			b.col,
+			blocks
+		)
+		block:SetAttribute("Floors", b.f)
+		if b.door then
+			local d = b.door
+			local pad = part(
+				"Door",
+				Vector3.new(5, 0.4, 5),
+				CFrame.new(origin + Vector3.new(d[1], d[2] + 0.2, d[3])),
+				"ff8a1f",
+				blocks
+			)
+			pad.Material = Enum.Material.Neon
+			terrain:FillBlock(pad.CFrame + Vector3.new(0, 3, 0), Vector3.new(7, 8, 7), Enum.Material.Air)
+			pad.CanCollide = false
+			pad:SetAttribute("Sheet", b.s)
+		end
+		if idx % 200 == 0 then
+			task.wait()
+		end
+	end
+
+	-- plazas, parks and yards: flat polygons as wedge fans
+	local plazas = Instance.new("Folder")
+	plazas.Name = "Plazas"
+	plazas.Parent = world
+	for _, q in plan.plazas do
+		local model = Instance.new("Model")
+		model.Name = q.n
+		local pts = {}
+		for i = 1, #q.p // 2 do
+			pts[i] = origin + Vector3.new(q.p[i * 2 - 1], q.y - 2, q.p[i * 2])
+		end
+		for i = 2, #pts - 1 do
+			triangle(pts[1], pts[i], pts[i + 1], 4, q.col, model)
+		end
+		model.Parent = plazas
+	end
+
+	local marks = Instance.new("Folder")
+	marks.Name = "Landmarks"
+	marks.Parent = world
+	for _, l in plan.landmarks do
+		local spec = LANDMARK[l.k] or { 10, true }
+		local tall, size = spec[1], math.max(l.r * 2, 8)
+		local at = origin + Vector3.new(l.p[1], l.p[2] + tall / 2, l.p[3])
+		local m = part(l.n, Vector3.new(size, tall, size), CFrame.new(at), "c8a0dc", marks)
+		m.CanCollide = spec[2]
+		m.Transparency = if spec[2] then 0 else 0.5
+		if l.k == "spiral" or l.k == "helipad" then
+			m.Shape = Enum.PartType.Cylinder
+			m.Size = Vector3.new(tall, size, size)
+			m.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+		end
+		m:SetAttribute("Kind", l.k)
+		label(l.n, m, tall / 2 + 8)
+	end
+	for _, h in plan.hubs do
+		local m = part(
+			h.n,
+			Vector3.new(1, 60, 60),
+			CFrame.new(origin + Vector3.new(h.p[1], h.p[2] - 2.5, h.p[3])) * CFrame.Angles(0, 0, math.pi / 2),
+			"35d07f",
+			marks
+		)
+		m.Shape = Enum.PartType.Cylinder
+		m.Material = Enum.Material.Neon
+		m.CanCollide = false
+		m:SetAttribute("Hub", true)
+		label(h.n, m, 30)
+	end
+
+	local parts = 0
+	for _, d in world:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+		end
+	end
+	print(`World greybox built: {parts} parts in {math.round(os.clock() - started)} s, origin {origin}`)
+	return world
+end
+
+return WorldBuilder

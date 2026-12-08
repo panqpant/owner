@@ -688,6 +688,15 @@ def place_buildings(sheet, pieces, mask, land, rng):
 
 # ---------------------------------------------------------------- drawing
 def render(sheet, base, land):
+    g = generate(sheet, land)
+    context, pieces, buildings, backs = g["context"], g["pieces"], g["buildings"], g["backs"]
+    cx, cy = sheet["centre"]
+    R = sheet["radius"]
+    return draw(sheet, base, land, context, pieces, buildings, backs, cx, cy, R)
+
+
+def generate(sheet, land):
+    """Streets, buildings and back buildings for one sheet (render draws them; world_export.py builds them)."""
     rng = random.Random(sheet["name"])
     random.seed(sheet["name"])
     context = world_roads(sheet["context"])
@@ -727,7 +736,10 @@ def render(sheet, base, land):
         if kind != "motorway":
             near.line(line, U(KINDS[kind][0] + 110))
     backs = fill_blocks(sheet, mask, near, rng) if sheet.get("fill") else []
+    return dict(context=context, pieces=pieces, buildings=buildings, backs=backs)
 
+
+def draw(sheet, base, land, context, pieces, buildings, backs, cx, cy, R):
     SIZE = 1700
     k = SIZE / (2 * R)
 
@@ -965,10 +977,14 @@ def hub_sheet():
     return out
 
 
+def all_sheets():
+    return {s["name"]: s for s in (downtown(), port_city(), pinecrest(), old_town(), suburbs(), business_park(),
+                                   industrial(), millbrook(), gullhaven(), dust_creek(), beach(), snowpeak())}
+
+
 def main(names):
     base, landf, land = w.terrain()
-    sheets = {s["name"]: s for s in (downtown(), port_city(), pinecrest(), old_town(), suburbs(), business_park(),
-                                     industrial(), millbrook(), gullhaven(), dust_creek(), beach(), snowpeak())}
+    sheets = all_sheets()
     if not names or "hubs" in names:
         print(hub_sheet())
     for n in [n for n in names if n != "hubs"] if names else sheets:

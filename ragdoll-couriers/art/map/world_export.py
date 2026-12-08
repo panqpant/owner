@@ -1,0 +1,471 @@
+"""Export the step 8 world (world_draft.py + every street_plan.py sheet) for the Studio greybox.
+
+Writes src/map/World/: Terrain1..6.luau (an 8-stud height + material grid) and Plan.luau (roads with graded
+heights, buildings, plazas, landmarks, hubs). src/map/WorldBuilder.luau builds it. Run from ragdoll-couriers/:
+
+    python art/map/world_export.py
+
+Studs: x east, z south, 0..6000 from the world's north-west corner (plan units x 0.75).
+"""
+
+import json
+import math
+import os
+import random
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(__file__))
+import street_plan as sp  # noqa: E402
+import world_draft as w  # noqa: E402
+
+EXTENT = 6000
+CELL = 8  # studs between terrain samples
+N = EXTENT // CELL + 1  # 751 samples a side
+HS = 215  # studs of height for draft height 1.0: the summit stands about 400 studs up
+GRADE = 0.15  # steepest road (the map rule is 16%)
+CLEAR = 12  # studs from water to the road on a bridge
+STEP = 0.3  # studs two overlapping roads may differ by
+HEADROOM = 22  # road top to road top where one crosses over another: a semi (16) under a 4-stud slab, and spare
+SEA_FLOOR = -26
+FLOOR_STUDS = 10
+OUT = "src/map/World"
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+MAT = {"grass": 0, "leafy": 1, "sand": 2, "sandstone": 3, "rock": 4, "snow": 5, "seabed": 6, "riverbed": 7}
+ORDER = ["motorway", "avenue", "street", "quay", "lane", "cobble", "alley", "trail"]  # grading priority
+
+
+def studs(p):
+    return (p[0] * w.UNIT, p[1] * w.UNIT)
+
+
+# ---------------------------------------------------------------- grids
+def sample(arr, xs, zs):
+    """Bilinear sample of a w.PX field at stud positions."""
+    k = w.PX / EXTENT
+    fx, fz = np.clip(xs * k, 0, w.PX - 1.001), np.clip(zs * k, 0, w.PX - 1.001)
+    x0, z0 = fx.astype(int), fz.astype(int)
+    tx, tz = fx - x0, fz - z0
+    a, b = arr[z0, x0], arr[z0, x0 + 1]
+    c, d = arr[z0 + 1, x0], arr[z0 + 1, x0 + 1]
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz
+
+
+def blur(a, sigma):
+    r = int(sigma * 3)
+    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * sigma * sigma))
+    k /= k.sum()
+    pad = np.pad(a, r, mode="edge")
+    rows = np.array([np.convolve(row, k, mode="valid") for row in pad])
+    return np.array([np.convolve(col, k, mode="valid") for col in rows.T]).T
+
+
+class Grid:
+    """Heights at grid points (studs), with bilinear lookup anywhere."""
+
+    def __init__(self, h):
+        self.h = h
+
+    def at(self, x, z):
+        fx, fz = min(max(x / CELL, 0), N - 1.001), min(max(z / CELL, 0), N - 1.001)
+        i, j = int(fx), int(fz)
+        tx, tz = fx - i, fz - j
+        h = self.h
+        return (h[j, i] * (1 - tx) + h[j, i + 1] * tx) * (1 - tz) + (h[j + 1, i] * (1 - tx) + h[j + 1, i + 1] * tx) * tz
+
+
+def base_terrain(sheets):
+    F_ = w.FIELDS
+    zs, xs = np.mgrid[0:N, 0:N].astype(np.float64) * CELL
+    h = sample(F_["h"], xs, zs)
+    land = sample(F_["land"], xs, zs)
+    water = sample(F_["water"], xs, zs)
+    shore = blur(land, 3)
+    H = (3 + h * HS) * shore + SEA_FLOOR * (1 - shore)
+    F = blur(H, 5)  # the smooth field roads, towns and rivers follow
+
+    town = np.zeros((N, N))
+    for s in sheets.values():
+        cx, cy = studs(s["centre"])
+        R = s["radius"] * w.UNIT
+        for j in range(max(0, int((cy - R) / CELL)), min(N, int((cy + R) / CELL) + 1)):
+            for i in range(max(0, int((cx - R) / CELL)), min(N, int((cx + R) / CELL) + 1)):
+                if s["boundary"]((i * CELL / w.UNIT, j * CELL / w.UNIT)):
+                    town[j, i] = 1
+    tf = np.clip(blur(town, 3) * 1.5, 0, 1)
+    Ft = blur(H, 14)  # towns sit on a much smoother field: gentle streets, no lumps under the buildings
+    H = H * (1 - tf) + Ft * tf
+    F = F * (1 - tf) + Ft * tf
+
+    sea = land < 0.5
+    wet = (water > 0.5) & ~sea
+    H = np.where(wet, F - 12, H)  # rivers and lakes: bed 12 under the field, water to 4 under it
+    near_wet = blur(wet.astype(float), 1.5) > 0.05
+    H = np.where(near_wet & ~wet & ~sea, np.maximum(H, F - 3), H)  # banks stand above the water
+    H = np.where(~sea & ~wet, np.maximum(H, 1.5), H)  # no dry land under sea level
+
+    mat = np.full((N, N), MAT["grass"])
+    for name, key in (("forest", "leafy"), ("beach", "sand"), ("desert", "sandstone"), ("rock", "rock"), ("snow", "snow")):
+        mat = np.where(sample(F_[name], xs, zs) > 0.5, MAT[key], mat)
+    mat = np.where(tf > 0.5, MAT["grass"], mat)
+    mat = np.where(sea, MAT["seabed"], mat)
+    mat = np.where(wet, MAT["riverbed"], mat)
+    return H, F, mat, sea, wet
+
+
+# ---------------------------------------------------------------- roads
+def collect_roads(sheets, gens):
+    roads = []  # (name, kind, [stud points])
+    names = [n for n in w.ROADS]
+    for n, kind, line, _ in sp.world_roads(names):
+        roads.append((n, kind, [studs(p) for p in sp.dense(line, 10)]))
+    for n, line in w.BRIDGES:
+        roads.append((n, "avenue", [studs(p) for p in sp.dense(line, 10)]))
+    for sname, s in sheets.items():
+        for n, kind, line, _ in gens[sname]["pieces"]:
+            roads.append((f"{sname}: {n}", kind, [studs(p) for p in line]))
+        for n, quay in s["quays"]:
+            run = []
+            for p in sp.dense(quay, 6):
+                if s["boundary"](p):
+                    run.append(studs(p))
+                elif len(run) > 1:
+                    roads.append((f"{sname}: {n}", "quay", run))
+                    run = []
+                else:
+                    run = []
+            if len(run) > 1:
+                roads.append((f"{sname}: {n}", "quay", run))
+    roads.sort(key=lambda r: ORDER.index(r[1]))
+    return roads
+
+
+def resample(pts, step=8.0):
+    out = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        d = math.dist(a, b)
+        for k in range(1, max(1, int(d / step)) + 1):
+            t = k / max(1, int(d / step))
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def solve(r, a, lam):
+    """Minimise sum a_i (h_i - r_i)^2 + lam * sum (h_i+1 - h_i)^2: a smooth profile near r (Thomas algorithm)."""
+    n = len(r)
+    diag = np.array(a, dtype=float) + lam * np.array([1 if i in (0, n - 1) else 2 for i in range(n)], dtype=float)
+    rhs = np.array(a) * np.array(r)
+    off = -lam
+    c, d = np.zeros(n), np.zeros(n)
+    c[0], d[0] = off / diag[0], rhs[0] / diag[0]
+    for i in range(1, n):
+        m = diag[i] - off * c[i - 1]
+        c[i] = off / m
+        d[i] = (rhs[i] - off * d[i - 1]) / m
+    h = np.zeros(n)
+    h[-1] = d[-1]
+    for i in range(n - 2, -1, -1):
+        h[i] = d[i] - c[i] * h[i + 1]
+    return h
+
+
+def limit(h, pts, fixed, iters=3000):
+    """Hold the profile to GRADE: neighbours too far apart in height move toward each other (a pinned end stays
+    put), so a hill becomes a cutting and a dip an embankment."""
+    h = np.array(h, dtype=float)
+    ds = np.array([max(1e-3, math.dist(a, b)) for a, b in zip(pts, pts[1:])])
+    free = ~np.array(fixed)
+    for _ in range(iters):
+        d = h[1:] - h[:-1]
+        ex = np.abs(d) - GRADE * ds
+        if ex.max() <= 0.01:
+            break
+        ex = np.clip(ex, 0, None) * np.sign(d)
+        fa, fb = free[:-1], free[1:]
+        share_a = np.where(fa & fb, 0.5, np.where(fa, 1.0, 0.0))
+        share_b = np.where(fa & fb, 0.5, np.where(fb, 1.0, 0.0))
+        move = np.zeros_like(h)
+        np.add.at(move, np.arange(len(d)), ex * share_a * 0.5)
+        np.add.at(move, np.arange(1, len(h)), -ex * share_b * 0.5)
+        h += move / deg  # averaged per point: summed corrections overshoot where many links meet
+    return h
+
+
+LOW_CROSSINGS = []
+
+
+def grade_roads(roads, Fg, sea, wet, iters=30000):
+    """Height profiles for the whole network at once. Each road starts as a smooth profile near the field (humped
+    over water so boats pass under); then every junction is held level and every segment to GRADE, all roads
+    together, so a conflict spreads into the roads either side instead of leaving a step."""
+    starts, lines, profile = [], [], []
+    for name, kind, pts in roads:
+        pts = resample(pts)
+        r, a = [], []
+        for x, z in pts:
+            i, j = min(N - 1, int(round(x / CELL))), min(N - 1, int(round(z / CELL)))
+            f = Fg.at(x, z)
+            if sea[j, i]:
+                r.append(float(CLEAR))  # causeway and piers over the sea
+                a.append(6.0)
+            elif wet[j, i]:
+                r.append(f - 4 + CLEAR)  # bridges over the river
+                a.append(6.0)
+            else:
+                r.append(f)
+                a.append(1.0)
+        starts.append(len(profile))
+        lines.append(pts)
+        profile.extend(solve(r, a, 40.0))
+    h = np.array(profile)
+    xz = [p for pts in lines for p in pts]
+    owner = [k for k, pts in enumerate(lines) for _ in pts]
+
+    ea, eb, lim = [], [], []
+    for k, pts in enumerate(lines):
+        s0 = starts[k]
+        for i in range(len(pts) - 1):
+            ea.append(s0 + i)
+            eb.append(s0 + i + 1)
+            lim.append(GRADE * math.dist(pts[i], pts[i + 1]))
+        if len(pts) > 3 and math.dist(pts[0], pts[-1]) < 1:
+            ea.append(s0)
+            eb.append(s0 + len(pts) - 1)
+            lim.append(0.05)
+    hashed = {}
+    for idx, (x, z) in enumerate(xz):
+        hashed.setdefault((int(x // 24), int(z // 24)), []).append(idx)
+    junctions = 0
+    for idx, (x, z) in enumerate(xz):
+        k = owner[idx]
+        if roads[k][1] == "quay":
+            continue  # quays pass under bridges and beside streets
+        wd = sp.KINDS[roads[k][1]][0]
+        best = {}
+        for ci in range(int(x // 24) - 2, int(x // 24) + 3):
+            for cj in range(int(z // 24) - 2, int(z // 24) + 3):
+                for o in hashed.get((ci, cj), ()):
+                    ko = owner[o]
+                    if ko == k or roads[ko][1] == "quay":
+                        continue
+                    d = math.dist((x, z), xz[o])
+                    if d < (wd + sp.KINDS[roads[ko][1]][0]) / 2 and abs(h[o] - h[idx]) < HEADROOM and d < best.get(ko, (1e9,))[0]:
+                        best[ko] = (d, o)
+        for ko, (d, o) in best.items():
+            # every point on another road's surface holds level with its nearest point there, not just one pair
+            ea.append(idx)
+            eb.append(o)
+            lim.append(STEP + 0.03 * d)
+            junctions += 1
+    ea, eb, lim = np.array(ea), np.array(eb), np.array(lim)
+    deg = np.maximum(np.bincount(np.concatenate([ea, eb]), minlength=len(h)), 1)
+    for it in range(iters):
+        d = h[eb] - h[ea]
+        ex = np.abs(d) - lim
+        worst = ex.max()
+        if worst <= 0.02:
+            break
+        ex = np.clip(ex, 0, None) * np.sign(d)
+        move = np.zeros_like(h)
+        np.add.at(move, ea, ex * 0.5)
+        np.add.at(move, eb, -ex * 0.5)
+        h += move / deg  # averaged per point: summed corrections overshoot where many links meet
+    print(f"graded {len(h)} road points, {junctions} junction links, {it + 1} passes, worst excess {worst:.2f} studs")
+    # crossings that are neither level nor clear: a ledge across the road (a semi stopped dead at one)
+    low = {}
+    for idx, (x, z) in enumerate(xz):
+        k = owner[idx]
+        if roads[k][1] == "quay":
+            continue
+        best = {}
+        for ci in range(int(x // 24) - 2, int(x // 24) + 3):
+            for cj in range(int(z // 24) - 2, int(z // 24) + 3):
+                for o in hashed.get((ci, cj), ()):
+                    ko = owner[o]
+                    if ko == k or roads[ko][1] == "quay":
+                        continue
+                    d = math.dist((x, z), xz[o])
+                    if d < (sp.KINDS[roads[k][1]][0] + sp.KINDS[roads[ko][1]][0]) / 2 and d < best.get(ko, (1e9,))[0]:
+                        best[ko] = (d, o)
+        for ko, (d, o) in best.items():
+            dh = abs(h[o] - h[idx])
+            if dh - 0.03 * d > STEP + 0.7 and dh < HEADROOM:
+                key = tuple(sorted((roads[k][0], roads[ko][0])))
+                low[key] = max(low.get(key, 0), round(float(dh), 1))
+    LOW_CROSSINGS[:] = sorted(low.items())
+    graded = []
+    for k, (name, kind, _) in enumerate(roads):
+        pts = lines[k]
+        seg = h[starts[k]:starts[k] + len(pts)]
+        graded.append(dict(name=name, kind=kind, width=sp.KINDS[kind][0], line=[(x, float(y), z) for (x, z), y in zip(pts, seg)]))
+    return graded
+
+
+def max_grade(line, window=24.0):
+    worst, j = 0.0, 0
+    for i in range(len(line)):
+        while j < len(line) - 1 and math.dist((line[i][0], line[i][2]), (line[j][0], line[j][2])) < window:
+            j += 1
+        run = math.dist((line[i][0], line[i][2]), (line[j][0], line[j][2]))
+        if run >= window * 0.9:
+            worst = max(worst, abs(line[j][1] - line[i][1]) / run)
+    return worst
+
+
+def simplify3(line, eps=0.5):
+    if len(line) < 3:
+        return line
+    a, b = np.array(line[0]), np.array(line[-1])
+    ab = b - a
+    L2 = float(ab @ ab) or 1e-9
+    best, bi = 0.0, 0
+    for i in range(1, len(line) - 1):
+        p = np.array(line[i])
+        t = max(0.0, min(1.0, float((p - a) @ ab) / L2))
+        d = float(np.linalg.norm(p - (a + ab * t)))
+        if d > best:
+            best, bi = d, i
+    if best < eps:
+        return [line[0], line[-1]]
+    return simplify3(line[: bi + 1], eps)[:-1] + simplify3(line[bi:], eps)
+
+
+def carve(H, graded, wet, sea):
+    """Ground under and beside every road is set to the road's height (not under bridges: the river stays open)."""
+    k = 2  # px per grid cell
+    size = (N - 1) * k + 1
+    hi = Image.new("F", (size, size), 0)
+    mk = Image.new("L", (size, size), 0)
+    fe = Image.new("L", (size, size), 0)
+    dh, dm, df = ImageDraw.Draw(hi), ImageDraw.Draw(mk), ImageDraw.Draw(fe)
+    s = k / CELL
+    for r in reversed(graded):  # the most important road is drawn last and wins
+        line, wd = r["line"], r["width"]
+        for (x1, y1, z1), (x2, y2, z2) in zip(line, line[1:]):
+            seg = [(x1 * s, z1 * s), (x2 * s, z2 * s)]
+            dh.line(seg, fill=(y1 + y2) / 2 - 0.4, width=max(1, round((wd + 30) * s)))
+            df.line(seg, fill=255, width=max(1, round((wd + 30) * s)))
+            dm.line(seg, fill=255, width=max(1, round((wd + 12) * s)))
+    hi = np.asarray(hi)[::k, ::k]
+    m = np.asarray(mk)[::k, ::k] > 0
+    f = np.asarray(fe)[::k, ::k] > 0
+    open_water = wet | sea
+    H = np.where(f & ~m & ~open_water, (H + hi) / 2, H)  # half-way bank beside the road
+    return np.where(m & ~open_water, hi, H)
+
+
+# ---------------------------------------------------------------- export
+def encode_rows(H, mat):
+    rows = []
+    for j in range(N):
+        v = np.clip(np.round((H[j] + 100) * 2), 0, 4095).astype(int) * 8 + mat[j]
+        rows.append("".join(ALPHABET[x >> 12] + ALPHABET[(x >> 6) & 63] + ALPHABET[x & 63] for x in v))
+    return rows
+
+
+def main():
+    _, _, land = w.terrain()
+    sheets = sp.all_sheets()
+    gens = {}
+    for name, s in sheets.items():
+        g = sp.generate(s, land)
+        gens[name] = g
+    H, F, mat, sea, wet = base_terrain(sheets)
+    roads = collect_roads(sheets, gens)
+    Fg0 = Grid(F)
+    graded = grade_roads(roads, Fg0, sea, wet)
+    H = carve(H, graded, wet, sea)
+    ground = Grid(H)
+
+    # buildings: every sheet's, minus any that overlaps a road or an earlier sheet's building
+    occ = Image.new("L", (EXTENT // 2, EXTENT // 2), 0)
+    od = ImageDraw.Draw(occ)
+    for r in graded:
+        od.line([(x / 2, z / 2) for x, _, z in r["line"]], fill=255, width=max(1, int(r["width"] / 2)))
+    buildings, dropped, doors = [], 0, 0
+    rng = random.Random(8)
+    for name, s in sheets.items():
+        col = s["colour"]
+        for b, has_door in [(b, True) for b in gens[name]["buildings"]] + [(b, False) for b in gens[name]["backs"]]:
+            c4 = [studs(p) for p in b["corners"]]
+            px = [(x / 2, z / 2) for x, z in c4]
+            bb = (int(min(x for x, _ in px)), int(min(z for _, z in px)), int(max(x for x, _ in px)) + 2, int(max(z for _, z in px)) + 2)
+            test = Image.new("L", (bb[2] - bb[0], bb[3] - bb[1]), 0)
+            ImageDraw.Draw(test).polygon([(x - bb[0], z - bb[1]) for x, z in px], fill=255)
+            here = np.asarray(occ.crop(bb)) > 0
+            mine = np.asarray(test) > 0
+            if np.count_nonzero(here & mine) > 2:
+                dropped += 1
+                continue
+            od.polygon([(x / 2, z / 2) for x, z in c4], fill=255)
+            hs = [ground.at(x, z) for x, z in c4]
+            base_y = min(hs) - 1
+            tall = b["floors"] * FLOOR_STUDS + (max(hs) - min(hs)) + 1
+            colour = (190, 176, 150) if b.get("warehouse") else tuple(max(0, v - rng.randint(0, 18)) for v in col)
+            item = dict(c=[round(v, 1) for p in c4 for v in p], y=round(base_y, 1), h=round(tall, 1),
+                        col="%02x%02x%02x" % colour, f=b["floors"], s=name)
+            if has_door and "door" in b:
+                dx, dz = studs(b["door"])
+                item["door"] = [round(dx, 1), round(ground.at(dx, dz), 1), round(dz, 1)]
+                doors += 1
+            buildings.append(item)
+
+    plazas, landmarks, hubs = [], [], []
+    for name, s in sheets.items():
+        for pname, poly, col in s["plazas"]:
+            ps = [studs(p) for p in poly]
+            y = sum(ground.at(x, z) for x, z in ps) / len(ps) + 0.3
+            plazas.append(dict(n=pname, p=[round(v, 1) for q in ps for v in q], y=round(y, 1), col="%02x%02x%02x" % col))
+            if pname.endswith("Hub"):
+                cx, cz = sum(x for x, _ in ps) / len(ps), sum(z for _, z in ps) / len(ps)
+                hubs.append(dict(n=pname, p=[round(cx, 1), round(y + 3, 1), round(cz, 1)]))
+        for pname, poly in s["parks"]:
+            if poly:
+                ps = [studs(p) for p in poly]
+                y = sum(ground.at(x, z) for x, z in ps) / len(ps) + 0.3
+                plazas.append(dict(n=pname, p=[round(v, 1) for q in ps for v in q], y=round(y, 1), col="78b064"))
+        for poly in s.get("yards", []):
+            ps = [studs(p) for p in poly]
+            y = sum(ground.at(x, z) for x, z in ps) / len(ps) + 0.3
+            plazas.append(dict(n="Container yard", p=[round(v, 1) for q in ps for v in q], y=round(y, 1), col="b4505a"))
+        for lname, p, shape, r in s["landmarks"]:
+            x, z = studs(p)
+            landmarks.append(dict(n=lname, k=shape, p=[round(x, 1), round(ground.at(x, z), 1), round(z, 1)], r=round(r * w.UNIT, 1)))
+
+    report, cuts = [], []
+    for r in graded:
+        g = max_grade(r["line"])
+        if g > 0.16:
+            report.append((r["name"], r["kind"], round(g * 100)))
+        deep = max(abs(y - Fg0.at(x, z)) for x, y, z in r["line"])
+        if deep > 30:
+            cuts.append((r["name"], round(deep)))
+    out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"]) for v in q]) for r in graded]
+
+    os.makedirs(OUT, exist_ok=True)
+    rows = encode_rows(H, mat)
+    per = math.ceil(N / 6)
+    header = "-- Generated by art/map/world_export.py. Do not edit by hand.\n"
+    for part in range(6):
+        chunk = rows[part * per:(part + 1) * per]
+        with open(f"{OUT}/Terrain{part + 1}.luau", "w", encoding="utf-8") as f:
+            f.write(header + "return {\n" + "".join(f'\t"{r}",\n' for r in chunk) + "}\n")
+    plan = dict(extent=EXTENT, cell=CELL, n=N, rowsPerModule=per, floor=FLOOR_STUDS, roads=out_roads,
+                buildings=buildings, plazas=plazas, landmarks=landmarks, hubs=hubs)
+    with open(f"{OUT}/Plan.luau", "w", encoding="utf-8") as f:
+        f.write(header + "return [==[" + json.dumps(plan, separators=(",", ":")) + "]==]\n")
+    with open("art/map/world_report.json", "w", encoding="utf-8") as f:
+        json.dump(dict(roads=len(out_roads), buildings=len(buildings), doors=doors, dropped=dropped, steep=report, cuts=cuts, low_crossings=[[a, b, dh] for (a, b), dh in LOW_CROSSINGS],
+                       hubs=hubs), f, indent=1)
+    print(f"roads {len(out_roads)} ({sum(len(r['p']) // 3 for r in out_roads)} points), buildings {len(buildings)} "
+          f"({doors} doors, {dropped} dropped as overlaps), plazas {len(plazas)}, landmarks {len(landmarks)}")
+    print("steeper than 16%:", report)
+    print("cut or fill deeper than 30 studs:", cuts)
+    print("crossings neither level nor clear:", LOW_CROSSINGS)
+    print("height range", round(float(H.min())), round(float(H.max())))
+
+
+if __name__ == "__main__":
+    main()

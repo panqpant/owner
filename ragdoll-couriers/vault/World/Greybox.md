@@ -1,0 +1,28 @@
+# World greybox (step 8, build order item 2)
+
+The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain, for checking layout before art.
+
+- `art/map/world_export.py` reads `world_draft.py` (terrain fields) and `street_plan.py` (all 12 sheets) and writes
+  `src/map/World/` (Plan + Terrain1-6, generated: don't hand-edit) and `art/map/world_report.json`.
+- `src/map/WorldBuilder.luau` builds it. **Only inside a Play test** (server view, command bar), so it never saves
+  into the live place: `require(game.ServerStorage.Map.WorldBuilder).build()`. Centre x 10000, clear of the old
+  city. About 8 s, 7,285 parts.
+- Road heights: the whole network is solved together. Grade 16% max, every point lying on another road is held
+  level with it, crossings are either level or 22+ studs apart (headroom). The export prints anything that breaks this.
+- Terrain is cleared 64 studs over every road, plaza and door pad (4-stud voxels otherwise poke through).
+- World edge: the World folder carries `Centre` and `Edge` attributes; `Courier.client` uses whichever centre
+  (old city or world) is nearer.
+
+## Found in Studio and fixed
+- Roads, plazas and door pads buried under voxel terrain.
+- Flat discs at bends stood 2.5 studs proud on slopes: nothing could climb. Bends are now flat triangles on the
+  outside of the curve only.
+- Crossings 8-22 studs apart hung a slab across the road below (a Semi hit one).
+
+## Open
+- The Semi stalls on a 15% climb from rest: its trailer is a separate assembly that the uphill assist didn't
+  cover. A fix is in `Courier.client` (assist on Trailer and Axle_ parts) but **not tested yet**: vehicles get
+  tested after the map is done (owner's call).
+- Deep cuttings (switchbacks 56 studs) have vertical walls: shape them in the art pass.
+- Owner: the roads still look sunk in places. Leave the greybox roads; the road art pass rebuilds them properly
+  (real road meshes with kerbs and verges blended into the terrain, not slabs on voxels).
