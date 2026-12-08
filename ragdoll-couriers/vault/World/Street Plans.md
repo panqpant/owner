@@ -1,12 +1,12 @@
 ---
 tags: [plan, world]
-status: draft 1 for the owner's sign-off (8 Dec 2026)
+status: draft 2, every mainland town (8 Dec 2026)
 ---
 # Street Plans (step 8)
 
-Street-level layouts of the three hub towns, zoomed in from the [[World Map]]. Drawn by
-`art/map/street_plan.py` (`python art/map/street_plan.py [hubs|downtown|port_city|pinecrest]`, run from
-`ragdoll-couriers/`; no arguments draws all four sheets).
+Street-level layouts of every mainland town, zoomed in from the [[World Map]]. Drawn by
+`art/map/street_plan.py` (`python art/map/street_plan.py [hubs|downtown|port_city|old_town|...]`, run from
+`ragdoll-couriers/`; no arguments draws every sheet).
 
 ## How the sheets are made
 
@@ -25,9 +25,22 @@ Street-level layouts of the three hub towns, zoomed in from the [[World Map]]. D
 
 | Sheet | Addresses | Heli roofs | Boat drops | Loading bays | Streets |
 |---|---|---|---|---|---|
-| Downtown and Hubtown Hub | 137 | 37 | 27 | 0 | 16 |
-| Port City and Harbour Hub | 50 | 0 (+ helipad) | 21 | 15 | 15 |
-| Pinecrest and Ridge Hub | 56 | 0 (+ helipad) | 0 | 0 | 6 |
+| Downtown and Hubtown Hub | 146 | 28 | 27 | 0 | 16 |
+| Port City and Harbour Hub | 54 | 0 (+ helipad) | 21 | 12 | 15 |
+| Pinecrest and Ridge Hub | 53 | 0 (+ helipad) | 0 | 0 | 6 |
+| Old Town | 97 | 0 | 0 | 0 | 13 |
+| Suburbs | 77 | 0 | 0 | 0 | 12 |
+| Business Park | 39 | 2 (+ helipad) | 0 | 0 | 6 |
+| Industrial Estate | 26 | 0 | 0 | 26 | 6 |
+| Millbrook | 28 | 0 | 0 | 0 | 2 |
+| Gullhaven | 38 | 0 | 1 (+ quay) | 0 | 3 |
+| Dust Creek | 14 | 0 | 0 | 0 | 2 |
+| Beach and Theme Park | 43 | 0 | 1 (+ pier) | 0 | 6 |
+| Snowpeak Village | 15 | 0 | 0 | 0 | 2 |
+| **Total** | **630** | **30** | **50** | **38** | **89** |
+
+"Streets" counts named streets; alleys and closes aren't in it. Order agreed with the owner (8 Dec 2026): these
+plans, then the greybox, then the art, and the owner's drive test last (see [[World Map]] build order).
 
 ![[plan_hubs.png]]
 **Hub plaza:** one 180 x 120 stud design built three times: Wobble Works garage (80 x 80, drive-in door), job
@@ -48,10 +61,43 @@ the motorway), the drawbridge on the coast road, and the container port south of
 **Pinecrest:** High Street along the slope, lanes looping uphill to the town square and the sawmill. Ridge Hub sits
 between Station Road and the canyon road, with the helipad in its corner.
 
+![[plan_old_town.png]]
+**Old Town:** no grid. Short crooked cobbled lanes (18 studs: a van fits, two pass slowly) and alleys meet at four
+squares (Clock Square, Market Place, Well Square, Church Close). Terraces stand right on the street with no gaps.
+It spreads both sides of the old town lane; the ring road is its east wall.
+
+![[plan_suburbs.png]]
+**Suburbs:** Maple Avenue with loops and cul-de-sacs off it (each close ends in a turning circle), houses behind
+front gardens, the park, the school and the corner shop.
+
+![[plan_business_park.png]]
+**Business Park:** offices on a loose grid behind lawns, Fountain Court, and an HQ helipad; the tallest roofs take
+helicopters.
+
+![[plan_industrial.png]]
+**Industrial Estate:** sheds and yards on the works road; every unit is a loading bay. The freight yard, the
+recycling plant and the chimney.
+
+![[plan_millbrook.png]] ![[plan_gullhaven.png]] ![[plan_dust_creek.png]] ![[plan_snowpeak.png]]
+**Villages:** Millbrook (two loops, village green, watermill, pub), Gullhaven (harbour street down to the quay and
+slipway, lookout on the cliff), Dust Creek (motel row, diner, water tower, ranch corral), Snowpeak Village (ski lift
+plaza at the cable car, chalets, the observatory above).
+
+![[plan_beach.png]]
+**Beach:** the coast road with the promenade along the sand, the pier, and the theme park gate north of the road.
+
+## Changes to the world map made by these plans
+
+- **Gullhaven moved to the coast.** On draft 3 it stood 700 units inland, and its boat drop was on dry land. It
+  now sits on the north-west shore with its own harbour.
+- **New works road** (coast road to the farm lanes) through the industrial estate, which had no road at all.
+- The three hub points moved to where the plaza sits on each sheet; drive times re-measured.
+
 ## Open points
 
 - Customs and Chandler Street cross the west motorway in Port City: build them as underpasses, not junctions.
 - Port City and Pinecrest have no tall buildings, so no rooftop heli drops; Harbour helipad and Ridge Hub's pad
   cover helicopters there.
 - Landmark squares are drawn axis-aligned; the build turns them to the street grain.
-- Still to plan at street level: Old Town, Suburbs, the business park, Millbrook, Dust Creek and Gullhaven.
+- Still to plan at street level: the island villages (Gull Isle, Palm Key) and the theme park's inside (a set piece).
+- The end check is strict: an end must touch its junction (within 4 studs of its half-width), not stop short.

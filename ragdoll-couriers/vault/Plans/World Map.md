@@ -175,12 +175,17 @@ Today the place is set to 50. **Recommendation: 30 at launch.**
 
 ## Build order (each part has a gate)
 
-1. **Greybox (about the first third of the work):** terrain, water, every road and every hub as plain blocks. Drive
-   it with **every vehicle class** before any art. *Gate:* the owner rides it and signs off the layout and the feel;
-   `test_plan.py` passes on the whole world (connected roads, spot targets met, no overlaps, flat at roads).
-2. **Districts:** Blender kits and dressing, district by district, Downtown and the hubs first. *Gate:* screenshots
+Order set by the owner (8 Dec 2026): plan every town's streets, greybox, art, and the owner's drive test **last**.
+
+1. **Street plans** for every town ([[Street Plans]]): every street, plaza and landmark placed by hand.
+2. **Greybox (about the first third of the work):** terrain, water, every road, every hub and every building as
+   plain blocks, generated from the plans. *Gate:* `test_plan.py` passes on the whole world (connected roads, spot
+   targets met, no overlaps, flat at roads), and Claude drives it with every vehicle class in Studio.
+3. **Districts:** Blender kits and dressing, district by district, Downtown and the hubs first. *Gate:* screenshots
    of each district at the Style Bible bar.
-3. **Set pieces**, then **secrets** (Master Plan 8.3 and 8.4).
+4. **Set pieces**, then **secrets** (Master Plan 8.3 and 8.4).
+5. **The owner's drive test:** the owner rides the finished map with every vehicle and signs off the layout and the
+   feel. Layout changes after this cost art, so the greybox checks in step 2 must be thorough.
 
 ## Questions for the owner
 

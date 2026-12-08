@@ -37,6 +37,8 @@ KINDS = {
     "lane": (24, (120, 112, 100)),
     "alley": (14, (138, 130, 120)),
     "quay": (26, (150, 140, 125)),
+    "trail": (12, (170, 150, 110)),
+    "cobble": (18, (150, 132, 112)),  # old town lanes: a van fits, two pass slowly
 }
 
 
@@ -193,8 +195,8 @@ def port_city():
 
     # north bank: the old harbour town, between the motorway (v -190..-280) and the river; the coast road cuts
     # through it diagonally at u -200..-340 and crosses the river on the drawbridge
-    st("Harbour Road", "avenue", [(-260, -60), (430, -60)])
-    st("Customs Street", "street", [(-150, -370), (-150, 135)])  # under the motorway
+    st("Harbour Road", "avenue", [(-216, -60), (430, -60)])
+    st("Customs Street", "street", [(-150, -328), (-150, 135)])  # under the motorway
     st("Ship Street", "street", [(40, -185), (40, -60)])
     st("Chandler Street", "street", [(250, -345), (250, 135)])  # under the motorway
     st("Lantern Hill", "street", [(430, -213), (430, 110)])
@@ -258,12 +260,12 @@ def pinecrest():
         S_.append((name, kind, w.catmull(pts), bridge))
 
     # a mountain town follows the contours: one main street along the slope, steep lanes off it
-    st("High Street", "street", [(5860, 3100), (6010, 3220), (6170, 3260), (6330, 3240), (6425, 3185)])
+    st("High Street", "street", [(5835, 3096), (6010, 3220), (6170, 3260), (6330, 3240), (6425, 3185)])
     st("Chapel Lane", "lane", [(6010, 3220), (5990, 3360), (6060, 3470)])
     st("Sawmill Lane", "lane", [(6170, 3260), (6200, 3400), (6300, 3480)])
     st("Lookout Lane", "lane", [(6330, 3240), (6400, 3350), (6380, 3460)])
     st("Upper Lane", "lane", [(6060, 3470), (6180, 3500), (6300, 3480), (6380, 3460)])
-    st("Station Road", "street", [(6170, 3260), (6150, 3140), (6110, 3020)])
+    st("Station Road", "street", [(6170, 3260), (6150, 3140), (6095, 2995)])
     st("Pine Row", "alley", [(6250, 3252), (6226, 3330)])
     plazas = [
         ("Ridge Hub", [(6178, 3085), (6375, 3085), (6380, 3230), (6182, 3232)], (236, 196, 120)),
@@ -278,7 +280,6 @@ def pinecrest():
         ("Chapel", (5950, 3400), "station", U(10)),
     ]
     blob = w.blob(6180, 3290, 330, n=10, wobble=0.15, seed=42)
-    reach = w.blob(6180, 3290, 420, n=10, wobble=0.15, seed=42)  # streets run out past the houses to their junctions
 
     def height(p):
         return 1 + 2 * random.random()
@@ -286,8 +287,210 @@ def pinecrest():
     return dict(
         name="pinecrest", title="Pinecrest and Ridge Hub", centre=(6170, 3250), radius=460, streets=S_,
         plazas=plazas, parks=[], quays=[], landmarks=landmarks, height=height, boundary=lambda p: inside(p, blob),
-        street_area=lambda p: inside(p, reach), frontage=(U(24), U(44)), depth=(U(22), U(38)), setback=U(5), grain=None, colour=(226, 206, 180),
+        street_area=lambda p: True, frontage=(U(24), U(44)), depth=(U(22), U(38)), setback=U(5), grain=None, colour=(226, 206, 180),
         context=["east motorway", "ridge road", "canyon road", "dam road"],
+    )
+
+
+def town_sheet(name, title, centre, radius, streets, context, colour, plazas=(), parks=(), landmarks=(),
+               frontage=(24, 44), depth=(22, 38), setback=5, floors=(1, 3), grain=None, warehouse=False, seed=50,
+               outside_ring=False, terrace=False, fill=False):
+    """A town laid out with curved hand-placed streets (each a list of points through which a spline runs)."""
+    blob = w.blob(centre[0], centre[1], radius, n=10, wobble=0.12, seed=seed)
+    lo, hi = floors
+    return dict(
+        name=name, title=title, centre=centre, radius=radius + 160,
+        streets=[(n, k, w.catmull(pts), False) for n, k, pts in streets],
+        plazas=[(n, poly, col) for n, poly, col in plazas], parks=list(parks), quays=[], landmarks=list(landmarks),
+        height=lambda p: lo + (hi - lo) * random.random(),
+        boundary=lambda p: inside(p, blob) and not (outside_ring and inside(p, RING_POLY)),  # inside the ring is Downtown
+        street_area=lambda p: True, frontage=(U(frontage[0]), U(frontage[1])),  # hand-drawn ends: run to the junction
+        depth=(U(depth[0]), U(depth[1])), setback=U(setback), grain=grain, colour=colour, context=context,
+        terrace=terrace, fill=fill, **({"warehouse": lambda p: True} if warehouse else {}),
+    )
+
+
+def circle(c, r, n=10):
+    return [(c[0] + r * math.cos(i / n * math.tau), c[1] + r * math.sin(i / n * math.tau)) for i in range(n)]
+
+
+SQUARE = (214, 206, 190)
+PARK = (120, 176, 100)
+
+
+def old_town():
+    """An old town: no grid. Short crooked cobbled lanes meet at squares; terraces stand right on the street with
+    yards behind. It spreads both sides of the old town lane; the ring road is its east wall."""
+    return town_sheet(
+        "old_town", "Old Town", (3140, 3520), 360,
+        [
+            ("High Street", "street", [(3048, 3546), (3115, 3510), (3180, 3462), (3222, 3420)]),
+            ("High Street east", "street", [(3285, 3412), (3340, 3438), (3402, 3440)]),
+            ("Church Street", "cobble", [(3250, 3364), (3240, 3300), (3240, 3255)]),
+            ("Bell Lane", "cobble", [(3282, 3380), (3340, 3330), (3420, 3300), (3505, 3333)]),
+            ("Cheapside", "cobble", [(3242, 3436), (3222, 3520), (3205, 3580)]),
+            ("Tanner Lane", "cobble", [(3220, 3600), (3270, 3620), (3326, 3618)]),
+            ("Weaver Lane", "cobble", [(3200, 3620), (3215, 3700), (3160, 3782)]),
+            ("Saddler Alley", "alley", [(3215, 3700), (3268, 3725), (3313, 3742)]),
+            ("Cooper Alley", "alley", [(3180, 3462), (3168, 3540), (3186, 3590)]),
+            ("Well Street", "alley", [(3275, 3432), (3300, 3520), (3270, 3618)]),
+            ("Westgate", "cobble", [(2972, 3570), (2912, 3520), (2930, 3420), (3002, 3345)]),
+            ("Friars Lane", "cobble", [(3044, 3322), (3110, 3322), (3166, 3362)]),
+            ("Chapel Row", "cobble", [(3020, 3354), (3030, 3450), (3010, 3520)]),
+            ("Shambles", "alley", [(3030, 3450), (3080, 3442), (3132, 3446)]),
+            ("Southgate", "cobble", [(3010, 3600), (3000, 3680), (3060, 3760), (3146, 3786)]),
+            ("Dyer Lane", "cobble", [(3046, 3586), (3078, 3618), (3101, 3633)]),
+            ("Ropewalk", "cobble", [(3000, 3680), (2922, 3690), (2898, 3600), (2913, 3525)]),
+            ("Tower Alley", "alley", [(3030, 3400), (2965, 3392), (2928, 3420)]),
+        ],
+        ["ring", "old town lane", "forest road"], (226, 200, 170),
+        plazas=[("Clock Square", circle((3252, 3400), 36), SQUARE), ("Market Place", circle((3010, 3560), 40), SQUARE),
+                ("Well Square", circle((3205, 3600), 20), SQUARE), ("Church Close", circle((3020, 3330), 24), SQUARE)],
+        landmarks=[("Clock tower", (3252, 3400), "tower", U(10)), ("Market hall", (3010, 3560), "shed", U(14)),
+                   ("Church", (3020, 3330), "station", U(12))],
+        frontage=(14, 24), depth=(22, 38), setback=0, floors=(2, 4), outside_ring=True, terrace=True, seed=51,
+    )
+
+
+def suburbs():
+    """Curving loops and cul-de-sacs off one avenue: houses with front gardens, a park, a school."""
+    return town_sheet(
+        "suburbs", "Suburbs", (3720, 4870), 400,
+        [
+            ("Maple Avenue", "avenue", [(3590, 4615), (3630, 4780), (3610, 4950), (3500, 5100)]),
+            ("Oak Drive", "street", [(3960, 4745), (3900, 4880), (3780, 5000), (3610, 4950)]),
+            ("Birch Crescent", "street", [(3630, 4780), (3760, 4790), (3900, 4880)]),
+            ("Cedar Way", "street", [(3480, 4545), (3450, 4700), (3470, 4880), (3615, 4905)]),
+            ("Rowan Close", "lane", [(3450, 4700), (3360, 4730)]),
+            ("Hazel Close", "lane", [(3900, 4880), (4040, 4900)]),
+            ("Willow Close", "lane", [(3780, 5000), (3815, 5110)]),
+            ("Linden Loop", "street", [(3610, 4950), (3640, 5060), (3760, 5135), (3870, 5070), (3842, 4942)]),
+            ("Poplar Road", "street", [(3985, 4893), (4000, 5000), (3940, 5100), (3870, 5072)]),
+            ("Elm Close", "lane", [(3640, 5060), (3560, 5120), (3533, 5140)]),
+            ("Fir Lane", "lane", [(3470, 4880), (3420, 4980), (3500, 5100)]),
+            ("Larch Close", "lane", [(3625, 4700), (3540, 4680), (3456, 4660)]),
+        ],
+        ["ring", "farm lane a", "farm lane e"], (240, 228, 210),
+        plazas=[("", circle((3818, 5125), 22), SQUARE), ("", circle((4058, 4902), 22), SQUARE),
+                ("", circle((3345, 4732), 22), SQUARE)],
+        parks=[("Suburbs park", [(3680, 4830), (3800, 4830), (3790, 4920), (3690, 4930)])],
+        landmarks=[("School", (3540, 4800), "shed", U(26)), ("Corner shop", (3700, 4990), "station", U(8))],
+        frontage=(22, 30), depth=(24, 34), setback=6, floors=(1, 2), seed=52,
+    )
+
+
+def business_park():
+    """Glass offices on a loose grid, set back behind lawns; the tallest roofs take helicopters."""
+    return town_sheet(
+        "business_park", "Business Park", (5150, 4100), 300,
+        [
+            ("Enterprise Way", "avenue", [(4940, 3950), (5150, 3955), (5350, 4000)]),
+            ("Commerce Road", "street", [(5350, 4000), (5365, 4150), (5385, 4320)]),
+            ("Innovation Drive", "street", [(5150, 3955), (5155, 4080), (5160, 4215)]),
+            ("Data Lane", "lane", [(4938, 4065), (5155, 4080), (5360, 4110)]),
+            ("North Park Road", "street", [(5050, 3953), (5065, 3870), (5250, 3862), (5350, 4000)]),
+            ("Tech Loop", "street", [(5059, 4178), (5050, 4300), (5200, 4335), (5268, 4266)]),
+        ],
+        ["ring", "mesa road"], (225, 225, 232),
+        plazas=[("Fountain court", circle((5250, 4045), 30), SQUARE)],
+        landmarks=[("HQ helipad", (5060, 4010), "helipad", U(18))],
+        frontage=(30, 50), depth=(30, 46), setback=8, floors=(3, 15), grain=0.05, seed=53,
+    )
+
+
+def industrial():
+    """Sheds and yards on the works road: every unit has a loading bay."""
+    return town_sheet(
+        "industrial", "Industrial Estate", (2900, 5170), 270,
+        [
+            ("Foundry Road", "street", [(2750, 5168), (2735, 5040), (2650, 5030), (2640, 5166)]),
+            ("Kiln Street", "street", [(3000, 5150), (3000, 5380), (2800, 5390), (2750, 5168)]),
+            ("Gasworks Lane", "lane", [(3160, 5135), (3165, 5260), (3000, 5340)]),
+            ("Slag Lane", "lane", [(2640, 5166), (2650, 5330), (2800, 5390)]),
+            ("Mill Race Road", "street", [(2860, 5160), (2870, 5010), (3050, 4995), (3100, 5142)]),
+            ("Smelter Way", "lane", [(3000, 5380), (3100, 5400), (3165, 5262)]),
+        ],
+        ["works road", "coast road"], (190, 190, 196),
+        plazas=[("Freight yard", [(2800, 5210), (2960, 5210), (2960, 5340), (2800, 5340)], (170, 165, 150))],
+        landmarks=[("Chimney", (3080, 5230), "tower", U(10)), ("Recycling plant", (2700, 5260), "shed", U(26))],
+        frontage=(36, 60), depth=(32, 50), setback=6, floors=(1, 3), warehouse=True, seed=54,
+    )
+
+
+def millbrook():
+    return town_sheet(
+        "millbrook", "Millbrook", (2900, 2880), 150,
+        [
+            ("Church Lane", "lane", [(2780, 2878), (2800, 2985), (2950, 2995), (3020, 2836)]),
+            ("Water Lane", "lane", [(2955, 2844), (2960, 2740), (2860, 2725), (2843, 2864)]),
+        ],
+        ["millbrook lane"], (236, 222, 200),
+        plazas=[("Village green", circle((2900, 2930), 28), PARK)],
+        landmarks=[("Watermill", (2905, 2790), "shed", U(14)), ("Pub", (2990, 2930), "station", U(8))],
+        frontage=(22, 34), depth=(20, 30), setback=6, floors=(1, 2), seed=55,
+    )
+
+
+def gullhaven():
+    """A fishing village on the north-west coast: one street down to the harbour, lanes looping off it."""
+    return town_sheet(
+        "gullhaven", "Gullhaven", (2230, 1360), 170,
+        [
+            ("Harbour Street", "street", [(2501, 1475), (2380, 1450), (2290, 1400), (2180, 1300), (2110, 1262), (2066, 1250)]),
+            ("Fore Street", "lane", [(2290, 1400), (2220, 1470), (2150, 1420), (2180, 1300)]),
+            ("Net Lane", "lane", [(2180, 1300), (2230, 1220), (2310, 1250), (2380, 1450)]),
+            ("Cliff Lane", "alley", [(2230, 1220), (2190, 1150), (2150, 1118)]),
+        ],
+        ["gullhaven", "north coast road"], (235, 220, 200),
+        plazas=[("Harbour quay", circle((2045, 1245), 24), (170, 160, 140)), ("Lookout", circle((2140, 1105), 18), SQUARE)],
+        landmarks=[("Slipway", (2002, 1245), "slipway", U(12)), ("Fish shed", (2250, 1320), "shed", U(12))],
+        frontage=(20, 34), depth=(20, 30), setback=2, floors=(1, 3), seed=56,
+    )
+
+
+def dust_creek():
+    return town_sheet(
+        "dust_creek", "Dust Creek", (5850, 4680), 120,
+        [
+            ("Motel Row", "lane", [(5775, 4581), (5880, 4540), (5960, 4600), (5915, 4724)]),
+            ("Ranch Road", "lane", [(5826, 4627), (5730, 4700), (5745, 4800)]),
+        ],
+        ["mesa road"], (230, 200, 160),
+        plazas=[("Corral", circle((5750, 4830), 32), (200, 170, 120))],
+        landmarks=[("Diner", (5900, 4690), "station", U(8)), ("Water tower", (5800, 4720), "tower", U(8))],
+        frontage=(26, 44), depth=(22, 34), setback=6, floors=(1, 2), seed=57,
+    )
+
+
+def beach():
+    return town_sheet(
+        "beach", "Beach and Theme Park", (4300, 7150), 300,
+        [
+            ("Promenade", "street", [(3950, 7290), (4300, 7310), (4650, 7250)]),
+            ("Pier Road", "street", [(4300, 7166), (4300, 7310)]),
+            ("Surf Lane", "lane", [(3950, 7290), (3945, 7150)]),
+            ("Palm Lane", "lane", [(4650, 7250), (4640, 7130)]),
+            ("Park Gate Road", "street", [(4200, 7166), (4200, 7060)]),
+            ("Sandy Lane", "lane", [(4460, 7155), (4480, 7060)]),
+        ],
+        ["coast road", "farm lane b"], (250, 225, 200),
+        plazas=[("Theme park", [(4120, 6840), (4560, 6840), (4560, 7055), (4120, 7055)], (236, 200, 150))],
+        landmarks=[("Rollercoaster", (4350, 6950), "tower", U(16)), ("Pier", (4300, 7360), "pier", U(10))],
+        frontage=(24, 44), depth=(22, 36), setback=4, floors=(1, 4), seed=58,
+    )
+
+
+def snowpeak():
+    return town_sheet(
+        "snowpeak", "Snowpeak Village", (5560, 1250), 160,
+        [
+            ("Lodge Road", "street", [(5525, 1255), (5620, 1290), (5702, 1299)]),
+            ("Chalet Lane", "lane", [(5446, 1372), (5560, 1360), (5620, 1290)]),
+        ],
+        ["switchbacks", "ridge road", "snow trail", "snow trail 2"], (205, 180, 150),
+        plazas=[("Ski lift plaza", circle((5545, 1180), 28), SQUARE)],
+        landmarks=[("Observatory", (5640, 1080), "tower", U(14)), ("Cable car", (5545, 1180), "station", U(10))],
+        frontage=(24, 40), depth=(22, 32), setback=5, floors=(1, 3), seed=59,
     )
 
 
@@ -344,7 +547,7 @@ def world_roads(names):
                 line.insert(0, snapped[0])
             if snapped[-1] != pts[-1]:
                 line.append(snapped[-1])
-        kind = {"motorway": "motorway", "main": "avenue", "mountain": "street", "lane": "lane"}[style]
+        kind = {"motorway": "motorway", "main": "avenue", "mountain": "street", "lane": "lane", "trail": "trail"}[style]
         out.append((n, kind, line, True))
     return out
 
@@ -387,12 +590,12 @@ def check_ends(sheet, pieces, context):
             if river_dist(end) < RIVER_HALF + U(40):
                 continue  # ends at a quay road along the river
             near = min((math.dist(end, q) for q in targets if q not in own), default=1e9)
-            if near > U(KINDS[kind][0] / 2 + 14):
+            if near > U(KINDS[kind][0] / 2 + 4):  # the end must visibly touch, not stop just short
                 loose.append((name, tuple(round(v) for v in end), round(near * UNIT)))
     return loose
 
 
-def fill_blocks(sheet, mask, land, rng):
+def fill_blocks(sheet, mask, near, rng):
     """Back buildings and courtyards in the middle of deep blocks, so a city block is built up, not a ring of
     frontages around a lawn. They aren't addresses (no street door)."""
     out = []
@@ -406,7 +609,7 @@ def fill_blocks(sheet, mask, land, rng):
         for j in range(int(2 * R / step)):
             u, v = -R + i * step, -R + j * step
             x, y = cx + u * tx + v * nx, cy + u * ty + v * ny
-            if not sheet["boundary"]((x, y)):
+            if not sheet["boundary"]((x, y)) or near.free([(x, y), (x + 1, y), (x, y + 1)]):
                 continue
             for size in (U(rng.uniform(36, 60)), U(28), U(20)):
                 c4 = [(x, y), (x + tx * size, y + ty * size), (x + tx * size + nx * size * 0.8, y + ty * size + ny * size * 0.8), (x + nx * size * 0.8, y + ny * size * 0.8)]
@@ -420,7 +623,7 @@ def fill_blocks(sheet, mask, land, rng):
 
 def place_buildings(sheet, pieces, mask, land, rng):
     buildings = []
-    order = {"avenue": 0, "street": 1, "quay": 2, "lane": 3, "alley": 4}
+    order = {"avenue": 0, "street": 1, "quay": 2, "lane": 3, "cobble": 3, "alley": 4}
     for name, kind, line, wet in sorted(pieces, key=lambda p: order.get(p[1], 5)):
         if kind == "motorway":
             continue
@@ -434,8 +637,9 @@ def place_buildings(sheet, pieces, mask, land, rng):
             s = rng.uniform(0, U(10))
             total = sum(math.dist(a, b) for a, b in seg)
             while s < total:
-                f = rng.uniform(*sheet["frontage"]) * (0.6 if kind in ("alley", "lane") else 1)
-                dpt = rng.uniform(*sheet["depth"]) * (0.7 if kind in ("alley", "lane") else 1)
+                small = kind in ("alley", "lane") and not sheet.get("terrace")
+                f = rng.uniform(*sheet["frontage"]) * (0.6 if small else 1)
+                dpt = rng.uniform(*sheet["depth"]) * (0.7 if small else 1)
                 # find the point s along the street
                 acc, here = 0.0, None
                 for a, b in seg:
@@ -458,7 +662,7 @@ def place_buildings(sheet, pieces, mask, land, rng):
                         tx2, ty2 = -tx2, -ty2
                     tx, ty = tx2, ty2
                     nx, ny = -ty * side, tx * side
-                off = hw + sheet["setback"]
+                off = hw + U(2) + sheet["setback"] + 0.5  # clear of the 2-stud pavement the mask paints either side
                 q0 = (px_ + nx * off, py_ + ny * off)
                 corners = None
                 # a plot fills what its block leaves: shallower and narrower until it fits, down to a small shop
@@ -476,7 +680,7 @@ def place_buildings(sheet, pieces, mask, land, rng):
                     ware = "warehouse" in sheet and sheet["warehouse"](centre)
                     buildings.append(dict(corners=corners, floors=floors, door=(px_ + nx * hw, py_ + ny * hw), warehouse=ware,
                                           area=f * dpt * UNIT * UNIT))
-                    s += f + U(rng.choice((0, 0, 2, 6)))
+                    s += f + (0 if sheet.get("terrace") else U(rng.choice((0, 0, 2, 6))))  # a terrace has no gaps
                 else:
                     s += U(8)
     return buildings
@@ -515,8 +719,14 @@ def render(sheet, base, land):
     for _, quay in sheet["quays"]:
         mask.line(quay, U(KINDS["quay"][0]))
     mask.line(RIVER_LINE, 2 * (RIVER_HALF + U(20)))
-    buildings = place_buildings(sheet, pieces, mask, land, rng)
-    backs = fill_blocks(sheet, mask, land, rng) if sheet.get("fill") else []
+    lined = [(n, k, [q for q in dense(line, 6) if sheet["boundary"](q)], None) for n, k, line, _ in context if k != "motorway"]
+    lined = [(n, k, pts, [False] * len(pts)) for n, k, pts, _ in lined if len(pts) > 1]
+    buildings = place_buildings(sheet, pieces + lined, mask, land, rng)
+    near = Mask((cx, cy), R)
+    for _, kind, line, _ in pieces + context:
+        if kind != "motorway":
+            near.line(line, U(KINDS[kind][0] + 110))
+    backs = fill_blocks(sheet, mask, near, rng) if sheet.get("fill") else []
 
     SIZE = 1700
     k = SIZE / (2 * R)
@@ -757,7 +967,8 @@ def hub_sheet():
 
 def main(names):
     base, landf, land = w.terrain()
-    sheets = {s["name"]: s for s in (downtown(), port_city(), pinecrest())}
+    sheets = {s["name"]: s for s in (downtown(), port_city(), pinecrest(), old_town(), suburbs(), business_park(),
+                                     industrial(), millbrook(), gullhaven(), dust_creek(), beach(), snowpeak())}
     if not names or "hubs" in names:
         print(hub_sheet())
     for n in [n for n in names if n != "hubs"] if names else sheets:
