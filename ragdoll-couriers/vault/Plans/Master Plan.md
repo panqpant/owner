@@ -45,9 +45,9 @@ can hide the teleport).
   change the map, co-op mega parcels, rival races.
 - **Identity:** the 14,000-item Dex shown in your depot, outfits, vehicle skins/trails/horns, depot decor, logos.
 - **Getting around:** GPS along real roads (free), minimap that expands to a full map, fast travel between your depots.
-- **Tuning garage (step 7):** drive-in garage with a cinematic camera, live previews, and cosmetics plus small
-  tweaks for every vehicle. **After launch:** the build-from-parts workshop (wheels, boosters, cranes, cargo pods,
-  balloons), as a big update.
+- **Tuning garage (step 7):** deep drive-in garage with a cinematic camera and live previews: body kits, paint
+  and liveries, wheels, lights, horns, plates and performance tiers for every vehicle.
+  **After launch:** the build-from-parts workshop (wheels, boosters, cranes, cargo pods, balloons), as a big update.
 - **Stunt park:** build ramps and loops on your own depot plot and dare friends to run them.
 - **Living city:** district demand changes through the day; day/night cycle; NPC citizens place the orders.
 - **Badges, photo mode and replays:** Roblox badges for big moments; a photo mode; auto-replays of your best crashes.
@@ -135,15 +135,28 @@ Nothing is "done" until all of these are true:
    built, imported and ridden in Play, published as version 28; big avatars fit, version 30; see [[Riding]]. Rooftop drops for the helicopter
    and airdrops for the plane were played and delivered on 8 Dec 2026, version 31. Engine sounds picked by the owner
    and in, 8 Dec 2026, version 32 (see [[Audio]]). Still open: a runway, which comes with the airfield in step 8; the seaplane was dropped on 8 Dec 2026, owner: redundant next to the boat and plane). Boats, helicopters carrying a parcel on a rope, cargo planes. *Gate:* same.
-7. **The tuning garage** (owner's decision, 8 Dec 2026: the build-from-parts workshop is cut from launch as too much
-   work for what it adds; it becomes a post-launch big update). Drive into a garage at the Hub: the door comes down,
-   the camera goes cinematic, you browse categories with a live preview on your own vehicle, buy, and drive out
-   through the opening door. Categories: paints and finishes, wheels, roof items, trails, horns, lights, and small
-   handling tweaks inside the existing upgrade caps. Our own garage (Blender), menus (`Ui` kit), camera shots and
-   comedy (ragdoll mechanics, a cartoon paint splat). The owner asked to copy GTA V's Los Santos Customs; Claude
-   declined to recreate it, and this is the agreed original version with the same flow. *Gate:* every item shows
-   on every vehicle without clipping the rider or the parcel box; looks never change physics; tweaks stay inside the
-   upgrade caps and the sims still pass; it works with touch; the owner signs off the cutscene feel.
+7. **The tuning garage** (owner's decisions, 8 Dec 2026: the build-from-parts workshop is cut from launch and
+   becomes a post-launch big update; the garage itself goes deep, "full Los Santos level" of customisation).
+   Drive into a garage at the Hub: the door comes down, the camera goes cinematic and cuts to each part as you browse,
+   live preview on your own vehicle, buy, and drive out through the opening door. Every vehicle gets the full menu
+   (all 17: road, water and air):
+   - **Body kit, per vehicle:** front, rear, sides, roof or rack, exhaust, mirrors or fairings; 3-5 options a slot.
+     About 17 vehicles x 6 slots x 4 = ~400 Blender parts, so this is the big art job of the step.
+   - **Paint:** primary, secondary and trim colours, each with a finish (gloss, matte, metallic, pearl, chrome,
+     chameleon), plus liveries and decals (courier-company wraps, stripes, flames, our own logos).
+   - **Wheels:** rim styles by family (street, off-road, retro, cartoon), rim colour, tyre type, coloured tyre smoke.
+     Boats get hull colours and wake colours; aircraft get tail art and contrail colours.
+   - **Lights:** headlight tint, underglow, light patterns.
+   - **Extras:** horns (funny sound set), window tint, custom plate text (filtered with TextService), parcel box
+     skins, trails, a dashboard bobblehead.
+   - **Performance:** engine, brakes, suspension, grip and parcel padding as tiered upgrades that merge with the
+     current upgrade system and its caps; armour becomes parcel protection.
+   Our own garage (Blender), menus (`Ui` kit), camera shots and comedy (ragdoll mechanics, a cartoon paint splat).
+   The owner asked to copy GTA V's Los Santos Customs; Claude declined to recreate its look, names or layout, and
+   this original version matches its depth and flow. *Gate:* every part fits its vehicle without clipping the
+   rider or the parcel box; looks never change physics; performance tiers stay inside the caps and the sims still
+   pass; the loadout saves and replicates to other players cheaply; it works with touch; the owner signs off the
+   cutscene feel.
 
 **Build the world (one step: the whole Hubtown 2.0 region)**
 8. **The world.** Everything in "The world" section above, as one piece of work built in this order:
