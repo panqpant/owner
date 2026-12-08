@@ -18,11 +18,15 @@ and fails if the median player misses a target by more than 20%.
 | Tier 3 | 1 h | 68 min (41-77) |
 | Tier 4 | 3 h | 204 min (137-221) |
 | Tier 5 | 8 h | 514 min (470-554) |
-| Tier 6 | 20 h | 1262 min (1106-1343) |
-| First prestige | 40 h | 2304 min (2074-2351) |
-| Second prestige | faster than the first | 1831 min (1683-2036) |
+| Tier 6 | 20 h | 1110 min (978-1227) |
+| First prestige | 40 h | 2015 min (1750-2152) |
+| Second prestige | faster than the first | 1612 min (1419-1660) |
 
-Income mix in a first run: deliveries 68%, fleet away 14%, buildings 8%, fleet while playing 7%, gifts 2%. Delivering
+Since 8 Dec 2026 the sim pays each craft for its real jobs: boat dock runs ×`BoatPay` (2), helicopter rooftop drops
+×`RopeDrop.pay` (1.5), plane airdrops at their average landing (85% in the ring, half way out). That moved tier 6 and
+prestige about 13% earlier, mostly the boat; still inside the gate, but with less room to spare.
+
+Income mix in a first run: deliveries 75%, fleet away 11%, buildings 7%, fleet while playing 6%, gifts 2%. Delivering
 stays the main way to earn at every tier, and the idle income never takes over.
 
 Not in the sim yet: season coins, monthly events, passes and products (all extra on top), and the workshop's cosmetic

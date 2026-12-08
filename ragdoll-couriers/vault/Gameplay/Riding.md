@@ -87,6 +87,25 @@ x vehicle stats x upgrades decide the handling.
     grass upright. There is no runway yet (the airfield is step 8). From the depot it rolls into the Hub fountain,
     and on the quay road its 27-stud wings hit the gantry cranes. The Docks spine (x −560) works.
   - Deliveries count only within `Config.DropHeight` (25) of the circle's height. No stunt scoring in the air.
+  - **Rooftop drops** (helicopter jobs, `Config.RopeDrop`, version 31): every helicopter job goes to the middle of
+    a flat roof near an address, at least 15 studs above its street (`World.rooftops`: 119 of 1,020 addresses,
+    mostly Downtown offices and apartments; pitched roofs don't count). Hover in the beam and lower the crate onto
+    the light; it delivers when the crate is within 6 studs of the roof while the helicopter is still 5 or more
+    studs above it, so landing on the roof doesn't count. Pays ×1.5. Delivered in Play from 45 studs up at 100%.
+    The first scan looked for flat spots around the address, but they landed on roof edges and only 2 passed; now
+    it tests the middle of the building the ray hit.
+  - **Helicopter altitude hold:** the crate is its own body on the rope, and its weight dragged the helicopter
+    into a steady sink with nothing pressed (it settled onto the street). The climb speed now eases from the last
+    commanded value instead of the measured one.
+  - **Airdrops** (plane jobs, `Config.Airdrop`): fly over the 120-stud ring and press F (DROP on phones, X on a
+    gamepad), at least 30 studs above it. The parcel leaves through the belly and parachutes down at 18 studs/s,
+    drifting on with the plane's speed (losing 60% of it a second, so lead the ring by roughly a second at
+    cruise). The camera follows it down ("PARCEL AWAY!") and comes back to the plane when it lands. Inside the
+    ring it delivers with up to +100% at the centre ("Bullseye" from 85%, else "On target"); outside it, or on a
+    roof, the parcel is lost. Two runs in Play: +65% and +70%. The ring and a solid bullseye are drawn on the
+    client, because the server's zone part hadn't streamed in that far up (only the beam showed).
+  - A locked offer on a boat, helicopter or plane ("TAKE: VAN") is a plain street job: picking it switches you
+    into a street vehicle. Before, it kept the dock target and the boat pay.
   - **The world's edge** (`Config.Edge`, 1,350 studs from the centre): you can't go further out, and the nose swings
     back in. A boat sailed straight off the end of the sea before this.
   - Rotors, fans and props are `Turn_` Motor6Ds that spin up while seated (Rider.client).
