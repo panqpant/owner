@@ -145,8 +145,16 @@ class Mesh:
         self.name = name
         self.bm = bmesh.new()
         self.bm.loops.layers.uv.new("UVMap")
+        self.route = {}  # colour -> another Mesh that takes those primitives (the tuning garage's paint zones)
+        self.flat = None  # a swatch every face goes on instead (zones are tinted in game: a tint multiplies, so white)
+        self.factory = None  # the first colour asked for before flattening: the zone's factory tint
 
     def _merge(self, tmp: bmesh.types.BMesh, colour: str, matrix: Matrix, bevel: float, segments: int, angle: float = 30):
+        if colour in self.route:
+            return self.route[colour]._merge(tmp, colour, matrix, bevel, segments, angle)
+        if self.flat:
+            self.factory = self.factory or colour
+            colour = self.flat
         if bevel > 0:
             edges = [e for e in tmp.edges if e.is_manifold and e.calc_face_angle(0) > math.radians(angle)]
             if edges:
@@ -308,6 +316,8 @@ class Mesh:
         return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
 
     def done(self, location=(0, 0, 0), sharp=35) -> bpy.types.Object:
+        if self.flat and self.factory:
+            print("ZONE", self.name, self.factory)
         me = bpy.data.meshes.new(self.name)
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0001)
         self.bm.to_mesh(me)

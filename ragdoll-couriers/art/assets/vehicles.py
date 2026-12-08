@@ -72,16 +72,31 @@ def _badge(m: Mesh, loc, facing, r=0.42, ring="white", disc="red"):
     return flat
 
 
-def _courier_box(m: Mesh, centre, size, colour="yellow", band="white", badge="red", wall=0.18):
+def _zones(body: Mesh):
+    """The tuning garage's paint zones (vault: Tuning Garage): the cream trims go to their own Trim part, and a Box
+    part waits for the courier box walls (or a truck's cargo box). Both keep the palette texture in game, tinted."""
+    trim, box = Mesh("Trim"), Mesh("Box")
+    trim.flat = box.flat = "white"
+    body.route = {"cream": trim}
+    return trim, box
+
+
+def _extra(*meshes):
+    """The zone parts that got any faces (a vehicle with no cream trim has no Trim part)."""
+    return [m.done() for m in meshes if len(m.bm.faces)]
+
+
+def _courier_box(m: Mesh, centre, size, colour="yellow", band="white", badge="red", wall=0.18, walls=None):
     """Open-top delivery box: thick rounded walls, a rim, a reflective band, rubber corner bumpers and the
     badge on the back and both sides. Same inner space as v1 (walls `wall` thick)."""
     x, y, z = centre
     w, d, h = size
-    m.box((w, d, wall), (x, y, z - h / 2 + wall / 2), colour, bevel=0.1)
+    k = walls or m  # the walls are the Box paint zone where the vehicle has one
+    k.box((w, d, wall), (x, y, z - h / 2 + wall / 2), colour, bevel=0.1)
     for sx in (-1, 1):
-        m.box((wall, d, h), (x + sx * (w / 2 - wall / 2), y, z), colour, bevel=0.07)
+        k.box((wall, d, h), (x + sx * (w / 2 - wall / 2), y, z), colour, bevel=0.07)
     for sy in (-1, 1):
-        m.box((w, wall, h), (x, y + sy * (d / 2 - wall / 2), z), colour, bevel=0.07)
+        k.box((w, wall, h), (x, y + sy * (d / 2 - wall / 2), z), colour, bevel=0.07)
     # rim: a rounded lip round the top so the box looks solid, not like four boards
     top = z + h / 2
     for sx in (-1, 1):
@@ -107,6 +122,7 @@ def _courier_box(m: Mesh, centre, size, colour="yellow", band="white", badge="re
 def scooter(rocket=False):
     colour = FACTORY["RocketScooter" if rocket else "Scooter"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 0.85
     fy, ry = 2.35, -2.25
     # Floorboard with rubber mat strips
@@ -151,7 +167,7 @@ def scooter(rocket=False):
         body.tube((sx * 0.35, ry, GROUND + r), (sx * 0.55, -1.5, -0.2), 0.08, "chrome")  # rear swingarm
     body.box((1.4, 1.6, 0.12), (0, -1.75, 0.35), "charcoal", bevel=0.03)
     box_colour, box_badge = ("yellow", "red") if not rocket else ("charcoal", "purple")
-    _courier_box(body, (0, -1.75, 1.3), (2.6, 2.4, 1.8), box_colour, "white", box_badge)
+    _courier_box(body, (0, -1.75, 1.3), (2.6, 2.4, 1.8), box_colour, "white", box_badge, walls=boxz)
     if rocket:
         for sx in (-1, 1):
             cx, cz = sx * 1.02, -0.2
@@ -171,7 +187,7 @@ def scooter(rocket=False):
         body.tube((0.55, -0.4, -1.05), (0.6, -2.3, -0.75), 0.13, "chrome")  # exhaust
         body.cyl(0.18, 0.38, (0.6, -2.45, -0.72), "charcoal", rot=(80, 0, 0))
 
-    objs = [paint.done(), body.done(), _wheel("FrontWheel", r, 0.62, fy, hub="cream"), _wheel("RearWheel", r, 0.66, ry, hub="cream")]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz), _wheel("FrontWheel", r, 0.62, fy, hub="cream"), _wheel("RearWheel", r, 0.66, ry, hub="cream")]
     meta = _meta(
         seat=(0, -0.35, 0.6),
         anchor=[(0, -1.75, 1.3)],
@@ -185,6 +201,7 @@ def scooter(rocket=False):
 def ebike():
     colour = FACTORY["EBike"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 1.05
     fy, ry = 2.15, -1.95
     bb = (0, 0.05, -0.55)  # bottom bracket
@@ -241,8 +258,8 @@ def ebike():
     for sx in (-1, 1):
         body.tube((sx * 0.5, ry, GROUND + r), (sx * 0.55, -1.95, 0.4), 0.05, "charcoal")
     body.box((1.3, 1.7, 0.1), (0, -1.95, 0.42), "charcoal", bevel=0.02)
-    _courier_box(body, (0, -1.95, 1.27), (2.3, 2.2, 1.6), "orange", "white", "blue")
-    objs = [paint.done(), body.done(), _wheel("FrontWheel", r, 0.5, fy, hub="white"), _wheel("RearWheel", r, 0.56, ry, hub="white")]
+    _courier_box(body, (0, -1.95, 1.27), (2.3, 2.2, 1.6), "orange", "white", "blue", walls=boxz)
+    objs = [paint.done(), body.done(), *_extra(trim, boxz), _wheel("FrontWheel", r, 0.5, fy, hub="white"), _wheel("RearWheel", r, 0.56, ry, hub="white")]
     meta = _meta(
         seat=(0, -0.55, 1.6),
         anchor=[(0, -1.95, 1.3)],
@@ -257,6 +274,7 @@ def cargobike():
     """Long-john: the big box sits low in front of the rider. Painted box, a tall safety flag."""
     colour = FACTORY["CargoBike"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     rf, rr = 0.75, 1.0
     fy, ry = 3.6, -2.2
     front_hub, rear_hub = (0, fy, GROUND + rf), (0, ry, GROUND + rr)
@@ -303,7 +321,7 @@ def cargobike():
     body.box((0.04, 0.9, 0.5), (0.35, -2.7, 3.9), "orange", bevel=0)
     body.box((0.05, 0.3, 0.5), (0.35, -2.7, 3.9), "yellow", bevel=0)
     paint.box((0.44, 1.4, 0.1), (0, ry, GROUND + rr * 2 + 0.14), colour, bevel=0.04)
-    objs = [paint.done(), body.done(), _wheel("FrontWheel", rf, 0.36, fy, hub="yellow"), _wheel("RearWheel", rr, 0.42, ry, hub="yellow")]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz), _wheel("FrontWheel", rf, 0.36, fy, hub="yellow"), _wheel("RearWheel", rr, 0.42, ry, hub="yellow")]
     meta = _meta(
         seat=(0, -0.95, 1.55),
         anchor=[(-0.6, 1.75, -0.2), (0.6, 1.75, -0.2)],
@@ -321,6 +339,7 @@ def van(box=False):
     Van: the same cab with a tall courier box, open at the back so the chase camera sees the load."""
     colour = FACTORY["BoxVan" if box else "Van"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 1.15
     fy, ry = 3.9, -3.6
     hz = GROUND + r
@@ -345,7 +364,7 @@ def van(box=False):
         x = -2.55 if "Left" in name else 2.55
         objs.append(_wheel(name, r, 0.9, y, x=x, hub="white"))
         wheels[name] = ((x, y, hz), r)
-    objs = [paint.done(), body.done()] + objs
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)] + objs
     az, inner = (2.25, [5.7, 3.6, 7.0]) if box else (1.4, [5.7, 2.5, 7.2])  # anchors sit half the box height up off the floor (0.45)
     meta = _meta(
         seat=(0, 3.6, 0.2),  # centred and low: heads stay under the roof and arms inside the doors (measured in play)
@@ -418,6 +437,7 @@ def pickup():
     open bed with tie-down rails (a Van-sized load, lashed down)."""
     colour = FACTORY["PickupTruck"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 1.15
     fy, ry = 4.6, -4.4
     hz = GROUND + r
@@ -491,7 +511,7 @@ def pickup():
         x = -2.55 if "Left" in name else 2.55
         objs.append(_offroad_wheel(name, r, 0.95, y, x, "white"))
         wheels[name] = ((x, y, hz), r)
-    objs = [paint.done(), body.done()] + objs
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)] + objs
     az = 0.45 + 1.25  # half the 2.5 load height above the bed floor
     meta = _meta(
         seat=(0, 1.05, 0.2),
@@ -510,12 +530,13 @@ def deliverytruck():
     wide rear tyres, a chrome fuel tank and a huge courier box."""
     colour = FACTORY["DeliveryTruck"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 1.35
     fy, ry = 5.4, -4.9
     hz = GROUND + r
     z0 = 1.15  # deck top
     body.box((5.6, 16.4, 0.7), (0, -0.6, 0.05), "charcoal", bevel=0.14)  # chassis
-    _box_body(body, body, "white", y=-3.0, d=10.6, z0=z0, h=5.6, w=7.4, badge="red")  # a fleet-white box: only the cab takes the paint job
+    _box_body(boxz, body, "white", y=-3.0, d=10.6, z0=z0, h=5.6, w=7.4, badge="red")  # a fleet-white box: the Box zone; the cab takes the paint job
     # Cab: square and tall, a big flat windscreen
     cy, cd, cw, ch = 6.0, 4.6, 7.2, 6.6
     paint.box((cw, cd, ch), (0, cy, ch / 2 - 0.25), colour, bevel=0.45, segments=3)
@@ -560,7 +581,7 @@ def deliverytruck():
         x = (-1 if "Left" in name else 1) * (2.65 if w < 1.2 else 2.9)
         objs.append(_wheel(name, r, w, y, x=x, hub="white"))
         wheels[name] = ((x, y, hz), r)
-    objs = [paint.done(), body.done()] + objs
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)] + objs
     az = z0 + 2.2
     meta = _meta(
         seat=(0, 5.8, 0.9),  # the cab floor sits higher than the Van's: seat and roof keep the Van's headroom
@@ -626,6 +647,7 @@ def stuntbike():
     tube, four chrome pegs and a race plate. The courier box is the E-Bike's size (it carries E-Bike parcels)."""
     colour = FACTORY["StuntBike"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 0.82
     fy, ry = 1.85, -1.75
     hz = GROUND + r
@@ -686,9 +708,9 @@ def stuntbike():
         body.tube((sx * 0.45, ry, hz), (sx * 0.55, by, 0.02), 0.05, "charcoal")
         body.tube((sx * 0.3, -0.45, 0.28), (sx * 0.55, -1.2, 0.02), 0.05, "charcoal")
     body.box((1.3, 1.9, 0.1), (bx, by, 0.02), "charcoal", bevel=0.02)
-    _courier_box(body, (bx, by, bz), (2.3, 2.2, 1.6), "teal", "white", "magenta")
+    _courier_box(body, (bx, by, bz), (2.3, 2.2, 1.6), "teal", "white", "magenta", walls=boxz)
     body.box((0.32, 0.14, 0.16), (0, by - 1.18, 0.3), "taillight", bevel=0.05)
-    objs = [paint.done(), body.done(), _wheel("FrontWheel", r, 0.5, fy, hub="magenta"), _wheel("RearWheel", r, 0.55, ry, hub="magenta")]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz), _wheel("FrontWheel", r, 0.5, fy, hub="magenta"), _wheel("RearWheel", r, 0.55, ry, hub="magenta")]
     meta = _meta(
         seat=(0, -0.38, 0.92),
         anchor=[(bx, by, bz)],
@@ -705,6 +727,7 @@ def semi():
     jack-knife. Trailer parts are named Trailer* so the game welds them to the trailer, not the tractor."""
     colour = FACTORY["Semi"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 1.35
     fy, ry = 5.8, -3.9
     hz = GROUND + r
@@ -759,9 +782,11 @@ def semi():
 
     # The trailer: a fleet-white box on a kingpin just behind the sleeper
     trailer = Mesh("TrailerBody")
+    tbox = Mesh("TrailerBox")  # the Box paint zone, welded to the trailer (its name starts "Trailer")
+    tbox.flat = "white"
     ty, td, tz0, th, tw = -13.7, 22.0, 1.5, 5.8, 7.6
     kingpin = (0, -3.6, 0.8)
-    _box_body(trailer, trailer, "white", y=ty, d=td, z0=tz0, h=th, w=tw, badge="red")
+    _box_body(tbox, trailer, "white", y=ty, d=td, z0=tz0, h=th, w=tw, badge="red")
     trailer.box((5.0, td - 1.0, 0.5), (0, ty, tz0 - 0.55), "charcoal", bevel=0.1)  # frame rails
     for sx in (-1, 1):
         trailer.box((0.3, 0.3, 1.9), (sx * 2.2, -7.5, 0.0), "steel", bevel=0.05)  # landing gear legs
@@ -771,7 +796,7 @@ def semi():
         trailer.box((1.0, 0.15, 0.5), (sx * 3.0, ty - td / 2 - 0.15, 0.9), "taillight", bevel=0.08)
     trailer.box((6.4, 0.3, 0.3), (0, ty - td / 2 - 0.2, -0.3), "steel", bevel=0.08)  # under-ride bar
     trailer.cyl(0.35, 0.3, kingpin, "steel", segments=16, bevel=0.03)
-    objs += [paint.done(), body.done(), trailer.done()]
+    objs += [paint.done(), body.done(), *_extra(trim, boxz), trailer.done(), tbox.done()]
     twheels = {}
     for name, x, y in (("TrailerWheelL1", -2.85, -20.4), ("TrailerWheelR1", 2.85, -20.4), ("TrailerWheelL2", -2.85, -22.2), ("TrailerWheelR2", 2.85, -22.2)):
         objs.append(_wheel(name, r, 1.5, y, x=x, hub="white"))
@@ -803,6 +828,7 @@ def snowmobile():
     load). No spinning wheels: the suspension rays sit on the skis and the sled's runners."""
     colour = FACTORY["Snowmobile"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     g = GROUND
     # Skis: long, upturned tips, chrome struts up to the hood
     for sx in (-1, 1):
@@ -866,7 +892,7 @@ def snowmobile():
     _badge(body, (0, sy - sd / 2, -0.1), "-y", 0.5, disc="red")
     for sx in (-1, 1):
         body.box((0.5, 0.14, 0.25), (sx * 2.4, sy - sd / 2 - 0.08, 0.35), "taillight", bevel=0.05)
-    objs = [paint.done(), body.done()]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)]
     az = -0.8 + 1.25
     meta = _meta(
         seat=(0, -0.7, 0.45),
@@ -885,6 +911,7 @@ def monstertruck():
     flames down the sides and a bed up top for the load."""
     colour = FACTORY["MonsterTruck"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     r = 2.3
     fy, ry = 5.4, -4.8
     hz = GROUND + r
@@ -954,7 +981,7 @@ def monstertruck():
         x = -wx if "Left" in name else wx
         objs.append(_offroad_wheel(name, r, 2.0, y, x, "neonorange"))
         wheels[name] = ((x, y, hz), r)
-    objs = [paint.done(), body.done()] + objs
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)] + objs
     az = bz + 1.25
     meta = _meta(
         seat=(0, 1.3, cz0 + 0.2),
@@ -997,6 +1024,7 @@ def cargoboat():
     which see only water for this vehicle (the waterline sits where other vehicles' ground is)."""
     colour = FACTORY["CargoBoat"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     wl = GROUND  # waterline: the rays rest on the water surface here
     y0, y1, beam, deck = -8.0, 9.5, 7.2, -0.2
     tops, bottoms = _hull_rings(y0, y1, beam, deck, wl - 1.2, waterline=wl)
@@ -1054,7 +1082,7 @@ def cargoboat():
         for k in range(3):
             body.box((0.12, 0.08, 0.7), (x, y0 - 1.05, wl - 1.6), "steel", rot=(0, k * 120, 0), bevel=0.02)
     body.box((0.7, 0.14, 0.24), (0, y0 - 0.02, deck - 0.3), "taillight", bevel=0.05)
-    objs = [paint.done(), body.done()]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)]
     az = deck + 0.14 + 1.25
     ray_z = wl + 1.2  # 0.6 x ride height 2.0 above the water: the hull floats at the waterline
     meta = _meta(
@@ -1113,6 +1141,7 @@ def hovercraft():
 
     colour = FACTORY["Hovercraft"]
     paint, body, skirt = Mesh("Paint"), Mesh("Body"), Mesh("Skirt")
+    trim, boxz = _zones(body)
     g = GROUND
     L, W = 20.0, 9.0
     A, B, R = W / 2 - 1.0, L / 2 - 1.0, 2.6  # the skirt's core outline (its bag bulges about 1.1 past it)
@@ -1124,7 +1153,7 @@ def hovercraft():
     _ring_sweep(skirt, outline, fingers, g, "charcoal", wobble=lambda k: 0.1 if k % 2 else -0.06)
     # deck: a white rounded plate on top of the bag
     rim = _rrect(A + 0.35, B + 0.35, R + 0.35)
-    body.loft([[(x, y, g + 1.85) for x, y, _, _ in rim], [(x, y, g + 2.25) for x, y, _, _ in rim]], "white")
+    paint.loft([[(x, y, g + 1.85) for x, y, _, _ in rim], [(x, y, g + 2.25) for x, y, _, _ in rim]], "white")
     deck = g + 2.25
     # cabin: one long boxy-rounded shell (superellipse n=4), a bus-like bow; its bottom is buried in the deck.
     # Forward it is closed (the wheelhouse sits on it); aft it is an open-topped hold round the courier box.
@@ -1132,14 +1161,14 @@ def hovercraft():
     cz0 = deck - 1.0
     fwd = [(0.5, HW, cz0, top), (5.6, HW, cz0, top), (6.9, 3.45, cz0, deck + 2.75), (7.9, 3.0, cz0, deck + 2.0),
            (8.6, 2.2, cz0, deck + 1.1), (8.95, 1.1, cz0, deck + 0.35)]
-    _loft(body, fwd, "white", n=N)
-    _loft(paint, fwd, colour, n=N, out=1.01, ymin=5.6)  # painted bow
+    _loft(paint, fwd, "white", n=N)  # the hull is the body paint (white from the factory)
+    _loft(trim, fwd, colour, n=N, out=1.01, ymin=5.6)  # the bow: trim
     hold = [(-7.5, HW, cz0, top), (0.5, HW, cz0, top)]
     for a0, a1 in ((-40, 47), (133, 220)):  # hold walls up to where the box's rim sits on them
-        _loft(body, hold, "white", n=N, a0=a0, a1=a1)
-    _loft(body, [(-7.75, HW, cz0, top), (-7.5, HW, cz0, top)], "white", n=N)  # the hold's back wall
+        _loft(paint, hold, "white", n=N, a0=a0, a1=a1)
+    _loft(paint, [(-7.75, HW, cz0, top), (-7.5, HW, cz0, top)], "white", n=N)  # the hold's back wall
     for a0, a1 in ((-9, -2), (182, 189)):  # a paint stripe low along each side, running into the bow
-        _loft(paint, [(-7.75, HW, cz0, top), (5.6, HW, cz0, top)], colour, n=N, a0=a0, a1=a1, out=1.008)
+        _loft(trim, [(-7.75, HW, cz0, top), (5.6, HW, cz0, top)], colour, n=N, a0=a0, a1=a1, out=1.008)
     hh = (top - cz0) / 2
     side_x = lambda z: HW * (1 - abs((z - (cz0 + hh)) / hh) ** N) ** (1 / N)
     wz = deck + 1.55
@@ -1170,7 +1199,7 @@ def hovercraft():
     # the courier box in the hold: its rim sits on the hold walls
     rear = Mesh("Rear")
     by, bd, bw, bh = -3.5, 7.6, 6.0, 2.9
-    _courier_box(rear, (0, by, deck + bh / 2), (bw, bd, bh), colour="yellow")
+    _courier_box(rear, (0, by, deck + bh / 2), (bw, bd, bh), colour="yellow", walls=boxz)
     # twin ducted props at the back: white ducts on feet, guard spokes, rudder vanes behind
     fr, fy = 2.2, -8.6
     fz = deck + 0.3 + fr
@@ -1194,7 +1223,7 @@ def hovercraft():
         fans.append((fan, (fx, fy, fz)))
     for sx in (-1, 1):
         rear.box((0.7, 0.1, 0.16), (sx * 1.0, -B - 0.36, deck - 0.18), "taillight", bevel=0.04)
-    objs = [paint.done(), body.done(), skirt.done(), rear.done()] + [f.done(at) for f, at in fans]
+    objs = [paint.done(), body.done(), *_extra(trim, boxz), skirt.done(), rear.done()] + [f.done(at) for f, at in fans]
     az = deck + 0.18 + 1.25
     ray_z = g + 1.2  # ride height 2.0: the fingers rest on the ground or the water
     meta = _meta(
@@ -1278,6 +1307,7 @@ def cargoplane():
     parts ("PropLeft", "PropRight") so the game can spin them, and a nose wheel plus two mains in sponsons."""
     colour = FACTORY["CargoPlane"]
     paint, body = Mesh("Paint"), Mesh("Body")
+    trim, boxz = _zones(body)
     g = GROUND
     # fuselage: (y, rx, rz, centre z)
     stations = [
@@ -1334,7 +1364,7 @@ def cargoplane():
         wheels[name] = ((x, -0.6, g + 0.9), 0.9)
     body.tube((0, 7.0, g + 2.2), (0, 7.0, g + 0.7), 0.15, "chrome")
     wheels["FrontWheel"] = ((0, 7.0, g + 0.7), 0.7)
-    objs = [paint.done(), body.done()] + props
+    objs = [paint.done(), body.done(), *_extra(trim, boxz)] + props
     for name, (c, r) in wheels.items():
         objs.append(_wheel(name, r, 0.6 if r < 0.8 else 0.8, c[1], c[0]))
     # cargo hold inside the cabin: floor at g + 1.6

@@ -122,9 +122,12 @@ function Tuning.restyle(model: Model, look: Look)
 			p.Color = colour
 			p.Material = material
 			p.Reflectance = finish.reflectance
-		elseif p.Name == "Trim" or p.Name == "Box" then
+		elseif p.Name == "Trim" or p.Name == "Box" or p.Name == "TrailerBox" then
 			local hex = if p.Name == "Trim" then look.trim else look.box
-			local tint = if hex ~= "" then Color3.fromHex(hex) else Color3.new(1, 1, 1)
+			if hex == "" then -- the zone's factory tint (its faces are white in the mesh)
+				hex = body and body:GetAttribute(if p.Name == "Trim" then "FactoryTrim" else "FactoryBox") or "ffffff"
+			end
+			local tint = Color3.fromHex(hex)
 			local sa = p:FindFirstChildOfClass("SurfaceAppearance")
 			if sa then
 				(sa :: any).Color = tint

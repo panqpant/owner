@@ -33,6 +33,26 @@ local PAINT = {
 	CargoBike = "43b85c",
 	Van = "ff9a2e",
 	RocketScooter = "8b5cf6",
+	-- (these four fell back to the Scooter's red until the tuning garage: the Blender factory colours)
+	CargoBoat = "23306b",
+	Hovercraft = "f4f4f8", -- the white hull is its paint; the orange bow and stripe are trim
+	CargoHeli = "ffd23f",
+	CargoPlane = "6ec6ff",
+}
+-- The trim and box zones' factory tints: the Blender colours of those faces, which are exported white so a
+-- tint shows true (it multiplies). From art/assets/vehicles.py (cream fff1d6, white f4f4f8).
+local ZONES: { [string]: { trim: string?, box: string? } } = {
+	StuntBike = { box = "1fb5a8" },
+	Scooter = { trim = "fff1d6", box = "ffd23f" },
+	EBike = { box = "ff9a2e" },
+	CargoBike = { trim = "fff1d6" },
+	Van = { trim = "fff1d6" },
+	BoxVan = { trim = "fff1d6" },
+	DeliveryTruck = { trim = "fff1d6", box = "f4f4f8" },
+	Semi = { box = "f4f4f8" },
+	RocketScooter = { trim = "fff1d6", box = "3a3d46" },
+	CargoBoat = { trim = "fff1d6" },
+	Hovercraft = { trim = "ff9a2e", box = "ffd23f" },
 }
 
 -- Exhaust smoke, server-side so everyone sees it: where each pipe ends (vehicle root space, from the Blender
@@ -332,6 +352,9 @@ local function build(
 		body:SetAttribute("Upgrade_" .. key, upgrades and upgrades[key] or 0)
 	end
 	body:SetAttribute("Factory", PAINT[name] or PAINT.Scooter) -- the body colour a look of "" goes back to
+	local zones = ZONES[name] or {}
+	body:SetAttribute("FactoryTrim", zones.trim)
+	body:SetAttribute("FactoryBox", zones.box)
 	if look then
 		Tuning.restyle(model, look)
 	end

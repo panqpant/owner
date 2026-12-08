@@ -50,11 +50,19 @@
    ]
   },
   "TrailerBody": {
-   "triangles": 3280,
+   "triangles": 3048,
    "centre": [
     0.0,
-    3.2,
-    13.815
+    3.162,
+    13.875
+   ]
+  },
+  "TrailerBox": {
+   "triangles": 232,
+   "centre": [
+    0.0,
+    4.525,
+    13.7
    ]
   },
   "TrailerWheelL1": {

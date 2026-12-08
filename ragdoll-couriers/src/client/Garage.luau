@@ -523,7 +523,10 @@ function Garage.new(ctx: Ctx)
 		if key == "primary" then
 			return true
 		end
-		return copy ~= nil and copy:FindFirstChild(if key == "trim" then "Trim" else "Box", true) ~= nil
+		if key == "trim" then
+			return copy ~= nil and copy:FindFirstChild("Trim", true) ~= nil
+		end
+		return copy ~= nil and (copy:FindFirstChild("Box", true) or copy:FindFirstChild("TrailerBox", true)) ~= nil
 	end
 	local function colours(): { { name: string, hex: string, level: number } }
 		local list = table.clone(Config.Paints)
@@ -972,16 +975,20 @@ function Garage.new(ctx: Ctx)
 		if d.upgraded then
 			revBeat()
 		elseif before then
-			local changedColour = nil
+			local changedColour, changedZone = nil, "primary"
 			for _, z in Config.Tuning.zones do
 				if before[z.key] ~= d.look[z.key] then
-					changedColour = d.look[z.key]
+					changedColour, changedZone = d.look[z.key], z.key
 				end
 			end
 			if changedColour or before.finish ~= d.look.finish then
 				local hex = changedColour or d.look.primary
 				if hex == "" then -- back to the vehicle's own colour
-					hex = copy and (copy.PrimaryPart :: BasePart):GetAttribute("Factory") or "f0f0f0"
+					local attr = if changedZone == "trim"
+						then "FactoryTrim"
+						elseif changedZone == "box" then "FactoryBox"
+						else "Factory"
+					hex = copy and (copy.PrimaryPart :: BasePart):GetAttribute(attr) or "f0f0f0"
 				end
 				local colour = Color3.fromHex(hex)
 				sprayBeat(colour, d.bought)

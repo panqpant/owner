@@ -2,6 +2,22 @@
  "triangles": 16492,
  "parts": {
   "Paint": {
+   "triangles": 2516,
+   "centre": [
+    0.0,
+    1.512,
+    -0.0
+   ]
+  },
+  "Body": {
+   "triangles": 4332,
+   "centre": [
+    0.0,
+    3.85,
+    -4.97
+   ]
+  },
+  "Trim": {
    "triangles": 1596,
    "centre": [
     0.0,
@@ -9,12 +25,12 @@
     -0.6
    ]
   },
-  "Body": {
-   "triangles": 6848,
+  "Box": {
+   "triangles": 204,
    "centre": [
     0.0,
-    3.35,
-    -0.0
+    1.9,
+    3.5
    ]
   },
   "Skirt": {
@@ -26,7 +42,7 @@
    ]
   },
   "Rear": {
-   "triangles": 4592,
+   "triangles": 4388,
    "centre": [
     0.0,
     2.895,
@@ -57,7 +73,7 @@
  ],
  "seat": [
   0,
-  0.55,
+  -0.05,
   -4.4
  ],
  "parcelAnchors": [

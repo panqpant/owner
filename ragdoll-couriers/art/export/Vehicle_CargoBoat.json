@@ -10,11 +10,19 @@
    ]
   },
   "Body": {
-   "triangles": 8284,
+   "triangles": 8108,
    "centre": [
     0.0,
     -0.763,
     -0.42
+   ]
+  },
+  "Trim": {
+   "triangles": 176,
+   "centre": [
+    0.0,
+    0.3,
+    3.775
    ]
   }
  },
