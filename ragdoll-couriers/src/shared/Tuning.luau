@@ -6,7 +6,16 @@ local Tuning = {}
 -- Lune tests set this themselves (there's no `script` outside Roblox).
 Tuning.config = if script then require(script.Parent.Config) else nil :: any
 
-export type Look = { primary: string, trim: string, box: string, finish: string }
+export type Look = {
+	primary: string,
+	trim: string,
+	box: string,
+	finish: string,
+	glow: string,
+	glowMode: string,
+	trail: string,
+	smoke: string,
+}
 
 function Tuning.finish(key: string): any?
 	for _, f in Tuning.config.Tuning.finishes do
@@ -34,7 +43,45 @@ function Tuning.look(profile: any, vehicle: string): Look
 		trim = t.trim or "",
 		box = t.box or "",
 		finish = t.finish or "Gloss",
+		glow = t.glow or "",
+		glowMode = t.glowMode or "",
+		trail = t.trail or "",
+		smoke = t.smoke or "",
 	}
+end
+
+-- A shared extra (Config.Tuning.extras) and one of its options, by key.
+function Tuning.extra(key: string): any?
+	for _, e in Tuning.config.Tuning.extras do
+		if e.key == key then
+			return e
+		end
+	end
+	return nil
+end
+function Tuning.option(extra: string, key: string): any?
+	local e = Tuning.extra(extra)
+	if e then
+		for _, o in e.options do
+			if o.key == key then
+				return o
+			end
+		end
+	end
+	return nil
+end
+
+-- ok, the coins it takes (0 when owned or free), and why not. Owned once, for every vehicle.
+function Tuning.canExtra(profile: any, extra: string, key: string): (boolean, number?, string?)
+	local o = Tuning.option(extra, key)
+	if not o then
+		return false, nil, "Not in the catalogue"
+	elseif o.cost == 0 or (profile.owned or {})["x:" .. extra .. ":" .. key] then
+		return true, 0, nil
+	elseif profile.coins < o.cost then
+		return false, o.cost, "Need " .. o.cost
+	end
+	return true, o.cost, nil
 end
 
 -- ok, and why not. "" (the vehicle's own colour) is always open; level opens Config.Paints; season paints
@@ -100,6 +147,18 @@ function Tuning.apply(profile: any, vehicle: string, change: any): (boolean, num
 		t.finish = change.finish
 		profile.tuning[vehicle] = t
 		return true, cost :: number, nil
+	elseif type(change.extra) == "string" and type(change.option) == "string" then
+		local ok, cost, why = Tuning.canExtra(profile, change.extra, change.option)
+		if not ok then
+			return false, 0, why
+		end
+		if (cost :: number) > 0 then
+			profile.owned["x:" .. change.extra .. ":" .. change.option] = true
+		end
+		local t = profile.tuning[vehicle] or {}
+		t[change.extra] = if change.option == "" then nil else change.option
+		profile.tuning[vehicle] = t
+		return true, cost :: number, nil
 	end
 	return false, 0, "Nothing to change"
 end
@@ -138,6 +197,13 @@ function Tuning.restyle(model: Model, look: Look)
 	end
 	if body then
 		body:SetAttribute("Finish", finish.key) -- Chameleon's colour shift runs on each client (Garage.luau)
+		-- the shared extras, as colours ("rainbow" for the rainbow ones); src/client/Extras.luau draws them
+		for _, e in Tuning.config.Tuning.extras do
+			local key = (look :: any)[e.key] or ""
+			local o = key ~= "" and Tuning.option(e.key, key)
+			local attr = "X_" .. e.key
+			body:SetAttribute(attr, if o then (o.hex or o.key) else nil)
+		end
 	end
 end
 

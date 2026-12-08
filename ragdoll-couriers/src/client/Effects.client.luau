@@ -8,6 +8,25 @@ local RunService = game:GetService("RunService")
 
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
+local Extras = require(script.Parent:WaitForChild("Extras"))
+
+-- the tuning garage's shared extras (underglow, trails, tyre smoke) on every vehicle, everyone's
+task.spawn(function()
+	local folder = workspace:WaitForChild("Vehicles")
+	local function add(model: Instance)
+		if model:IsA("Model") then
+			if not model.PrimaryPart then
+				model:GetPropertyChangedSignal("PrimaryPart"):Wait()
+			end
+			Extras.attach(model)
+		end
+	end
+	folder.ChildAdded:Connect(add)
+	for _, m in folder:GetChildren() do
+		task.spawn(add, m)
+	end
+end)
+player:GetAttributeChangedSignal("LowQuality"):Connect(Extras.refresh)
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
@@ -200,5 +219,5 @@ RunService.Heartbeat:Connect(function()
 	end
 	local boostUntil = body:GetAttribute("BoostUntil") :: number?
 	flames.Enabled = boostUntil ~= nil and workspace:GetServerTimeNow() < boostUntil
-	dust.Enabled = body.AssemblyLinearVelocity.Magnitude > 35
+	dust.Enabled = body.AssemblyLinearVelocity.Magnitude > 35 and not Extras.hasSmoke(body) -- else it is coloured
 end)

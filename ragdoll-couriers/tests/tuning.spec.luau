@@ -65,4 +65,32 @@ for _, c in Config.Paints do
 	seen[c.hex] = true
 end
 
+-- shared extras: bought once, free on every vehicle after, chosen per vehicle; "" takes it off for free
+p.coins = 0
+ok, cost, why = Tuning.apply(p, "Scooter", { extra = "glow", option = "Pink" })
+assert(not ok and why == "Need 2500", "broke glow: " .. tostring(why))
+p.coins = 2500
+ok, cost = Tuning.apply(p, "Scooter", { extra = "glow", option = "Pink" })
+assert(ok and cost == 2500 and p.owned["x:glow:Pink"], "glow bought")
+assert(Tuning.look(p, "Scooter").glow == "Pink", "scooter glows")
+assert(Tuning.look(p, "EBike").glow == "", "only on the vehicle it was put on")
+p.coins = 0
+ok, cost = Tuning.apply(p, "EBike", { extra = "glow", option = "Pink" })
+assert(ok and cost == 0 and Tuning.look(p, "EBike").glow == "Pink", "owned glow is free on another vehicle")
+ok, cost = Tuning.apply(p, "EBike", { extra = "glow", option = "" })
+assert(ok and cost == 0 and Tuning.look(p, "EBike").glow == "", "taking it off is free")
+assert(not Tuning.apply(p, "EBike", { extra = "glow", option = "Plaid" }), "no such option")
+assert(not Tuning.apply(p, "EBike", { extra = "horn", option = "" }), "no such extra")
+assert(not Tuning.apply(p, "EBike", { extra = "glow", option = 5 }), "option must be a string")
+-- every extra has a free "" option first, unique keys, and its colours are hex (or rainbow)
+for _, e in Config.Tuning.extras do
+	assert(e.options[1].key == "" and e.options[1].cost == 0, e.key .. " starts with a free none")
+	local keys = {}
+	for _, o in e.options do
+		assert(not keys[o.key], e.key .. " duplicate " .. o.key)
+		keys[o.key] = true
+		assert(o.hex == nil or o.hex == "rainbow" or (#o.hex == 6 and tonumber(o.hex, 16)), e.key .. " hex " .. o.key)
+	end
+end
+
 print("tuning: all passed")

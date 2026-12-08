@@ -105,7 +105,6 @@ return {
 		"Garage_Room",
 		"Garage_Door",
 		"Garage_Turntable",
-		"Garage_Beanbag",
 	},
 	["2_vehicles"] = {
 		"Vehicle_Moped",

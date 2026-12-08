@@ -43,27 +43,38 @@ local function add(description: HumanoidDescription): boolean
 	return true
 end
 
-local function addUser(userId: number): boolean
+-- Random ids are often old or empty accounts wearing the default avatar: a bare body with no clothes, which
+-- walked the streets as blank white people (owner, Dec 2026). Only dressed avatars get in.
+local function dressed(d: HumanoidDescription): boolean
+	local clothes = d.Shirt ~= 0 or d.Pants ~= 0 or d.GraphicTShirt ~= 0 or #d:GetAccessories(false) > 0
+	local styled = d.HairAccessory ~= "" or d.HatAccessory ~= "" or d.Face ~= 0
+	return clothes and styled
+end
+
+local function addUser(userId: number, any: boolean?): boolean
 	if usedIds[userId] or userId <= 0 then
 		return false
 	end
 	usedIds[userId] = true
 	local ok, description = pcall(Players.GetHumanoidDescriptionFromUserId, Players, userId)
-	return ok and description ~= nil and add(description)
+	if not ok or description == nil or not (any or dressed(description)) then
+		return false
+	end
+	return add(description)
 end
 
 -- players in this server walk the streets too (you might pass yourself)
 Players.PlayerAdded:Connect(function(player)
-	addUser(player.UserId)
+	addUser(player.UserId, true) -- players as they are, whatever they wear
 end)
 for _, player in Players:GetPlayers() do
-	task.spawn(addUser, player.UserId)
+	task.spawn(addUser, player.UserId, true)
 end
 
 -- and random Roblox users: ids that don't exist (or are banned) just fail and we try another
 task.spawn(function()
 	local tries = 0
-	while count < Config.PedAvatars.random and tries < Config.PedAvatars.random * 4 do
+	while count < Config.PedAvatars.random and tries < Config.PedAvatars.random * 12 do -- many fail dressed()
 		tries += 1
 		addUser(math.floor(math.random() * Config.PedAvatars.maxUserId) + 1) -- math.random(1, n) errors past 2^31
 		task.wait(0.2) -- gentle on the avatar web API

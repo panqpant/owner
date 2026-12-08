@@ -1,10 +1,10 @@
 -- The tuning garage (vault: Plans/Tuning Garage). The server parks your vehicle at the Hub garage's bay and sends
--- "Garage"; this builds a private showroom off the map that only you see: a copy of your vehicle rolls onto the
--- turntable, the door slams, your rider (a ragdoll copy) is flung into the beanbag, and the camera cuts between
--- shots while you pick colours, finishes and performance. Each purchase gets its own beat. Every sequence skips on
--- a tap. Nothing here touches your real vehicle: the server restyles that ("Tune" -> "Tuned").
+-- "Garage"; this builds a private showroom off the map that only you see. A copy of your vehicle rolls in out of
+-- the dark, the door slams, the lights clunk on one by one and the camera sweeps round it. Then the menu
+-- (GarageMenu.luau) slides in: respray, finish, extras and performance, each previewed live as you move through
+-- it. Every purchase gets its own beat, and every sequence skips on a tap. Nothing here touches your real vehicle:
+-- the server restyles that ("Tune" -> "Tuned").
 -- The room is stand-in blocks, dressed with the Blender interior when ReplicatedStorage.GarageAssets has it.
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +20,9 @@ local Shop = require(Shared:WaitForChild("Shop"))
 local Handling = require(Shared:WaitForChild("Handling"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local Extras = require(script.Parent:WaitForChild("Extras"))
+local GarageMenu = require(script.Parent:WaitForChild("GarageMenu"))
+local Lighting = game:GetService("Lighting")
 local C = Ui.colour
 local make = Ui.make
 
@@ -46,7 +49,7 @@ local TABLE_Z = 6 -- turntable centre (showroom space; the door is at -Z)
 local DOOR_Z = -35
 local SPIN = math.rad(8) -- turntable, per second
 local UPGRADES = { "engine", "suspension", "brakes", "padding", "cargo" }
-local SHOTS = { paint = "overview", trim = "side", box = "rear", finish = "side", tune = "front" }
+local SHOTS = { paint = "overview", trim = "side", box = "rear", finish = "side", extras = "rear", tune = "front" }
 
 local function part(props: { [string]: any }): Part
 	props.Anchored = true
@@ -55,8 +58,9 @@ local function part(props: { [string]: any }): Part
 	return make("Part", props)
 end
 
--- The room: floor, walls, a roller door, the turntable, the beanbag, lights and the sign.
-local function buildRoom(): (Model, BasePart, BasePart, BasePart)
+-- The room: floor, walls, a roller door, the turntable, lights (off: the intro switches them on) and the sign.
+type Lamp = { part: BasePart?, light: Light }
+local function buildRoom(): (Model, BasePart, BasePart, { Lamp })
 	local room = make("Model", { Name = "TuningGarage" })
 	local at = function(x, y, z)
 		return SHOW * CFrame.new(x, y, z)
@@ -117,15 +121,6 @@ local function buildRoom(): (Model, BasePart, BasePart, BasePart)
 		Material = Enum.Material.DiamondPlate,
 		Parent = room,
 	})
-	local beanbag = part({
-		Name = "Beanbag",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(8, 8, 8),
-		CFrame = at(-27, 2.2, 26),
-		Color = Color3.fromRGB(139, 92, 246),
-		Material = Enum.Material.Fabric,
-		Parent = room,
-	})
 	-- the tool wall and a sign, so it reads as a workshop
 	part({
 		Name = "Pegboard",
@@ -154,17 +149,22 @@ local function buildRoom(): (Model, BasePart, BasePart, BasePart)
 			Stroke = 6,
 		}),
 	})
-	-- lights: a big warm one over the table, cooler fill from the strips
+	-- lights: cool fill from the strips, then a big warm one over the table (all off until the intro)
+	local lamps: { Lamp } = {}
 	for x = -20, 20, 20 do
 		local strip = part({
 			Name = "Strip",
 			Size = Vector3.new(2, 0.4, 40),
 			CFrame = at(x, 25.8, 4),
-			Color = Color3.fromRGB(255, 250, 235),
-			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(40, 42, 48),
+			Material = Enum.Material.SmoothPlastic,
 			Parent = room,
 		})
-		make("SurfaceLight", { Face = Enum.NormalId.Bottom, Range = 28, Brightness = 0.8, Angle = 110, Parent = strip })
+		local light = make(
+			"SurfaceLight",
+			{ Face = Enum.NormalId.Bottom, Range = 28, Brightness = 0.8, Angle = 110, Enabled = false, Parent = strip }
+		)
+		table.insert(lamps, { part = strip, light = light })
 	end
 	local key = part({
 		Name = "Key",
@@ -173,17 +173,23 @@ local function buildRoom(): (Model, BasePart, BasePart, BasePart)
 		Transparency = 1,
 		Parent = room,
 	})
-	make(
-		"PointLight",
-		{ Range = 40, Brightness = 0.9, Color = Color3.fromRGB(255, 236, 205), Shadows = true, Parent = key }
-	)
+	table.insert(lamps, {
+		light = make("PointLight", {
+			Range = 40,
+			Brightness = 0.9,
+			Color = Color3.fromRGB(255, 236, 205),
+			Shadows = true,
+			Enabled = false,
+			Parent = key,
+		}),
+	})
 	for _, p in room:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanTouch = false
 		end
 	end
 	-- the Blender interior (art/assets/workshop.py, filed into ReplicatedStorage.GarageAssets by AssetImporter):
-	-- the blocks above stay as invisible colliders, and the door, table and beanbag carry their art on welds
+	-- the blocks above stay as invisible colliders, and the door and table carry their art on welds
 	local assets = ReplicatedStorage:FindFirstChild("GarageAssets")
 	if assets and assets:FindFirstChild("Garage_Room") then
 		-- by bounding box: centred over (x, z), its bottom at y (showroom space)
@@ -210,18 +216,17 @@ local function buildRoom(): (Model, BasePart, BasePart, BasePart)
 		place("Garage_Room", 0, -1, 1)
 		place("Garage_Door", 0, door.Position.Y - SHOW.Position.Y - 9, DOOR_Z, door)
 		place("Garage_Turntable", 0, 0, TABLE_Z, turntable)
-		place("Garage_Beanbag", -27, 0, 26, beanbag)
 		local hide =
 			{ Floor = true, Ceiling = true, Back = true, Side = true, Front = true, Post = true, Lintel = true }
 		hide.Ring, hide.Pegboard, hide.Tool = true, true, true
 		for _, p in room:GetChildren() do
-			if p:IsA("BasePart") and (hide[p.Name] or p == door or p == turntable or p == beanbag) then
+			if p:IsA("BasePart") and (hide[p.Name] or p == door or p == turntable) then
 				p.Transparency = 1
 			end
 		end
 	end
 	room.Parent = workspace
-	return room, door, turntable, beanbag
+	return room, door, turntable, lamps
 end
 
 -- A looks-only copy of the real vehicle: no joints, no seat, everything anchored and ghosted for physics.
@@ -246,13 +251,15 @@ function Garage.new(ctx: Ctx)
 
 	local open = false
 	local data: any = nil -- the server's latest garageData
-	local tab, zone = "paint", "primary"
 	local preview: any = nil -- the look shown on the copy (a finish you're trying on isn't saved)
-	local room: Model?, door: BasePart?, turntable: BasePart?, beanbag: BasePart?
+	local room: Model?, door: BasePart?, turntable: BasePart?
+	local lamps: { Lamp } = {}
 	local copy: Model?
 	local seatOffset = CFrame.new()
-	local rider: Model?
-	local gui: ScreenGui?, panel: Frame?, coinsLabel: TextLabel?
+	local gui: ScreenGui?
+	local menu: any = nil
+	local letterbox: { Frame } = {}
+	local titleCard: Frame?
 	local skip = false
 	local spinning = false
 	local camBase = Instance.new("CFrameValue")
@@ -279,6 +286,10 @@ function Garage.new(ctx: Ctx)
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = cf
+		local dof = Lighting:FindFirstChild("GarageFocus") :: DepthOfFieldEffect?
+		if dof and copy then
+			dof.FocusDistance = (copy:GetPivot().Position - cf.Position).Magnitude
+		end
 		if spinning and copy and turntable then
 			local axis = (SHOW * CFrame.new(0, 0, TABLE_Z)).Position
 			local turn = CFrame.new(axis) * CFrame.Angles(0, SPIN * dt, 0) * CFrame.new(-axis)
@@ -305,8 +316,6 @@ function Garage.new(ctx: Ctx)
 				(SHOW * CFrame.new(14, 3, TABLE_Z + 6)).Position,
 				(SHOW * CFrame.new(0, 6, DOOR_Z)).Position
 			)
-		elseif name == "beanbag" and beanbag then
-			return CFrame.lookAt((SHOW * CFrame.new(-10, 9, 10)).Position, beanbag.Position)
 		elseif name == "side" then
 			return from(d * 1.05, d * 0.25, -d * 0.1)
 		elseif name == "rear" then
@@ -353,90 +362,6 @@ function Garage.new(ctx: Ctx)
 		return target + Vector3.new(0, (SHOW.Position.Y + 0.8) - bottom, 0)
 	end
 
-	-- the rider: a ragdoll copy of your character, sat on the copy until it's flung into the beanbag
-	local function makeRider(): Model?
-		local character = player.Character
-		if not character or not copy then
-			return nil
-		end
-		local was = character.Archivable
-		character.Archivable = true
-		local r = character:Clone()
-		character.Archivable = was
-		if not r then
-			return nil
-		end
-		for _, d in r:GetDescendants() do
-			if d:IsA("LuaSourceContainer") or d:IsA("ForceField") or d:IsA("BillboardGui") then
-				d:Destroy()
-			elseif d:IsA("BasePart") then
-				d.Anchored = true
-				d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
-			end
-		end
-		local humanoid = r:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-			humanoid.BreakJointsOnDeath, humanoid.RequiresNeck = false, false
-			humanoid.EvaluateStateMachine = false
-		end
-		r:PivotTo((copy.PrimaryPart :: BasePart).CFrame * seatOffset * CFrame.new(0, 2.5, 0))
-		r.Parent = room
-		return r
-	end
-	local function flingRider()
-		local r, bag = rider, beanbag
-		if not r or not bag then
-			return
-		end
-		-- motors to ball joints: a proper floppy ragdoll
-		for _, m in r:GetDescendants() do
-			if m:IsA("Motor6D") and m.Part0 and m.Part1 then
-				local a0 = make("Attachment", { CFrame = m.C0, Parent = m.Part0 })
-				local a1 = make("Attachment", { CFrame = m.C1, Parent = m.Part1 })
-				make("BallSocketConstraint", {
-					Attachment0 = a0,
-					Attachment1 = a1,
-					LimitsEnabled = true,
-					UpperAngle = 55,
-					TwistLimitsEnabled = true,
-					TwistLowerAngle = -40,
-					TwistUpperAngle = 40,
-					Parent = m.Part1,
-				})
-				m.Enabled = false
-			end
-		end
-		-- the root flies a scripted arc into the bag (velocities on a fresh local clone didn't take: tested in
-		-- Play), the limbs flop on their ball joints behind it, and it drops into the bag at the end
-		local root = r:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root then
-			return
-		end
-		for _, p in r:GetDescendants() do
-			if p:IsA("BasePart") and p ~= root then
-				p.Anchored = false
-				p.CanCollide = p.Parent == r -- limbs land; accessories don't
-			end
-		end
-		local from = root.CFrame
-		local to = bag.Position + Vector3.new(0, 4.5, 0)
-		local t = Instance.new("NumberValue")
-		t.Changed:Connect(function(k)
-			local pos = from.Position:Lerp(to, k) + Vector3.new(0, 14 * 4 * k * (1 - k), 0)
-			root.CFrame = CFrame.new(pos) * from.Rotation * CFrame.Angles(k * math.pi * 3, 0, k * math.pi)
-		end)
-		local fly = TweenService:Create(t, TweenInfo.new(0.95, Enum.EasingStyle.Linear), { Value = 1 })
-		fly.Completed:Connect(function()
-			if root.Parent then
-				root.Anchored = false
-			end
-		end)
-		fly:Play()
-		Audio.play("crash", 1.3, 0.5)
-	end
-
-	-- paint splats on the floor round the table, in the new colour
 	local function splats(colour: Color3)
 		local r = Random.new()
 		for _ = 1, 5 do
@@ -556,7 +481,6 @@ function Garage.new(ctx: Ctx)
 	end
 
 	-- the menu ------------------------------------------------------------------------------------------
-	local render: () -> ()
 	local function hasZone(key: string): boolean
 		if key == "primary" then
 			return true
@@ -582,170 +506,299 @@ function Garage.new(ctx: Ctx)
 			upgrades = data.upgrades,
 		}
 	end
+	local function tryOn(field: string, value: string)
+		local look = table.clone(data.look)
+		look[field] = value
+		showLook(look)
+	end
+	local function factory(zoneKey: string): Color3
+		local attr = if zoneKey == "trim" then "FactoryTrim" elseif zoneKey == "box" then "FactoryBox" else "Factory"
+		local hex = copy and (copy.PrimaryPart :: BasePart):GetAttribute(attr)
+		return Color3.fromHex(if type(hex) == "string" then hex else "f0f0f0")
+	end
 
-	render = function()
-		if not panel then
-			return
-		end
-		for _, child in panel:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
+	local FINISH_NOTES = {
+		Gloss = "A clean factory shine. Free.",
+		Matte = "Flat and moody. No shine at all.",
+		Metallic = "Metal flake that catches the light.",
+		Pearl = "A soft pearly sheen.",
+		Chrome = "Mirror bright. Everyone will look.",
+		Chameleon = "Drifts slowly round the colour wheel, on every screen.",
+	}
+	local EXTRA_NOTES = {
+		glow = "A neon glow under your vehicle. Everyone on the server sees it.",
+		glowMode = "How your underglow behaves: steady, pulsing or strobing.",
+		trail = "A light trail behind you at speed. Everyone sees it.",
+		smoke = "The colour of the dust and smoke you kick up at speed.",
+	}
+	local function upgradeNote(key: string): string
+		local u = Config.Upgrades[key]
+		local bits = {}
+		local function add(v: number?, what: string)
+			if v then
+				table.insert(bits, "+" .. math.floor(v * 100 + 0.5) .. "% " .. what)
 			end
 		end
-		if coinsLabel then
-			coinsLabel.Text = commas(data.coins)
-		end
-		local tabs = Ui.row(panel, UDim2.fromOffset(392, 50), UDim2.fromOffset(14, 12), true)
-		for _, t in { { "paint", "PAINT" }, { "finish", "FINISH" }, { "tune", "TUNE" } } do
-			local b = Ui.button(tabs, t[2], if tab == t[1] then C.pink else C.grey, UDim2.fromOffset(124, 48))
-			b.Activated:Connect(function()
-				if tab ~= t[1] then
-					tab = t[1]
-					showLook(data.look) -- leaving a finish you were only trying on
-					move(if tab == "paint" then SHOTS[zone == "primary" and "paint" or zone] else SHOTS[tab])
-					render()
+		add(u.speed, "top speed")
+		add(u.accel, "acceleration")
+		add(u.upright, "stability")
+		add(u.brake, "braking")
+		add(u.protect, "parcel protection")
+		add(u.hold, "cargo grip")
+		return table.concat(bits, ", ") .. " per level. Works on every vehicle."
+	end
+
+	local function colourPage(z: any): any
+		return {
+			title = "Respray  /  " .. z.label,
+			enter = function()
+				showLook(data.look)
+				move(SHOTS[if z.key == "primary" then "paint" else z.key])
+			end,
+			items = function()
+				local list = {}
+				local me = profileLike()
+				for _, c in colours() do
+					local hex = c.hex
+					local ok, why = Tuning.colourOpen(me, hex)
+					local wearing = (data.look[z.key] or "") == hex
+					table.insert(list, {
+						label = if hex == "" then "Factory" else c.name,
+						chip = if hex == "" then factory(z.key) else Color3.fromHex(hex),
+						equipped = wearing,
+						locked = not ok,
+						right = if ok then nil else string.upper(why or "Locked"),
+						detail = if ok then nil else "Unlocks at " .. (why or "a higher level") .. ".",
+						focus = function()
+							tryOn(z.key, hex)
+						end,
+						select = function()
+							if not wearing then
+								remote:FireServer("Tune", { zone = z.key, hex = hex })
+							end
+						end,
+					})
 				end
-			end)
-		end
-		local me = profileLike()
-		if tab == "paint" then
-			local zones = Ui.row(panel, UDim2.fromOffset(392, 46), UDim2.fromOffset(14, 72), true)
-			for _, z in Config.Tuning.zones do
-				local b = Ui.button(zones, z.label, if zone == z.key then C.blue else C.grey, UDim2.fromOffset(124, 44))
-				if not hasZone(z.key) then
-					Ui.disable(b, z.label .. " -")
-				else
-					b.Activated:Connect(function()
-						zone = z.key
-						move(SHOTS[if zone == "primary" then "paint" else zone])
-						render()
-					end)
-				end
-			end
-			local list = colours()
-			for k, c in list do
-				local col, row = (k - 1) % 6, math.floor((k - 1) / 6)
-				local ok, why = Tuning.colourOpen(me, c.hex)
-				local on = (data.look[zone] or "") == c.hex
-				local sw = make("TextButton", {
-					Size = UDim2.fromOffset(56, 56),
-					Position = UDim2.fromOffset(22 + col * 64, 130 + row * 64),
-					BackgroundColor3 = if c.hex == "" then C.cream else Color3.fromHex(c.hex),
-					Text = if c.hex == "" then "F" elseif ok then "" else (string.gsub(why or "", "Level ", "")),
-					Font = Enum.Font.FredokaOne,
-					TextScaled = true,
-					TextColor3 = if c.hex == "" then C.ink else Color3.new(1, 1, 1),
-					AutoButtonColor = ok,
-					Parent = panel,
-				}, { Ui.corner(10), Ui.outline(if on then 5 else 2, if on then C.gold else C.ink) })
-				if not ok then
-					sw.BackgroundTransparency = 0.55
-				else
-					sw.Activated:Connect(function()
-						if on then
-							return
-						end
-						remote:FireServer("Tune", { zone = zone, hex = c.hex })
-					end)
-				end
-			end
-		elseif tab == "finish" then
-			for k, f in Config.Tuning.finishes do
-				local y = 76 + (k - 1) * 74
+				return list
+			end,
+		}
+	end
+
+	local finishPage = {
+		title = "Finish",
+		enter = function()
+			showLook(data.look)
+			move(SHOTS.finish)
+		end,
+		items = function()
+			local list = {}
+			local me = profileLike()
+			for _, f in Config.Tuning.finishes do
 				local owned = f.cost == 0 or (data.owned or {})["finish:" .. f.key]
 				local wearing = data.look.finish == f.key
-				local trying = preview and preview.finish == f.key
-				local card =
-					Ui.card(panel, UDim2.fromOffset(392, 66), UDim2.fromOffset(14, y), if trying then C.gold else nil)
-				local name = make("TextButton", {
-					Size = UDim2.fromOffset(170, 50),
-					Position = UDim2.fromOffset(10, 8),
-					BackgroundTransparency = 1,
-					Text = "",
-					Parent = card,
-				})
-				Ui.text({
-					Size = UDim2.fromScale(1, 1),
-					Text = string.upper(f.key),
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Parent = name,
-				}, true)
-				name.Activated:Connect(function() -- try it on (not saved)
-					local look = table.clone(data.look)
-					look.finish = f.key
-					showLook(look)
-					render()
-				end)
-				local label = if wearing then "ON" elseif owned then "USE" else "  " .. commas(f.cost)
-				local b = Ui.button(
-					card,
-					label,
-					if owned then C.blue else C.green,
-					UDim2.fromOffset(170, 50),
-					UDim2.fromOffset(212, 7)
-				)
-				if not owned then
-					Ui.coin(b, 26, UDim2.fromOffset(14, 8))
-				end
 				local can = Tuning.canFinish(me, f.key)
-				if wearing or not can then
-					Ui.disable(b)
-				else
-					b.Activated:Connect(function()
-						remote:FireServer("Tune", { finish = f.key })
-					end)
-				end
+				table.insert(list, {
+					label = f.key,
+					equipped = wearing,
+					right = if owned then (if wearing then nil else "OWNED") else commas(f.cost),
+					coin = not owned,
+					locked = not owned and not can,
+					detail = FINISH_NOTES[f.key],
+					focus = function()
+						tryOn("finish", f.key)
+					end,
+					select = function()
+						if not wearing then
+							remote:FireServer("Tune", { finish = f.key })
+						end
+					end,
+				})
 			end
-		else -- tune: the upgrades (every vehicle)
-			for k, key in UPGRADES do
+			return list
+		end,
+	}
+
+	local function extraPage(e: any): any
+		return {
+			title = "Extras  /  " .. e.name,
+			enter = function()
+				showLook(data.look)
+				move(SHOTS.extras)
+			end,
+			items = function()
+				local list = {}
+				local me = profileLike()
+				for _, o in e.options do
+					local owned = o.cost == 0 or (data.owned or {})["x:" .. e.key .. ":" .. o.key]
+					local wearing = (data.look[e.key] or "") == o.key
+					local can = Tuning.canExtra(me, e.key, o.key)
+					table.insert(list, {
+						label = o.name or o.key,
+						chip = if o.hex and o.hex ~= "rainbow" then Color3.fromHex(o.hex) else nil,
+						rainbow = o.hex == "rainbow",
+						equipped = wearing,
+						right = if owned then (if wearing or o.cost == 0 then nil else "OWNED") else commas(o.cost),
+						coin = not owned,
+						locked = not owned and not can,
+						detail = EXTRA_NOTES[e.key],
+						focus = function()
+							tryOn(e.key, o.key)
+						end,
+						select = function()
+							if not wearing then
+								remote:FireServer("Tune", { extra = e.key, option = o.key })
+							end
+						end,
+					})
+				end
+				return list
+			end,
+		}
+	end
+
+	local performancePage = {
+		title = "Performance",
+		enter = function()
+			showLook(data.look)
+			move(SHOTS.tune)
+		end,
+		items = function()
+			local list = {}
+			local me = profileLike()
+			for _, key in UPGRADES do
 				local u = Config.Upgrades[key]
-				local y = 76 + (k - 1) * 82
 				local lvl = data.upgrades[key] or 0
-				local card = Ui.card(panel, UDim2.fromOffset(392, 74), UDim2.fromOffset(14, y))
-				Ui.text({
-					Size = UDim2.fromOffset(180, 30),
-					Position = UDim2.fromOffset(12, 6),
-					Text = string.upper(u.name),
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Parent = card,
-				}, true)
-				for pip = 1, Config.UpgradeMaxLevel do
-					make("Frame", {
-						Size = UDim2.fromOffset(28, 16),
-						Position = UDim2.fromOffset(12 + (pip - 1) * 34, 44),
-						BackgroundColor3 = if pip <= lvl then C.green else Color3.fromRGB(200, 196, 186),
-						Parent = card,
-					}, { Ui.corner(6), Ui.outline(2) })
-				end
 				local can, cost = Shop.canBuyUpgrade(me, key)
-				if not cost then
-					Ui.pill(
-						Ui.row(card, UDim2.fromOffset(170, 50), UDim2.fromOffset(212, 12), true),
-						"MAXED",
-						C.grey,
-						34
-					)
-				else
-					local b = Ui.button(
-						card,
-						"  " .. commas(cost),
-						C.green,
-						UDim2.fromOffset(170, 54),
-						UDim2.fromOffset(212, 9)
-					)
-					Ui.coin(b, 26, UDim2.fromOffset(14, 10))
-					if not can then
-						Ui.disable(b)
-					else
-						b.Activated:Connect(function()
+				table.insert(list, {
+					label = u.name,
+					pips = { lvl, Config.UpgradeMaxLevel },
+					right = if cost then commas(cost) else "MAX",
+					coin = cost ~= nil,
+					locked = cost ~= nil and not can,
+					detail = upgradeNote(key),
+					select = if cost
+						then function()
 							remote:FireServer("Tune", { upgrade = key })
-						end)
-					end
-				end
+						end
+						else nil,
+				})
 			end
+			return list
+		end,
+	}
+
+	local respraySubtitle = { primary = "Body", trim = "Trim", box = "Box" }
+	local respray = {
+		title = "Respray",
+		enter = function()
+			showLook(data.look)
+			move("overview")
+		end,
+		items = function()
+			local list = {}
+			for _, z in Config.Tuning.zones do
+				local ok = hasZone(z.key)
+				local hex = data.look[z.key] or ""
+				table.insert(list, {
+					label = respraySubtitle[z.key] or z.label,
+					chip = if hex ~= "" then Color3.fromHex(hex) else factory(z.key),
+					locked = not ok,
+					right = if ok then ">" else "N/A",
+					detail = if ok then nil else "This vehicle has no " .. string.lower(z.label) .. " to paint.",
+					focus = function()
+						move(SHOTS[if z.key == "primary" then "paint" else z.key])
+					end,
+					select = function()
+						menu:push(colourPage(z))
+					end,
+				})
+			end
+			return list
+		end,
+	}
+	local extrasPage = {
+		title = "Extras",
+		enter = function()
+			showLook(data.look)
+			move(SHOTS.extras)
+		end,
+		items = function()
+			local list = {}
+			for _, e in Config.Tuning.extras do
+				local o = Tuning.option(e.key, data.look[e.key] or "")
+				table.insert(list, {
+					label = e.name,
+					right = string.upper(o and (o.name or o.key) or "None"),
+					detail = EXTRA_NOTES[e.key],
+					select = function()
+						menu:push(extraPage(e))
+					end,
+				})
+			end
+			return list
+		end,
+	}
+
+	local leave: () -> ()
+	local rootPage = {
+		title = "Workshop",
+		enter = function()
+			showLook(data.look)
+			move("overview")
+		end,
+		items = function()
+			return {
+				{
+					label = "Respray",
+					right = ">",
+					detail = "Body, trim and box colours. More colours unlock as you level up.",
+					select = function()
+						menu:push(respray)
+					end,
+				},
+				{
+					label = "Finish",
+					right = string.upper(data.look.finish),
+					detail = "Gloss, matte, metallic and more. Buy once, wear it on any vehicle.",
+					select = function()
+						menu:push(finishPage)
+					end,
+				},
+				{
+					label = "Extras",
+					right = ">",
+					detail = "Underglow, trails and tyre smoke. Everyone on the server sees them.",
+					select = function()
+						menu:push(extrasPage)
+					end,
+				},
+				{
+					label = "Performance",
+					right = ">",
+					detail = "Engine, suspension, brakes, padding and cargo hold.",
+					select = function()
+						menu:push(performancePage)
+					end,
+				},
+				{
+					label = "Drive Out",
+					detail = "Back to the streets.",
+					select = function()
+						leave()
+					end,
+				},
+			}
+		end,
+	}
+
+	local function redraw()
+		if menu then
+			menu:setCoins(commas(data.coins))
+			menu:draw()
 		end
 	end
 
+	-- the screen: a fade, letterbox bars, the title card and the menu
 	local function buildGui()
 		local g = make("ScreenGui", {
 			Name = "TuningGarage",
@@ -761,52 +814,140 @@ function Garage.new(ctx: Ctx)
 			ZIndex = 50,
 			Parent = g,
 		})
+		letterbox = {}
+		for _, top in { true, false } do
+			table.insert(
+				letterbox,
+				make("Frame", {
+					Size = UDim2.fromScale(1, 0),
+					Position = UDim2.fromScale(0, if top then 0 else 1),
+					AnchorPoint = Vector2.new(0, if top then 0 else 1),
+					BackgroundColor3 = Color3.new(0, 0, 0),
+					BorderSizePixel = 0,
+					ZIndex = 40,
+					Parent = g,
+				})
+			)
+		end
 		local root = Ui.root(g)
-		-- header: the name and your coins
-		local head = make("Frame", {
-			Size = UDim2.fromOffset(430, 60),
-			Position = UDim2.new(0.5, -215, 0, 14), -- top centre: Roblox's own buttons hold the corners
-			BackgroundColor3 = C.ink,
+		local card = make("Frame", {
+			Size = UDim2.fromOffset(820, 150),
+			Position = UDim2.new(0, 90, 0.5, -20),
+			BackgroundColor3 = Color3.fromRGB(14, 16, 24), -- a dark band so the white title reads on the lit garage
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
 			Visible = false,
 			Parent = root,
-		}, { Ui.corner(30), Ui.outline(4, C.gold) })
-		Ui.text({
-			Size = UDim2.fromOffset(250, 44),
-			Position = UDim2.fromOffset(20, 8),
+		})
+		make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.6, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = card,
+		})
+		make("TextLabel", {
+			Name = "Title",
+			Size = UDim2.fromOffset(700, 90),
+			Position = UDim2.fromOffset(28, 6),
+			BackgroundTransparency = 1,
 			Text = string.upper(Config.Tuning.name),
-			TextColor3 = C.gold,
+			FontFace = Font.new(
+				"rbxasset://fonts/families/GothamSSm.json",
+				Enum.FontWeight.Heavy,
+				Enum.FontStyle.Italic
+			),
+			TextSize = 84,
+			TextColor3 = Color3.new(1, 1, 1),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Stroke = 3,
-			Parent = head,
+			Parent = card,
 		})
-		Ui.coin(head, 32, UDim2.fromOffset(272, 14))
-		coinsLabel = Ui.text({
-			Size = UDim2.fromOffset(120, 36),
-			Position = UDim2.fromOffset(310, 12),
-			Text = "",
+		make("Frame", {
+			Name = "Line",
+			Size = UDim2.fromOffset(420, 5),
+			Position = UDim2.fromOffset(34, 100),
+			BackgroundColor3 = Color3.fromRGB(255, 154, 46),
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+		make("TextLabel", {
+			Name = "Tag",
+			Size = UDim2.fromOffset(600, 30),
+			Position = UDim2.fromOffset(36, 110),
+			BackgroundTransparency = 1,
+			Text = "CUSTOMS  &  TUNING",
+			FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+			TextSize = 22,
+			TextColor3 = Color3.fromRGB(255, 154, 46),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = head,
+			Parent = card,
 		})
-		local p = Ui.card(root, UDim2.fromOffset(420, 520), UDim2.new(1, -440, 0, 100))
-		p.Visible = false
-		local exit = Ui.button(root, "DRIVE OUT", C.red, UDim2.fromOffset(240, 66), UDim2.new(0.5, -120, 1, -96))
-		exit.Parent.Visible = false
-		gui, panel = g, p
-		return head, p, exit.Parent :: Frame, exit
+		titleCard = card
+		menu = GarageMenu.new(root, Config.Tuning.name, "Customs  &  Tuning", function()
+			leave()
+		end)
+		gui = g
 	end
 
-	local head: Frame?, exitHolder: Frame?
-	local leave: () -> ()
+	local function bars(on: boolean, seconds: number?)
+		for _, b in letterbox do
+			TweenService:Create(b, TweenInfo.new(seconds or 0.4, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromScale(1, if on then 0.1 else 0),
+			}):Play()
+		end
+	end
 
-	local function reveal(on: boolean)
-		for _, f in { head, panel, exitHolder } do
-			if f then
-				(f :: GuiObject).Visible = on
-				if on then
-					Ui.pop(f :: GuiObject)
-				end
+	-- the colour grade and focus while inside: dark until the lights come on, the background softly blurred
+	local function grade(brightness: number, seconds: number)
+		local cc = Lighting:FindFirstChild("GarageGrade") :: ColorCorrectionEffect?
+		if cc then
+			TweenService:Create(cc, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Brightness = brightness }):Play()
+		end
+	end
+	local function effects(on: boolean)
+		for _, n in { "GarageGrade", "GarageFocus" } do
+			local e = Lighting:FindFirstChild(n)
+			if e then
+				e:Destroy()
 			end
 		end
+		if on then
+			make("ColorCorrectionEffect", {
+				Name = "GarageGrade",
+				Brightness = -0.45,
+				Contrast = 0.12,
+				Saturation = 0.12,
+				Parent = Lighting,
+			})
+			make("DepthOfFieldEffect", {
+				Name = "GarageFocus",
+				FarIntensity = 0.35,
+				NearIntensity = 0,
+				InFocusRadius = 18,
+				FocusDistance = 30,
+				Parent = Lighting,
+			})
+		end
+	end
+
+	local function lampOn(lamp: Lamp)
+		lamp.light.Enabled = true
+		if lamp.part then
+			lamp.part.Material = Enum.Material.Neon
+			lamp.part.Color = Color3.fromRGB(255, 250, 235)
+		end
+	end
+
+	-- the camera swings round the car on the turntable: alpha 0 low and close at the front, 1 high three-quarter
+	local function orbit(alpha: number): CFrame
+		local c, d = centre(), reach()
+		local e = alpha * alpha * (3 - 2 * alpha)
+		local a = math.rad(-75 + 110 * e)
+		local r = d * (0.62 + 0.45 * e)
+		local h = 1.2 + d * 0.45 * e
+		local base = (SHOW * CFrame.new(0, 0, TABLE_Z)).Position
+		return CFrame.lookAt(base + Vector3.new(math.sin(a) * r, h, -math.cos(a) * r), c)
 	end
 
 	-- any tap or key skips the arrival and exit sequences
@@ -823,22 +964,24 @@ function Garage.new(ctx: Ctx)
 		then
 			skip = true
 		end
-		if open and input.KeyCode == Enum.KeyCode.ButtonB and leave then
-			leave()
-		end
 	end)
 
 	local function teardown(outro: boolean?)
 		open = false
 		spinning = false
+		if menu then
+			menu:destroy()
+			menu = nil
+		end
+		effects(false)
 		if room then
 			room:Destroy()
 		end
 		if gui then
 			gui:Destroy()
 		end
-		room, door, turntable, beanbag, copy, rider, gui, panel, head, exitHolder, fadeFrame =
-			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+		room, door, turntable, copy, gui, fadeFrame, titleCard = nil, nil, nil, nil, nil, nil, nil
+		lamps, letterbox = {}, {}
 		ctx.hud.Enabled = true
 		coreGui(true)
 		-- back behind the real vehicle before handing the camera back (Custom keeps the last offset)
@@ -875,28 +1018,27 @@ function Garage.new(ctx: Ctx)
 			return
 		end
 		leaving = true
-		reveal(false)
+		if menu then
+			menu:show(false)
+		end
 		task.spawn(function()
 			skip = false
 			spinning = false
 			showLook(data.look)
-			-- the door rolls up and it drives out at the camera
+			bars(true, 0.3)
+			-- the door rolls up, daylight floods in, and it launches out past the camera
 			if door then
 				TweenService:Create(
 					door,
-					TweenInfo.new(0.5, Enum.EasingStyle.Quad),
+					TweenInfo.new(0.6, Enum.EasingStyle.Quad),
 					{ CFrame = (SHOW * CFrame.new(0, 27, DOOR_Z)) }
 				):Play()
 				Audio.play("click", 0.6, 0.6)
 			end
-			if rider then
-				rider:Destroy() -- (back on the real seat)
-				rider = nil
-			end
-			cut("inside") -- it drives away from us, out through the door into the light
-			pause(0.5)
+			grade(0.12, 0.6)
+			cut("inside")
+			pause(0.55)
 			if copy and not skip then
-				-- square to the door, then floor it out past the camera
 				local m = copy
 				local from = tablePivot()
 				m:PivotTo(from)
@@ -905,11 +1047,12 @@ function Garage.new(ctx: Ctx)
 				value.Changed:Connect(function(v)
 					m:PivotTo(v)
 				end)
-				TweenService:Create(value, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				TweenService:Create(value, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 					Value = from - Vector3.new(0, 0, TABLE_Z - DOOR_Z + 30),
 				}):Play()
 				Audio.play("boost", 1, 0.6)
-				pause(1.0)
+				shake(0.5, 0.8)
+				pause(0.9)
 			end
 			fade(1, 0.2)
 			remote:FireServer("GarageExit")
@@ -929,58 +1072,50 @@ function Garage.new(ctx: Ctx)
 			remote:FireServer("GarageExit")
 			return
 		end
-		open, data, tab, zone, skip = true, d, "paint", "primary", false
+		open, data, skip = true, d, false
 		ctx.hud.Enabled = false
 		coreGui(false)
-		local exitButton
-		head, panel, exitHolder, exitButton = buildGui()
-		exitButton.Activated:Connect(leave)
+		buildGui()
 		fade(1, 0.2)
-		room, door, turntable, beanbag = buildRoom()
+		effects(true)
+		room, door, turntable, lamps = buildRoom()
 		local m
 		m, seatOffset = copyVehicle(real)
 		copy = m
 		m.Parent = room
 		showLook(d.look)
+		Extras.attach(m, true) -- underglow, trail and smoke on the preview, whatever the speed
 		local onTable = tablePivot()
-		-- start outside the open door and roll in
+		-- start outside the open door, in the dark, and roll in
 		local outside = onTable
 			+ (SHOW * CFrame.new(0, 0, DOOR_Z - 22)).Position
 			- (SHOW * CFrame.new(0, 0, TABLE_Z)).Position
 		m:PivotTo(outside)
-		rider = makeRider()
-		local riderRel = if rider then m:GetPivot():ToObjectSpace(rider:GetPivot()) else CFrame.new()
 		local value = Instance.new("CFrameValue")
 		value.Value = outside
 		value.Changed:Connect(function(v)
 			if copy == m and not spinning then
 				m:PivotTo(v)
-				if
-					rider
-					and rider:FindFirstChild("HumanoidRootPart")
-					and (rider.HumanoidRootPart :: BasePart).Anchored
-				then
-					rider:PivotTo(v * riderRel)
-				end
 			end
 		end)
 		cut("inside")
-		task.spawn(fade, 0, 0.25)
+		bars(true, 0.01)
+		task.spawn(fade, 0, 0.4)
 		task.spawn(function()
 			local roll = TweenService:Create(
 				value,
-				TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 				{ Value = onTable }
 			)
 			roll:Play()
 			Audio.play("boost", 0.7, 0.5)
-			pause(1.4)
+			pause(1.6)
 			roll:Cancel()
 			if copy ~= m then
 				return
 			end
 			value.Value = onTable
-			-- the door slams down behind you
+			-- the door slams down behind you, in the dark
 			if door then
 				TweenService:Create(
 					door,
@@ -990,16 +1125,71 @@ function Garage.new(ctx: Ctx)
 			end
 			if not skip then
 				pause(0.25)
-				shake(0.45, 1.2)
-				Audio.play("crash", 0.8, 0.7)
-				move("beanbag", 0.5)
+				shake(0.4, 1.1)
+				Audio.play("crash", 0.7, 0.7)
+				pause(0.45)
 			end
-			flingRider()
-			pause(1.3)
+			-- the lights clunk on one by one while the camera sweeps up and round
+			local sweep = Instance.new("NumberValue")
+			sweep.Changed:Connect(function(a)
+				if open and copy == m then
+					camBase.Value = orbit(a)
+				end
+			end)
+			camBase.Value = orbit(0)
 			spinning = true
-			move("overview", if skip then 0.01 else 0.7)
-			reveal(true)
-			render()
+			TweenService:Create(sweep, TweenInfo.new(if skip then 0.01 else 2.4, Enum.EasingStyle.Sine), { Value = 1 })
+				:Play()
+			for k, lamp in lamps do
+				if not open or copy ~= m then
+					return
+				end
+				lampOn(lamp)
+				Audio.play("click", 0.9, if k == #lamps then 0.7 else 1)
+				if not skip then
+					shake(0.12, 0.3)
+				end
+				grade(-0.45 + 0.47 * k / #lamps, if skip then 0.01 else 0.25)
+				pause(0.32)
+			end
+			-- the title card
+			local card = titleCard
+			if card and not skip then
+				card.Visible = true
+				card.Position = UDim2.new(0, 40, 0.5, -20)
+				card.BackgroundTransparency = 1
+				TweenService:Create(card, TweenInfo.new(0.35), { BackgroundTransparency = 0.12 }):Play()
+				for _, t in card:GetChildren() do
+					if t:IsA("TextLabel") then
+						t.TextTransparency = 1
+						TweenService:Create(t, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+					end
+				end
+				TweenService:Create(card, TweenInfo.new(0.5, Enum.EasingStyle.Quint), {
+					Position = UDim2.new(0, 90, 0.5, -20),
+				}):Play()
+				pause(1.1)
+				for _, t in card:GetChildren() do
+					if t:IsA("TextLabel") then
+						TweenService:Create(t, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+					end
+				end
+				TweenService:Create(card, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+				pause(0.25)
+			end
+			if card then
+				card.Visible = false
+			end
+			if not open or copy ~= m then
+				return
+			end
+			sweep:Destroy()
+			grade(0.02, 0.2)
+			bars(false, 0.35)
+			move("overview", if skip then 0.01 else 0.6)
+			menu:setCoins(commas(data.coins))
+			menu:show(true)
+			menu:push(rootPage)
 			skip = false
 		end)
 	end
@@ -1038,9 +1228,14 @@ function Garage.new(ctx: Ctx)
 						showLook(d.look)
 					end
 				end)
+			else -- an extra: no spray, just wear it
+				if d.bought then
+					Audio.play("coin", 1, 0.8)
+				end
+				showLook(d.look)
 			end
 		end
-		render()
+		redraw()
 	end
 
 	-- Chameleon: the body paint drifts round the colour wheel, on everyone's vehicles (and the showroom copy)

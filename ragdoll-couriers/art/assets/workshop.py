@@ -2,13 +2,12 @@
 
 Blender (x, y, z) is Roblox (x, z, -y): the roller door is at +Y (Roblox -Z), the back wall at -Y. The numbers
 match Garage.luau's stand-in room, which stays as the invisible colliders and movers this art is welded to:
-  room 74 x 74 x 26 inside, door opening 26 wide x 18 high at y = 35, turntable centre (0, -6), beanbag (-27, -26),
+  room 74 x 74 x 26 inside, door opening 26 wide x 18 high at y = 35, turntable centre (0, -6), lounge corner (-27, -26),
   pegboard on the +X wall, the code's sign (34 x 6) on the back wall at height 19, light strips at x = -20, 0, 20.
 Garage.luau places each model by its bounding box, so keep these extents:
   Garage_Room      x -37.5..37.5, y -37.5..35.5, z -1..27 (centre (0, -1, 13))
   Garage_Door      26 x 0.6 x 18, centred on the stand-in door
   Garage_Turntable 27 across, 0.8 tall, centred on the stand-in disc
-  Garage_Beanbag   sits on the floor, centred on the stand-in ball's x and y
 """
 
 import math
@@ -184,7 +183,7 @@ def _dressing(m: Mesh):
         for d in (-1, 1):
             m.box((0.5, 6, 0.4), (x + d * 0.4 * (1 if x < 25 else -1), -30 + 3.4, 3.2 + (d + 1) * 0.6), "steel", bevel=0.05)
     m.box((15.4, 1.0, 1.0), (25, -30, 16.5), "yellow", bevel=0.1)
-    # the beanbag corner: rug, crate table, noodles, floor lamp, a poster
+    # the lounge corner: rug, crate table, noodles, floor lamp, a poster
     m.box((11, 9, 0.06), (-27, -27, 0.03), "teal", bevel=0)
     m.box((10, 8, 0.02), (-27, -27, 0.07), "navy", bevel=0)
     m.box((2.6, 2.6, 2.2), (-21, -31, 1.1), "cardboard", bevel=0.08)  # a delivery box as a side table
@@ -257,17 +256,8 @@ def turntable():
     return [m.done()], {"kind": "garage"}
 
 
-def beanbag():
-    """A slumped purple beanbag with a dent where the rider lands."""
-    m = Mesh("Beanbag")
-    m.lathe([(0, 0), (3.2, 0.05), (4.4, 0.6), (4.7, 1.6), (4.3, 2.8), (3.3, 3.7), (2.0, 3.6), (1.0, 3.0), (0, 2.8)], (0, 0, 0), "purple", segments=24)
-    m.box((0.12, 2.0, 1.0), (4.68, 0, 1.6), "yellow", bevel=0)  # a sewn-on label
-    return [m.done()], {"kind": "garage"}
-
-
 ASSETS = {
     "Garage_Room": room,
     "Garage_Door": door,
     "Garage_Turntable": turntable,
-    "Garage_Beanbag": beanbag,
 }
