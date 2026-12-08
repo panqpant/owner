@@ -260,6 +260,8 @@ function Garage.new(ctx: Ctx)
 	local menu: any = nil
 	local letterbox: { Frame } = {}
 	local titleCard: Frame?
+	local uiRoot: GuiObject? = nil
+	local plateEditor: Frame? = nil
 	local skip = false
 	local spinning = false
 	local camBase = Instance.new("CFrameValue")
@@ -530,7 +532,121 @@ function Garage.new(ctx: Ctx)
 		glowMode = "How your underglow behaves: steady, pulsing or strobing.",
 		trail = "A light trail behind you at speed. Everyone sees it.",
 		smoke = "The colour of the dust and smoke you kick up at speed.",
+		tint = "Tinted glass on the windows and windscreen.",
+		lights = "Glowing coloured headlights.",
+		skin = "What your courier box is made of.",
+		horn = "Press H (or HONK) to use it. Everyone near you hears it.",
 	}
+	-- whether the preview vehicle has any of these parts (Window tint needs glass, and so on)
+	local function hasPart(names: { string }?): boolean
+		if not names then
+			return true
+		end
+		for _, n in names do
+			if copy and copy:FindFirstChild(n, true) then
+				return true
+			end
+		end
+		return false
+	end
+	local PLATES = { "Plate", "PlateFront", "TrailerPlate" }
+	local hornSound: Sound? = nil
+	local function previewHorn(id: number?)
+		if not id then
+			return
+		end
+		if not hornSound then
+			local s = Instance.new("Sound")
+			s.Volume = 0.6
+			s.Parent = workspace.CurrentCamera
+			hornSound = s
+		end
+		local h = hornSound :: Sound
+		h.SoundId = "rbxassetid://" .. tostring(id)
+		h.TimePosition = 0
+		h:Play()
+	end
+	-- the plate text box: types straight onto the preview's plate, Enter saves (the server filters it)
+	local function editPlate()
+		if not uiRoot or (plateEditor and plateEditor.Parent) then
+			return
+		end
+		local current = data.look.plate or ""
+		local panel = make("Frame", {
+			Size = UDim2.fromOffset(460, 176),
+			Position = UDim2.new(1, -516, 1, -296), -- right of the menu, above the button hints
+			BackgroundColor3 = Color3.fromRGB(14, 16, 24),
+			BackgroundTransparency = 0.06,
+			BorderSizePixel = 0,
+			Parent = uiRoot,
+		})
+		make("Frame", {
+			Size = UDim2.new(1, 0, 0, 4),
+			BackgroundColor3 = Color3.fromRGB(255, 154, 46),
+			BorderSizePixel = 0,
+			Parent = panel,
+		})
+		make("TextLabel", {
+			Size = UDim2.fromOffset(420, 30),
+			Position = UDim2.fromOffset(20, 16),
+			BackgroundTransparency = 1,
+			Text = "NUMBER PLATE",
+			FontFace = Font.new(
+				"rbxasset://fonts/families/GothamSSm.json",
+				Enum.FontWeight.Heavy,
+				Enum.FontStyle.Italic
+			),
+			TextSize = 26,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = panel,
+		})
+		local box = make("TextBox", {
+			Size = UDim2.fromOffset(300, 64),
+			Position = UDim2.fromOffset(80, 56),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Text = current,
+			PlaceholderText = Tuning.defaultPlate(player.Name),
+			PlaceholderColor3 = Color3.fromRGB(160, 165, 180),
+			ClearTextOnFocus = false,
+			TextColor3 = Color3.fromRGB(27, 35, 64),
+			FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy),
+			TextSize = 40,
+			Parent = panel,
+		}) :: TextBox
+		make("UICorner", { CornerRadius = UDim.new(0, 6), Parent = box })
+		make("TextLabel", {
+			Size = UDim2.fromOffset(420, 24),
+			Position = UDim2.fromOffset(20, 136),
+			BackgroundTransparency = 1,
+			Text = "ENTER  SAVE  (" .. commas(Config.Tuning.plateCost) .. ")      EMPTY  YOUR NAME      ESC  CANCEL",
+			FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(190, 195, 210),
+			Parent = panel,
+		})
+		plateEditor = panel
+		box:GetPropertyChangedSignal("Text"):Connect(function()
+			local up = string.sub(string.upper(box.Text), 1, Config.Tuning.plateLength)
+			if up ~= box.Text then
+				box.Text = up -- fires this again with the capitals
+				return
+			end
+			local look = table.clone(data.look)
+			look.plate = Tuning.cleanPlate(up) or ""
+			showLook(look)
+		end)
+		box.FocusLost:Connect(function(enter)
+			if enter and box.Text ~= current then
+				remote:FireServer("Tune", { plate = box.Text })
+			end
+			panel:Destroy()
+			plateEditor = nil
+			showLook(data.look)
+		end)
+		box:CaptureFocus()
+	end
 	local function upgradeNote(key: string): string
 		local u = Config.Upgrades[key]
 		local bits = {}
@@ -643,6 +759,9 @@ function Garage.new(ctx: Ctx)
 						detail = EXTRA_NOTES[e.key],
 						focus = function()
 							tryOn(e.key, o.key)
+							if e.key == "horn" then
+								previewHorn(o.sound)
+							end
 						end,
 						select = function()
 							if not wearing then
@@ -725,6 +844,9 @@ function Garage.new(ctx: Ctx)
 		items = function()
 			local list = {}
 			for _, e in Config.Tuning.extras do
+				if not hasPart(e.parts) then
+					continue
+				end
 				local o = Tuning.option(e.key, data.look[e.key] or "")
 				table.insert(list, {
 					label = e.name,
@@ -733,6 +855,17 @@ function Garage.new(ctx: Ctx)
 					select = function()
 						menu:push(extraPage(e))
 					end,
+				})
+			end
+			if hasPart(PLATES) then
+				local text = data.look.plate or ""
+				table.insert(list, {
+					label = "Number plate",
+					right = if text ~= "" then text else Tuning.defaultPlate(player.Name),
+					detail = "Your own text on the plate, up to "
+						.. Config.Tuning.plateLength
+						.. " letters and numbers. Checked by Roblox's filter.",
+					select = editPlate,
 				})
 			end
 			return list
@@ -830,6 +963,7 @@ function Garage.new(ctx: Ctx)
 			)
 		end
 		local root = Ui.root(g)
+		uiRoot = root
 		local card = make("Frame", {
 			Size = UDim2.fromOffset(820, 150),
 			Position = UDim2.new(0, 90, 0.5, -20),

@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -1625,6 +1626,29 @@ local function onTune(player: Player, state: State, arg: any)
 		remote:FireClient(player, "Tuned", data)
 		return
 	end
+	if type(arg) == "table" and type(arg.plate) == "string" and arg.plate ~= "" then
+		-- plate text is seen by everyone: Roblox's filter first, and anything it hashes out is refused
+		local clean = Tuning.cleanPlate(arg.plate)
+		if not clean then
+			remote:FireClient(player, "Lost", "Letters, numbers and spaces, up to " .. Config.Tuning.plateLength)
+			return
+		end
+		local done, shown = pcall(function()
+			return TextService:FilterStringAsync(clean, player.UserId):GetNonChatStringForBroadcastAsync()
+		end)
+		if not done or shown ~= clean then
+			remote:FireClient(
+				player,
+				"Lost",
+				if done then "That plate isn't allowed" else "Couldn't check that, try again"
+			)
+			return
+		end
+		if not state.inGarage or states[player] ~= state then
+			return -- left while it was being checked
+		end
+		arg = { plate = shown }
+	end
 	local ok, cost, why = Tuning.apply(profile, name, arg)
 	if not ok then
 		remote:FireClient(player, "Lost", why or "Can't do that")
@@ -1637,6 +1661,38 @@ local function onTune(player: Player, state: State, arg: any)
 	local data = garageData(profile, name)
 	data.bought = cost > 0
 	remote:FireClient(player, "Tuned", data)
+end
+
+-- The horn (Config.Tuning.extras "horn"): played on the vehicle by the server, so everyone nearby hears it.
+local lastHonk: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastHonk[player] = nil
+end)
+local function honk(player: Player, state: State)
+	local profile = Data.get(player)
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	local now = os.clock()
+	if not profile or not body or state.inGarage or now - (lastHonk[player] or 0) < 1.2 then
+		return
+	end
+	lastHonk[player] = now
+	local o = Tuning.option("horn", Tuning.look(profile, body:GetAttribute("Vehicle") :: string).horn)
+		or Tuning.option("horn", "")
+	local sound = body:FindFirstChild("Horn") :: Sound?
+	if not sound then
+		local s = Instance.new("Sound")
+		s.Name = "Horn"
+		s.Volume = 0.7
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = 12
+		s.RollOffMaxDistance = 160
+		s.Parent = body
+		sound = s
+	end
+	local horn = sound :: Sound
+	horn.SoundId = "rbxassetid://" .. tostring((o :: any).sound)
+	horn.TimePosition = 0
+	horn:Play()
 end
 
 -- Every client message counts against a budget of 30 a second; anything beyond is dropped.
@@ -1673,6 +1729,9 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		return
 	elseif kind == "GarageExit" then
 		exitGarage(player)
+		return
+	elseif kind == "Horn" then
+		honk(player, state)
 		return
 	elseif kind == "GetDex" then
 		local profile = Data.get(player)

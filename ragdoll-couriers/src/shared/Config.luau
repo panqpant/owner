@@ -587,7 +587,79 @@ Config.Tuning = {
 				{ key = "Rainbow", hex = "rainbow", cost = 8000 },
 			},
 		},
+		-- The rest change the vehicle's own parts (Tuning.restyle, on the server, so they replicate). `parts`: the
+		-- parts it needs (Blender's Glass, Lights and Box zones); the garage hides it on vehicles without them.
+		{
+			key = "tint",
+			label = "TINT",
+			name = "Window tint",
+			parts = { "Glass" },
+			options = { -- the glass colour, in place of the factory glass
+				{ key = "", name = "Factory", cost = 0 },
+				{ key = "Light smoke", hex = "a8adb5", cost = 1500 },
+				{ key = "Dark smoke", hex = "6b7078", cost = 1500 },
+				{ key = "Limo", hex = "2e3034", cost = 3000 },
+				{ key = "Blue", hex = "6fa8ff", cost = 1500 },
+				{ key = "Amber", hex = "ffb347", cost = 1500 },
+				{ key = "Green", hex = "5fe08a", cost = 1500 },
+				{ key = "Rose", hex = "ff7aa8", cost = 1500 },
+				{ key = "Purple", hex = "a77bff", cost = 1500 },
+			},
+		},
+		{
+			key = "lights",
+			label = "LIGHTS",
+			name = "Headlights",
+			parts = { "Lights" },
+			options = { -- a glowing (Neon) lamp in this colour
+				{ key = "", name = "Standard", cost = 0 },
+				{ key = "Xenon", hex = "d6ecff", cost = 2000 },
+				{ key = "Ice blue", hex = "5fd0ff", cost = 2000 },
+				{ key = "Amber", hex = "ffb02e", cost = 2000 },
+				{ key = "Green", hex = "4dff88", cost = 2000 },
+				{ key = "Pink", hex = "ff5fd0", cost = 2000 },
+				{ key = "Purple", hex = "a46bff", cost = 2000 },
+			},
+		},
+		{
+			key = "skin",
+			label = "SKIN",
+			name = "Box skin",
+			parts = { "Box", "TrailerBox" },
+			options = { -- a Roblox material on the box, in its box colour (hex: a fixed colour where the material only reads in it)
+				{ key = "", name = "Painted", cost = 0 },
+				{ key = "Cardboard", material = "Cardboard", hex = "dcb47e", cost = 2000 },
+				{ key = "Wood crate", material = "WoodPlanks", hex = "a8794a", cost = 2000 },
+				{ key = "Diamond plate", material = "DiamondPlate", hex = "aeb3ba", cost = 3000 },
+				{ key = "Rusty", material = "CorrodedMetal", cost = 3000 },
+				{ key = "Leather", material = "Leather", cost = 3000 },
+				{ key = "Ice", material = "Glacier", cost = 4000 },
+				{ key = "Neon", material = "Neon", cost = 6000 },
+			},
+		},
+		{
+			key = "horn",
+			label = "HORN",
+			name = "Horn",
+			-- H (or the touch button) honks; the server plays it, so everyone nearby hears it. Roblox licensed
+			-- library sounds (ProSoundEffects); the owner listens and swaps any that don't fit.
+			options = {
+				{ key = "", name = "Standard", sound = 9113019119, cost = 0 },
+				{ key = "Beep beep", sound = 9116499963, cost = 1500 },
+				{ key = "Clown", sound = 9113438365, cost = 2000 },
+				{ key = "Old timer", sound = 9116942696, cost = 3000 },
+				{ key = "Bus", sound = 9114660891, cost = 3000 },
+				{ key = "Truck", sound = 9114075665, cost = 4000 },
+				{ key = "Ship", sound = 9113467357, cost = 4000 },
+				{ key = "Party", sound = 9117241038, cost = 2500 },
+				{ key = "Toy train", sound = 9120224341, cost = 2500 },
+			},
+		},
 	},
+	-- Number plates (Plate and PlateFront parts): the owner's username until they buy their own text, which the
+	-- server filters (TextService) before anyone sees it. Up to 8 of A-Z, 0-9 and spaces.
+	plateCost = 1000,
+	plateLength = 8,
 }
 
 -- Progression: XP per delivery = XPBase + coins paid x XPPerCoin. Level L needs LevelXP x L^1.4 more XP.

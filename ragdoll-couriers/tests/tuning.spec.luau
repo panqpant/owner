@@ -80,7 +80,7 @@ assert(ok and cost == 0 and Tuning.look(p, "EBike").glow == "Pink", "owned glow 
 ok, cost = Tuning.apply(p, "EBike", { extra = "glow", option = "" })
 assert(ok and cost == 0 and Tuning.look(p, "EBike").glow == "", "taking it off is free")
 assert(not Tuning.apply(p, "EBike", { extra = "glow", option = "Plaid" }), "no such option")
-assert(not Tuning.apply(p, "EBike", { extra = "horn", option = "" }), "no such extra")
+assert(not Tuning.apply(p, "EBike", { extra = "bubbles", option = "" }), "no such extra")
 assert(not Tuning.apply(p, "EBike", { extra = "glow", option = 5 }), "option must be a string")
 -- every extra has a free "" option first, unique keys, and its colours are hex (or rainbow)
 for _, e in Config.Tuning.extras do
@@ -90,7 +90,39 @@ for _, e in Config.Tuning.extras do
 		assert(not keys[o.key], e.key .. " duplicate " .. o.key)
 		keys[o.key] = true
 		assert(o.hex == nil or o.hex == "rainbow" or (#o.hex == 6 and tonumber(o.hex, 16)), e.key .. " hex " .. o.key)
+		if e.key == "skin" and o.key ~= "" then
+			assert(type(o.material) == "string", "skin " .. o.key .. " has a material")
+		elseif e.key == "horn" then
+			assert(type(o.sound) == "number" and o.sound > 0, "horn " .. o.key .. " has a sound")
+		elseif e.key == "tint" or e.key == "lights" then
+			assert(o.key == "" or o.hex, e.key .. " " .. o.key .. " has a colour")
+		end
 	end
 end
+-- the new extras are in every look, "" until chosen
+local fresh = Tuning.look(p, "Van")
+for _, k in { "tint", "lights", "skin", "horn", "plate" } do
+	assert(fresh[k] == "", k .. " starts empty")
+end
+
+-- plates: tidied to capitals, letters, numbers and single spaces, up to plateLength
+assert(Tuning.cleanPlate("  ab  12 ") == "AB 12", "tidied")
+assert(Tuning.cleanPlate("RAGDOLL1") == "RAGDOLL1", "8 is fine")
+assert(Tuning.cleanPlate("RAGDOLL12") == nil, "9 is too long")
+assert(Tuning.cleanPlate("HI!") == nil, "no symbols")
+assert(Tuning.cleanPlate("   ") == nil, "not blank")
+assert(Tuning.cleanPlate(5 :: any) == nil, "only text")
+assert(Tuning.defaultPlate("Pan_Q-Pant99") == "PANQPANT", "default is the username, tidied")
+p.coins = 0
+ok, cost, why = Tuning.apply(p, "Scooter", { plate = "COURIER" })
+assert(not ok and why == "Need 1000", "plate costs: " .. tostring(why))
+p.coins = 1000
+ok, cost = Tuning.apply(p, "Scooter", { plate = "courier" })
+assert(ok and cost == 1000 and Tuning.look(p, "Scooter").plate == "COURIER", "plate bought")
+ok, cost = Tuning.apply(p, "Scooter", { plate = "COURIER" })
+assert(ok and cost == 0, "the same text again is free")
+assert(not Tuning.apply(p, "Scooter", { plate = "NO WAY JOSE" }), "too long refused")
+ok, cost = Tuning.apply(p, "Scooter", { plate = "" })
+assert(ok and cost == 0 and Tuning.look(p, "Scooter").plate == "", "back to the username, free")
 
 print("tuning: all passed")

@@ -426,6 +426,8 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then
 		remote:FireServer("Reset")
+	elseif not processed and (input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.ButtonL3) then
+		remote:FireServer("Horn") -- the server plays it (and limits how often)
 	elseif
 		not processed
 		and (input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX)
@@ -466,6 +468,11 @@ if UserInputService.TouchEnabled then
 	end)
 	local downButton = thumb("DOWN", C.blue, 90, UDim2.new(1, -255, 1, -250), function(on)
 		touchLift = if on then -1 elseif touchLift < 0 then 0 else touchLift
+	end)
+	thumb("HONK", C.gold, 70, UDim2.new(1, -390, 1, -120), function(on)
+		if on then
+			remote:FireServer("Horn")
+		end
 	end)
 	local dropButton = thumb("DROP", C.orange, 90, UDim2.new(1, -365, 1, -300), function(on)
 		if on then

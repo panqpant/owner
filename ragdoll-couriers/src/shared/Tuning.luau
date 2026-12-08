@@ -15,6 +15,11 @@ export type Look = {
 	glowMode: string,
 	trail: string,
 	smoke: string,
+	tint: string,
+	lights: string,
+	skin: string,
+	horn: string,
+	plate: string, -- "" is the owner's username (filtered text otherwise; see Tuning.cleanPlate)
 }
 
 function Tuning.finish(key: string): any?
@@ -38,16 +43,35 @@ end
 -- What a vehicle is wearing: its saved tuning, else the old one-colour paint (profile.paint) on the body.
 function Tuning.look(profile: any, vehicle: string): Look
 	local t = (profile.tuning or {})[vehicle] or {}
-	return {
+	local look: any = {
 		primary = t.primary or profile.paint or "",
 		trim = t.trim or "",
 		box = t.box or "",
 		finish = t.finish or "Gloss",
-		glow = t.glow or "",
-		glowMode = t.glowMode or "",
-		trail = t.trail or "",
-		smoke = t.smoke or "",
+		plate = t.plate or "",
 	}
+	for _, e in Tuning.config.Tuning.extras do
+		look[e.key] = t[e.key] or ""
+	end
+	return look
+end
+
+-- A plate's text in house form (capitals, single spaces), or nil when it can't be one: up to
+-- Config.Tuning.plateLength of A-Z, 0-9 and spaces. The server also filters it (TextService) before saving it.
+function Tuning.cleanPlate(text: string): string?
+	if type(text) ~= "string" then
+		return nil
+	end
+	local s = string.match(string.gsub(string.upper(text), "%s+", " "), "^%s*(.-)%s*$") :: string
+	if s == "" or #s > Tuning.config.Tuning.plateLength or string.find(s, "[^A-Z0-9 ]") then
+		return nil
+	end
+	return s
+end
+
+-- The plate a vehicle shows when its owner hasn't bought one: their username, as far as it fits.
+function Tuning.defaultPlate(name: string): string
+	return string.sub(string.gsub(string.upper(name), "[^A-Z0-9]", ""), 1, Tuning.config.Tuning.plateLength)
 end
 
 -- A shared extra (Config.Tuning.extras) and one of its options, by key.
@@ -159,8 +183,81 @@ function Tuning.apply(profile: any, vehicle: string, change: any): (boolean, num
 		t[change.extra] = if change.option == "" then nil else change.option
 		profile.tuning[vehicle] = t
 		return true, cost :: number, nil
+	elseif type(change.plate) == "string" then
+		-- "" goes back to the username, free; new text costs plateCost (the server has filtered it already)
+		local text = if change.plate == "" then "" else Tuning.cleanPlate(change.plate)
+		if not text then
+			return false, 0, "Letters, numbers and spaces, up to " .. Tuning.config.Tuning.plateLength
+		end
+		local t = profile.tuning[vehicle] or {}
+		if (t.plate or "") == text then
+			return true, 0, nil
+		end
+		local cost = if text == "" then 0 else Tuning.config.Tuning.plateCost
+		if profile.coins < cost then
+			return false, 0, "Need " .. cost
+		end
+		t.plate = if text == "" then nil else text
+		profile.tuning[vehicle] = t
+		return true, cost, nil
 	end
 	return false, 0, "Nothing to change"
+end
+
+-- Takes a part's palette texture off or puts it back (a SurfaceAppearance only works as the part's own child, so
+-- it waits in a "PaletteOff" folder). Returns the texture when it's on.
+local function palette(p: BasePart, on: boolean): SurfaceAppearance?
+	local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+	local kept = p:FindFirstChild("PaletteOff")
+	if on and not sa and kept then
+		sa = kept:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			sa.Parent = p
+		end
+	elseif not on and sa then
+		if not kept then
+			kept = Instance.new("Folder")
+			kept.Name = "PaletteOff"
+			kept.Parent = p
+		end
+		sa.Parent = kept
+		sa = nil
+	end
+	return sa
+end
+
+-- Writes the plate text on a Plate part's outward face (a SurfaceGui, so it replicates from the server).
+local function plate(p: BasePart, text: string, body: BasePart?)
+	local gui = p:FindFirstChild("PlateText") :: SurfaceGui?
+	if not gui then
+		local g = Instance.new("SurfaceGui")
+		g.Name = "PlateText"
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 120
+		g.LightInfluence = 1
+		g.MaxDistance = 120
+		local label = Instance.new("TextLabel")
+		label.Name = "Text"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextScaled = true
+		label.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+		label.TextColor3 = Color3.fromRGB(27, 35, 64)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0.08, 0), UDim.new(0.08, 0)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0)
+		pad.Parent = label
+		label.Parent = g
+		g.Parent = p
+		gui = g
+	end
+	local g = gui :: SurfaceGui
+	-- the face pointing out of the vehicle (imported meshes can be turned round, so not by name)
+	local look = if body then body.CFrame.LookVector else Vector3.new(0, 0, -1)
+	local out = if body and (p.Position - body.Position):Dot(look) > 0 then look else -look
+	g.Face = if p.CFrame:VectorToObjectSpace(out).Z < 0 then Enum.NormalId.Front else Enum.NormalId.Back
+	local label = g:FindFirstChild("Text") :: TextLabel
+	label.Text = text
 end
 
 -- Puts a look on a built vehicle (Roblox only; the server's vehicles and the garage's preview copy): the body
@@ -187,12 +284,41 @@ function Tuning.restyle(model: Model, look: Look)
 				hex = body and body:GetAttribute(if p.Name == "Trim" then "FactoryTrim" else "FactoryBox") or "ffffff"
 			end
 			local tint = Color3.fromHex(hex)
-			local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+			-- a box skin is a Roblox material in the box colour, in place of the palette texture
+			local skin = p.Name ~= "Trim" and Tuning.option("skin", look.skin or "")
+			local material = skin and skin.material
+			local sa = palette(p, material == nil)
 			if sa then
 				(sa :: any).Color = tint
 			else
-				p.Color = tint
+				p.Color = if skin and skin.hex then Color3.fromHex(skin.hex) else tint
+				p.Material = (Enum.Material :: any)[material or "SmoothPlastic"]
 			end
+		elseif p.Name == "Glass" then
+			-- tinted glass is its own colour with a little shine: tinting the palette's glossy glass barely showed
+			-- (measured in Play: Limo set the multiply to 0.18 and it still read pale from the reflections)
+			local o = Tuning.option("tint", look.tint or "")
+			local hex = o and o.hex
+			palette(p, hex == nil)
+			if hex then
+				p.Color = Color3.fromHex(hex)
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0.12
+			else
+				p.Reflectance = 0
+			end
+		elseif p.Name == "Lights" then
+			local o = Tuning.option("lights", look.lights or "")
+			local hex = o and o.hex
+			palette(p, hex == nil)
+			if hex then
+				p.Color = Color3.fromHex(hex)
+				p.Material = Enum.Material.Neon
+			else
+				p.Material = Enum.Material.SmoothPlastic
+			end
+		elseif p.Name == "Plate" or p.Name == "PlateFront" or p.Name == "TrailerPlate" then
+			plate(p, if (look.plate or "") ~= "" then look.plate else Tuning.defaultPlate(model.Name), body)
 		end
 	end
 	if body then
