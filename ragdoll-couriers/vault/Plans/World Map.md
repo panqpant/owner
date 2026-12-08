@@ -1,6 +1,6 @@
 ---
 tags: [plan, world]
-status: draft 2 for the owner's sign-off (8 Dec 2026)
+status: draft 3 for the owner's sign-off (8 Dec 2026)
 ---
 # World Map (step 8)
 
@@ -12,18 +12,38 @@ The owner asked (8 Dec 2026): an extensive map that looks handmade, not "vibecod
 lots of options, so it doesn't get stale; maybe more players if the map is big; 2 or 3 hubs, each with a copy of
 the garage.
 
-## The big call: one 8,000 x 8,000 world, every region in it
+## The big call: one 6,000 x 6,000 world, every region in it
 
 The [[Master Plan]] had Hubtown 2.0 at 6,000 studs in step 8, with Port City, the islands, Snowpeak, the Canyon and
 Skyport built later (steps 16-17). But all 17 vehicles already exist, including boats, the heli, the plane, the
 snowmobile and the monster truck. A map without sea, snow, canyon and an airfield leaves a third of them with
-nowhere to go. So this plan puts **every region in the step 8 world** at 8,000 x 8,000 studs (16x today's city),
+nowhere to go. So this plan puts **every region in the step 8 world** at 6,000 x 6,000 studs (9x today's city),
 with sea on the west and south.
 
 - Steps 16-17 change from "build those places" to "deepen them": more set pieces, secrets and detail on regions
   that already exist and already work.
-- Travel times at today's speeds (ground 47-80 studs/s, heli 75): Downtown to Skyport by road is about 70-90 s;
-  coast to coast is 2-3 minutes. That suits deliveries of 1-3 minutes, with the long hauls paying more.
+- **Size (8 Dec 2026):** draft 2 was 8,000 studs; the owner found it too spread out, so draft 3 is the same
+  hand-placed layout at 75% (one plan unit = 0.75 studs in `art/map/world_draft.py`).
+- **Drive times** along the draft's roads (`python art/map/world_times.py`; today's speeds at 80% for corners):
+
+| Trip | Road (studs) | Moped | Average | Fast |
+|---|---|---|---|---|
+| Hubtown Hub to Suburbs | 533 | 14 s | 11 s | 9 s |
+| Hubtown Hub to Business Park | 724 | 19 s | 15 s | 12 s |
+| Hubtown Hub to Countryside | 979 | 26 s | 20 s | 17 s |
+| Hubtown Hub to Harbour Hub | 1,826 | 49 s | 38 s | 31 s |
+| Hubtown Hub to Ridge Hub | 1,923 | 51 s | 40 s | 32 s |
+| Ridge Hub to Canyon | 1,946 | 52 s | 41 s | 33 s |
+| Hubtown Hub to Skyport | 2,583 | 1:08 | 54 s | 44 s |
+| Hubtown Hub to Beach | 2,735 | 1:12 | 57 s | 46 s |
+| Harbour Hub to Gullhaven | 2,531 | 1:07 | 53 s | 43 s |
+| Ridge Hub to Summit | 2,575 | 1:08 | 54 s | 43 s |
+| Harbour Hub to Ridge Hub | 3,439 | 1:31 | 1:11 | 58 s |
+| Hubtown Hub to Summit | 3,849 | 1:42 | 1:20 | 1:05 |
+| Gullhaven to Skyport | 6,260 | 2:46 | 2:10 | 1:45 |
+
+  Hub to hub is about 40 s; the far corners are the rare long hauls and pay more. Most jobs stay inside or next to
+  your district (10-30 s), and fast travel between hubs comes in step 9.
 - Roblox copes: Smooth Terrain is cheap at this size; buildings and props stream in by chunk (see Performance).
 
 ## Three hubs, one garage design
@@ -40,7 +60,7 @@ with sea on the west and south.
   the maps in step 9.
 - Each hub's job board favours its own region (Harbour: boat and island jobs; Ridge: snow, canyon and heli jobs),
   so picking a hub changes your session.
-- The hubs are 1,900-2,400 studs apart, so the server spreads out instead of piling up in one plaza.
+- The hubs are 1,800-3,400 studs apart by road, so the server spreads out instead of piling up in one plaza.
 
 ## Regions
 
@@ -60,6 +80,8 @@ with sea on the west and south.
 | Quarry | pit, conveyor, haul road | trucks, monster truck | giant conveyor |
 | Skyport | airport, two runways, cargo sheds | plane, freight | control tower, cargo terminal |
 | Gullhaven | fishing village on the north coast | boats, mopeds | harbour wall, lighthouse view |
+| Millbrook | hamlet on the lane between the coast and the forest | mopeds, vans, e-bikes | mill and stream, village green |
+| Dust Creek | desert stop on the mesa road | pickups, monster truck | diner, motel, ranch, mesas |
 | The islands | Gull Isle (causeway), Cinder Island (volcano), Palm Key | boats, hovercraft, plane, heli | volcano rim, island airstrip, lighthouse rock |
 
 ## Every vehicle, used fully
@@ -115,6 +137,23 @@ ignore the land. Rules for this build:
 6. **Reviewed like a real map:** a top-down render and chase-cam screenshots of every district, which the owner signs
    off district by district.
 
+## Between the districts: no gaps, no hard edges
+
+The old map's worst look was districts that stopped dead at a block corner, with nothing after. Rules for this one:
+
+1. **Edges fade.** Every district thins out over 150-300 studs: Downtown towers, then mid-rise, then terraces,
+   then houses with gardens, then farmsteads. Countryside, the port and the canyon fade the same way.
+2. **Every road between districts has roadside life:** a farmstead, cottage, petrol station, bus stop, lay-by,
+   billboard, barn or viewpoint at least every 150-300 studs, so a drive is never empty for long.
+3. **Open land is something:** woods and copses with clearings, hedgerows, fields, streams, hills and rock
+   outcrops, never flat bare grass. Trees cluster; they are not sprinkled evenly.
+4. **Every big gap gets a reason to go there:** a hamlet (Millbrook, Dust Creek), a viewpoint, a secret, a
+   trail. Drawn on draft 3; the street plans add more.
+5. **The terrain carries the blend:** grass to sand at the coast, grass to scrub to desert towards the canyon,
+   forest to rock to snow up the mountain, all graded, never a hard colour line.
+6. **The checker enforces it:** `test_plan.py` flags any stretch of road over 300 studs with nothing beside it,
+   and any district edge that ends in a straight line.
+
 ## Player count
 
 Today the place is set to 50. **Recommendation: 30 at launch.**
@@ -142,7 +181,7 @@ Today the place is set to 50. **Recommendation: 30 at launch.**
 
 ## Questions for the owner
 
-- The 8,000 x 8,000 size with every region in step 8 (instead of building Port City, Snowpeak and so on later)?
+- The 6,000 x 6,000 size with every region in step 8 (instead of building Port City, Snowpeak and so on later)?
 - The three hubs where they are on the draft?
 - 30 players at launch?
 

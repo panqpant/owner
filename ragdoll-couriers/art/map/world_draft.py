@@ -5,7 +5,8 @@ except the terrain shading. This is the sketch the owner signs off before the ge
 
     python art/map/world_draft.py [out.png]
 
-Coordinates are studs, 0..8000 on both axes, x east, y south (north is up on the image).
+Coordinates are plan units, 0..8000 on both axes, x east, y south (north is up on the image). One unit is
+UNIT studs: the owner found 8,000 studs too spread out (8 Dec 2026), so the world is the same layout at 75%.
 """
 
 import math
@@ -15,8 +16,9 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W = 8000  # world size in studs
-S = 0.3  # pixels per stud
+W = 8000  # world size in plan units
+UNIT = 0.75  # studs per plan unit: the world is 6,000 x 6,000 studs
+S = 0.3  # pixels per plan unit
 PX = int(W * S)
 PANEL = 760
 FONT = "art/fonts/FredokaOne-Regular.ttf"
@@ -111,6 +113,8 @@ ROADS = {  # (style, points); style: motorway, main, lane, mountain, trail
     "farm lane e": ("lane", [(2600, 6000), (3100, 5800), (3500, 5100)]),
     "old town lane": ("lane", [(3300, 4100), (3100, 3600), (3300, 3200), (3600, 3300)]),
     "gullhaven": ("lane", [(2300, 1600), (2700, 1400), (3200, 1500), (3600, 2100)]),
+    "millbrook lane": ("lane", [(2060, 3050), (2500, 2950), (2900, 2850), (3300, 2800), (3700, 2700)]),
+    "mesa road": ("lane", [(4990, 4150), (5450, 4350), (5850, 4650), (6100, 5000), (6250, 5200)]),
     "pine trail": ("trail", [(3700, 2700), (4100, 2500), (4300, 2900), (4500, 3350)]),
     "snow trail": ("trail", [(5600, 1150), (5900, 1500), (6300, 1400), (6600, 850)]),
     "snow trail 2": ("trail", [(5300, 1400), (4900, 1200), (4600, 900), (4900, 700), (5600, 1150)]),
@@ -165,6 +169,8 @@ DISTRICTS = {  # name: (x, y, size)
     "THE CANYON": (7200, 4600, 28),
     "QUARRY": (6150, 5450, 20),
     "GULLHAVEN": (2750, 1200, 20),
+    "MILLBROOK": (2900, 3080, 18),
+    "DUST CREEK": (5850, 4900, 18),
     "DAM + LAKE": (4950, 2950, 20),
     "PINECREST": (6150, 3350, 20),
 }
@@ -292,12 +298,18 @@ def dashed(d, pts, fill, width, dash=10, gap=8):
                 run, on = 0.0, not on
 
 
+FORESTS = [(3950, 2250, 560, 900), (2900, 1900, 380, 380), (4600, 1500, 300, 220), (2600, 3600, 260, 180),
+           (820, 4600, 220, 90), (950, 2500, 160, 50), (3300, 6400, 220, 120)]  # (x, y, radius, trees)
+TOWNS = []  # (x, y, r) of every town drawn, so roadside life stays outside them
+
+
 def town(d, cx, cy, r, count, seed, grid_angle=None, colour=(236, 232, 224)):
     """Building footprints, hand-tuned per district: a skewed grid downtown, scattered elsewhere."""
+    TOWNS.append((cx, cy, r))
     g = random.Random(seed)
     for _ in range(count):
         a = g.uniform(0, math.tau)
-        rr = r * math.sqrt(g.random())
+        rr = r * min(1.5, abs(g.gauss(0, 0.62)))  # dense core, thinning edge: no district stops at a hard line
         x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
         w, h = g.uniform(30, 90), g.uniform(30, 90)
         ang = grid_angle if grid_angle is not None else g.uniform(0, math.pi)
@@ -305,6 +317,84 @@ def town(d, cx, cy, r, count, seed, grid_angle=None, colour=(236, 232, 224)):
         corners = [(x + c * dx - s * dy, y + s * dx + c * dy) for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h))]
         shade = g.randint(-18, 8)
         d.polygon([P(*p) for p in corners], fill=tuple(max(0, min(255, v + shade)) for v in colour), outline=(120, 118, 115))
+
+
+def woods(img, d, landf):
+    """Trees in the open land between districts, thickest where the terrain is already forest-dark: the space
+    between roads is woodland, hedgerows and copses, never bare grass."""
+    g = random.Random(33)
+    px = img.load()
+    # copses and woods with open ground between them: evenly sprinkled trees read as noise, not land
+    spots = []
+    for fx, fy, fr, count in FORESTS:  # hand-placed woodland: dense, with the trees thinning at the edge
+        spots += [(fx + g.gauss(0, fr / 2), fy + g.gauss(0, fr / 2)) for _ in range(count)]
+    for _ in range(520):
+        cx_, cy_ = g.uniform(0, W), g.uniform(0, W)
+        n = g.randint(6, 30)
+        rad = g.uniform(60, 200)
+        spots += [(cx_ + g.gauss(0, rad / 2), cy_ + g.gauss(0, rad / 2)) for _ in range(n)]
+    for x, y in spots:
+        if not (0 <= x < W and 0 <= y < W):
+            continue
+        if landf[int(y * S), int(x * S)] < 0.5 or any(math.dist((x, y), (tx, ty)) < tr * 1.1 for tx, ty, tr in TOWNS):
+            continue
+        r_, g_, b_ = px[int(x * S), int(y * S)]
+        if not (g_ > r_ + 25 and g_ > b_ + 25):
+            continue  # not grass or forest: rock, snow, desert, sand, fields
+        if g.random() > (1.25 - g_ / 200):  # darker green (forest) gets more trees
+            continue
+        r = g.uniform(7, 14) * S
+        cx, cy = P(x, y)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(48, 104, 56), outline=(34, 76, 40))
+
+
+def roadside(d, landf):
+    """Life along the roads between districts: farmsteads, cottages, petrol stations and tree clumps, so the
+    gaps read as countryside someone lives in, not empty space between two blobs."""
+    g = random.Random(21)
+    for name, (style, pts) in ROADS.items():
+        if style == "trail":
+            continue
+        closed = pts[-1] == "closed"
+        line = catmull([p for p in pts if p != "closed"], closed=closed)
+        walked, nxt = 0.0, g.uniform(80, 220)
+        for a, b in zip(line, line[1:]):
+            walked += math.dist(a, b)
+            if walked < nxt:
+                continue
+            nxt = walked + g.uniform(150, 330)
+            x, y = b
+            if any(math.dist((x, y), (tx, ty)) < tr * 1.25 for tx, ty, tr in TOWNS):
+                continue
+            nx, ny = -(b[1] - a[1]), b[0] - a[0]
+            k = math.hypot(nx, ny) or 1
+            side = g.choice((-1, 1))
+            off = g.uniform(55, 90)
+            px_, py_ = x + nx / k * off * side, y + ny / k * off * side
+            if not (0 <= px_ < W and 0 <= py_ < W) or landf[int(py_ * S), int(px_ * S)] < 0.5:
+                continue
+            roll = g.random()
+            ang = math.atan2(b[1] - a[1], b[0] - a[0])
+            c, s_ = math.cos(ang), math.sin(ang)
+
+            def box(cx, cy, w, h, fill):
+                pts_ = [(cx + c * dx - s_ * dy, cy + s_ * dx + c * dy) for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h))]
+                d.polygon([P(*p) for p in pts_], fill=fill, outline=(110, 100, 90))
+
+            if roll < 0.12 and style in ("motorway", "main"):  # petrol station
+                box(px_, py_, 40, 26, (245, 245, 245))
+                box(px_ + c * 30, py_ + s_ * 30, 14, 10, (220, 60, 50))
+            elif roll < 0.5:  # farmstead: house and barn
+                box(px_, py_, 22, 16, (236, 222, 196))
+                box(px_ + c * 45 - s_ * 25 * side, py_ + s_ * 45 + c * 25 * side, 30, 18, (170, 70, 55))
+            elif roll < 0.75:  # cottage with a garden
+                box(px_, py_, 16, 13, (240, 230, 214))
+            # and always some trees around it
+            for _ in range(g.randint(2, 5)):
+                tx, ty = px_ + g.uniform(-90, 90), py_ + g.uniform(-90, 90)
+                r = g.uniform(9, 16) * S
+                cx, cy = P(tx, ty)
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(52, 112, 60), outline=(35, 80, 42))
 
 
 def main(out):
@@ -336,7 +426,7 @@ def main(out):
         d.polygon([P(*p) for p in pts], fill=g.choice([(196, 186, 92), (150, 190, 80), (175, 140, 90), (205, 200, 120)]), outline=(120, 140, 70))
 
     # towns (hand-set density and grain per district)
-    town(d, 4150, 3900, 520, 230, 1, grid_angle=0.18, colour=(210, 214, 224))
+    town(d, 4150, 3900, 430, 420, 1, grid_angle=0.18, colour=(210, 214, 224))
     town(d, 3300, 3400, 300, 90, 2, colour=(226, 200, 170))
     town(d, 2550, 4450, 330, 110, 3, grid_angle=-0.1, colour=(200, 205, 210))
     town(d, 5150, 4100, 250, 30, 4, grid_angle=0.18, colour=(225, 225, 230))
@@ -348,6 +438,8 @@ def main(out):
     town(d, 1150, 6350, 120, 14, 10, colour=(240, 230, 215))
     town(d, 4300, 7150, 300, 40, 11, colour=(250, 225, 200))
     town(d, 5550, 1250, 160, 14, 12, colour=(205, 180, 150))
+    town(d, 2900, 2860, 150, 26, 13, colour=(236, 222, 200))  # Millbrook
+    town(d, 5850, 4680, 120, 16, 14, colour=(230, 200, 160))  # Dust Creek: diner, motel, ranch
 
     # rivers and lakes again, over the towns, so they run unbroken to the sea
     water = Image.new("RGB", img.size, (64, 140, 210))
@@ -358,6 +450,9 @@ def main(out):
     for line, wid in ((RIVER, 70), (CREEK, 18)):
         dc.line([P(*p) for p in catmull(line)], fill=255, width=int(wid * S * 2), joint="curve")
     img.paste(water, (0, 0), Image.fromarray(np.minimum(np.asarray(cut), np.asarray(land))))
+
+    woods(img, d, landf)
+    roadside(d, landf)
 
     # airfield
     # two runways south of the terminal, clear of every road
@@ -388,7 +483,7 @@ def main(out):
             dashed(d, line, (120, 80, 40), 3, 7, 6)
             continue
         colour, width, edge = styles[style]
-        w = int(width * S)
+        w = int(width / UNIT * S)  # road widths are real studs
         d.line(line, fill=(30, 30, 35), width=w + 4, joint="curve")
         d.line(line, fill=colour, width=w, joint="curve")
         for a_, b_ in zip(line, line[1:]):  # over water: a bridge deck
@@ -402,8 +497,8 @@ def main(out):
     for a_, b_, w in decks:
         d.line([a_, b_], fill=(214, 214, 220), width=w + 2)
     for _, pts in BRIDGES:
-        d.line([P(*p) for p in pts], fill=(30, 30, 35), width=int(46 * S) + 6)
-        d.line([P(*p) for p in pts], fill=(200, 200, 205), width=int(46 * S))
+        d.line([P(*p) for p in pts], fill=(30, 30, 35), width=int(46 / UNIT * S) + 6)
+        d.line([P(*p) for p in pts], fill=(200, 200, 205), width=int(46 / UNIT * S))
 
     rail = [P(*p) for p in catmull(RAIL)]
     d.line(rail, fill=(40, 40, 40), width=5)
@@ -461,10 +556,10 @@ def main(out):
     d.polygon([(cx, cy - 45), (cx + 15, cy), (cx, cy - 8), (cx - 15, cy)], fill=(255, 255, 255), outline=(30, 30, 30))
     label(d, cx, cy + 18, "N", 24)
     x0, y0 = 60, PX - 60
-    d.rectangle([x0, y0, x0 + 1000 * S, y0 + 10], fill=(255, 255, 255), outline=(30, 30, 30), width=2)
-    d.rectangle([x0, y0, x0 + 500 * S, y0 + 10], fill=(30, 30, 30))
+    d.rectangle([x0, y0, x0 + 1000 / UNIT * S, y0 + 10], fill=(255, 255, 255), outline=(30, 30, 30), width=2)
+    d.rectangle([x0, y0, x0 + 500 / UNIT * S, y0 + 10], fill=(30, 30, 30))
     label(d, x0, y0 - 18, "0", 16, anchor="mm")
-    label(d, x0 + 1000 * S, y0 - 18, "1,000 studs", 16, anchor="mm")
+    label(d, x0 + 1000 / UNIT * S, y0 - 18, "1,000 studs", 16, anchor="mm")
 
     # legend panel
     full = Image.new("RGB", (PX + PANEL, PX), (24, 27, 38))
@@ -472,8 +567,8 @@ def main(out):
     d = ImageDraw.Draw(full)
     x = PX + 40
     d.text((x, 40), "RAGDOLL COURIERS", font=font(42), fill=(255, 140, 0))
-    d.text((x, 92), "World map: draft 2", font=font(34), fill=(255, 255, 255))
-    d.text((x, 136), "8,000 x 8,000 studs, one streamed place", font=font(20), fill=(180, 185, 200))
+    d.text((x, 92), "World map: draft 3", font=font(34), fill=(255, 255, 255))
+    d.text((x, 136), "6,000 x 6,000 studs, one streamed place", font=font(20), fill=(180, 185, 200))
     d.line([(x, 175), (x + PANEL - 80, 175)], fill=(255, 140, 0), width=3)
     y = 200
     d.text((x, y), "ROUTES", font=font(22), fill=(255, 200, 80))
@@ -487,8 +582,8 @@ def main(out):
         a, b = (x, y + 12), (x + 70, y + 12)
         if key in styles:
             colour, width, edge = styles[key]
-            d.line([a, b], fill=(30, 30, 35), width=int(width * S) + 4)
-            d.line([a, b], fill=colour, width=int(width * S))
+            d.line([a, b], fill=(30, 30, 35), width=int(width / UNIT * S) + 4)
+            d.line([a, b], fill=colour, width=int(width / UNIT * S))
             if edge:
                 dashed(d, [a, b], edge, 2, 12, 10)
         elif key == "trail":
