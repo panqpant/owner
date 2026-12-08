@@ -260,8 +260,8 @@ function WorldBuilder.build(offset: Vector3?)
 					slab.Material = look[2]
 					-- 4-stud voxels round the carved ground up through the slab: clear the air over every road
 					terrain:FillBlock(
-						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, CLEAR / 2 - 2, 0),
-						Vector3.new(r.w + 6, CLEAR, len + 2),
+						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, CLEAR / 2 - 4, 0),
+						Vector3.new(r.w + 16, CLEAR, len + 2),
 						Enum.Material.Air
 					)
 				end
@@ -290,6 +290,37 @@ function WorldBuilder.build(offset: Vector3?)
 		model.Parent = roads
 	end
 	task.wait()
+
+	-- road art (art/map/world_roads.py, File > Import 3D of art/export/world_roads.fbx): the meshes are the look,
+	-- the slabs above stay as invisible collision
+	local source = game:GetService("ServerStorage"):FindFirstChild("WorldRoads")
+		or workspace:FindFirstChild("world_roads")
+	local centres = require(folder:FindFirstChild("RoadMeshes") :: ModuleScript) :: { [string]: Vector3 }
+	if source then
+		local cityAssets = game:GetService("ServerStorage"):FindFirstChild("CityAssets")
+		local palette = cityAssets and cityAssets:FindFirstChildWhichIsA("SurfaceAppearance", true)
+		local placed = 0
+		for _, m in source:GetDescendants() do
+			local at = centres[m.Name]
+			if m:IsA("MeshPart") and at then
+				local copy = m:Clone()
+				-- Studio turns every imported FBX 180 degrees about Y (see AssetImporter)
+				copy.CFrame = CFrame.new(origin + at) * CFrame.Angles(0, math.pi, 0)
+				copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, false, false
+				if palette and not copy:FindFirstChildOfClass("SurfaceAppearance") then
+					palette:Clone().Parent = copy
+				end
+				copy.Parent = roads
+				placed += 1
+			end
+		end
+		for _, d in roads:GetDescendants() do
+			if d:IsA("BasePart") and not d:IsA("MeshPart") then
+				d.Transparency = 1
+			end
+		end
+		print(`World roads: {placed} road meshes placed, palette {palette ~= nil}`)
+	end
 
 	-- buildings: oriented blocks from the four plan corners, door pads for delivery spots
 	local blocks = Instance.new("Folder")

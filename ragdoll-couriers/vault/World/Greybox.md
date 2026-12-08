@@ -26,3 +26,12 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
 - Deep cuttings (switchbacks 56 studs) have vertical walls: shape them in the art pass.
 - Owner: the roads still look sunk in places. Leave the greybox roads; the road art pass rebuilds them properly
   (real road meshes with kerbs and verges blended into the terrain, not slabs on voxels).
+
+## Road art (first pass, 8 Dec)
+- `art/map/world_roads.py` (Blender: `blender -b -P art/map/world_roads.py`) meshes every road: asphalt / cobble /
+  dirt / concrete, markings by kind, kerbed pavements in towns, shoulders (+ barriers on motorways), verges that
+  slope into the ground, bridge decks and pillars. 243 meshes in 500-stud chunks, about 1.03M triangles.
+- Imported once with File > Import 3D (Anchored ticked), moved to `ServerStorage.WorldRoads`. WorldBuilder places
+  each by `World/RoadMeshes.luau`, copies the palette SurfaceAppearance from CityAssets, and hides the slabs
+  (they stay as collision). Re-run the script and re-import after any road change.
+- Terrain is cleared from 4 studs under every road: at 2, voxels poked through the meshes.
