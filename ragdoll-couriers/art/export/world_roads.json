@@ -1,5 +1,5 @@
 {
- "triangles": 1118170,
+ "triangles": 1124146,
  "parts": {
   "WorldRoad_0_6_a": {
    "triangles": 926,
@@ -50,7 +50,7 @@
    ]
   },
   "WorldRoad_1_3_a": {
-   "triangles": 2660,
+   "triangles": 2696,
    "centre": [
     748.233,
     5.415,
@@ -170,7 +170,7 @@
    ]
   },
   "WorldRoad_3_1_a": {
-   "triangles": 1334,
+   "triangles": 1394,
    "centre": [
     1659.23,
     11.85,
@@ -210,7 +210,7 @@
    ]
   },
   "WorldRoad_3_2_a": {
-   "triangles": 4258,
+   "triangles": 4366,
    "centre": [
     1801.549,
     25.854,
@@ -250,7 +250,7 @@
    ]
   },
   "WorldRoad_3_3_a": {
-   "triangles": 3630,
+   "triangles": 3666,
    "centre": [
     1587.883,
     13.577,
@@ -282,7 +282,7 @@
    ]
   },
   "WorldRoad_3_4_a": {
-   "triangles": 4142,
+   "triangles": 4178,
    "centre": [
     1760.199,
     16.467,
@@ -338,7 +338,7 @@
    ]
   },
   "WorldRoad_3_6_a": {
-   "triangles": 8444,
+   "triangles": 8720,
    "centre": [
     1784.202,
     9.02,
@@ -378,7 +378,7 @@
    ]
   },
   "WorldRoad_3_7_a": {
-   "triangles": 7592,
+   "triangles": 7832,
    "centre": [
     1814.042,
     13.366,
@@ -426,7 +426,7 @@
    ]
   },
   "WorldRoad_3_8_a": {
-   "triangles": 3680,
+   "triangles": 3704,
    "centre": [
     1905.769,
     12.44,
@@ -450,7 +450,7 @@
    ]
   },
   "WorldRoad_3_9_a": {
-   "triangles": 1038,
+   "triangles": 1050,
    "centre": [
     1971.27,
     9.617,
@@ -506,7 +506,7 @@
    ]
   },
   "WorldRoad_4_4_a": {
-   "triangles": 3456,
+   "triangles": 3600,
    "centre": [
     2251.592,
     22.242,
@@ -538,7 +538,7 @@
    ]
   },
   "WorldRoad_4_5_a": {
-   "triangles": 8096,
+   "triangles": 8468,
    "centre": [
     2357.177,
     12.625,
@@ -578,7 +578,7 @@
    ]
   },
   "WorldRoad_4_6_a": {
-   "triangles": 9094,
+   "triangles": 9358,
    "centre": [
     2271.86,
     12.017,
@@ -626,7 +626,7 @@
    ]
   },
   "WorldRoad_4_7_a": {
-   "triangles": 9198,
+   "triangles": 9654,
    "centre": [
     2245.345,
     13.294,
@@ -674,7 +674,7 @@
    ]
   },
   "WorldRoad_4_8_a": {
-   "triangles": 2812,
+   "triangles": 2872,
    "centre": [
     2253.089,
     11.969,
@@ -714,7 +714,7 @@
    ]
   },
   "WorldRoad_4_9_a": {
-   "triangles": 3080,
+   "triangles": 3104,
    "centre": [
     2092.109,
     8.526,
@@ -746,7 +746,7 @@
    ]
   },
   "WorldRoad_4_10_a": {
-   "triangles": 3794,
+   "triangles": 3806,
    "centre": [
     2266.544,
     6.899,
@@ -794,7 +794,7 @@
    ]
   },
   "WorldRoad_5_3_a": {
-   "triangles": 4056,
+   "triangles": 4104,
    "centre": [
     2825.328,
     81.619,
@@ -826,7 +826,7 @@
    ]
   },
   "WorldRoad_5_4_a": {
-   "triangles": 7592,
+   "triangles": 7688,
    "centre": [
     2750.268,
     33.4,
@@ -866,7 +866,7 @@
    ]
   },
   "WorldRoad_5_5_a": {
-   "triangles": 11072,
+   "triangles": 11468,
    "centre": [
     2735.327,
     16.885,
@@ -906,7 +906,7 @@
    ]
   },
   "WorldRoad_5_6_a": {
-   "triangles": 14266,
+   "triangles": 14578,
    "centre": [
     2777.206,
     12.853,
@@ -954,7 +954,7 @@
    ]
   },
   "WorldRoad_5_7_a": {
-   "triangles": 9430,
+   "triangles": 9802,
    "centre": [
     2762.044,
     11.856,
@@ -994,7 +994,7 @@
    ]
   },
   "WorldRoad_5_8_a": {
-   "triangles": 1788,
+   "triangles": 1824,
    "centre": [
     2747.058,
     13.725,
@@ -1050,7 +1050,7 @@
    ]
   },
   "WorldRoad_5_10_a": {
-   "triangles": 4300,
+   "triangles": 4372,
    "centre": [
     2730.649,
     9.765,
@@ -1130,7 +1130,7 @@
    ]
   },
   "WorldRoad_6_3_a": {
-   "triangles": 4308,
+   "triangles": 4332,
    "centre": [
     3253.191,
     104.074,
@@ -1162,7 +1162,7 @@
    ]
   },
   "WorldRoad_6_4_a": {
-   "triangles": 6328,
+   "triangles": 6352,
    "centre": [
     3258.743,
     42.124,
@@ -1202,7 +1202,7 @@
    ]
   },
   "WorldRoad_6_5_a": {
-   "triangles": 11878,
+   "triangles": 12370,
    "centre": [
     3224.824,
     19.686,
@@ -1250,7 +1250,7 @@
    ]
   },
   "WorldRoad_6_6_a": {
-   "triangles": 11628,
+   "triangles": 12072,
    "centre": [
     3260.788,
     8.871,
@@ -1290,7 +1290,7 @@
    ]
   },
   "WorldRoad_6_7_a": {
-   "triangles": 7246,
+   "triangles": 7258,
    "centre": [
     3257.821,
     7.921,
@@ -1322,7 +1322,7 @@
    ]
   },
   "WorldRoad_6_8_a": {
-   "triangles": 1850,
+   "triangles": 1886,
    "centre": [
     3253.185,
     7.89,
@@ -1354,7 +1354,7 @@
    ]
   },
   "WorldRoad_6_9_a": {
-   "triangles": 1020,
+   "triangles": 1056,
    "centre": [
     3400.932,
     5.675,
@@ -1386,7 +1386,7 @@
    ]
   },
   "WorldRoad_6_10_a": {
-   "triangles": 4886,
+   "triangles": 5090,
    "centre": [
     3251.944,
     3.552,
@@ -1458,7 +1458,7 @@
    ]
   },
   "WorldRoad_7_3_a": {
-   "triangles": 1736,
+   "triangles": 1748,
    "centre": [
     3749.489,
     105.664,
@@ -1482,7 +1482,7 @@
    ]
   },
   "WorldRoad_7_4_a": {
-   "triangles": 2936,
+   "triangles": 2960,
    "centre": [
     3747.677,
     67.641,
@@ -1514,7 +1514,7 @@
    ]
   },
   "WorldRoad_7_5_a": {
-   "triangles": 12490,
+   "triangles": 12670,
    "centre": [
     3754.869,
     26.627,
@@ -1554,7 +1554,7 @@
    ]
   },
   "WorldRoad_7_6_a": {
-   "triangles": 6372,
+   "triangles": 6564,
    "centre": [
     3739.781,
     15.474,
@@ -1626,7 +1626,7 @@
    ]
   },
   "WorldRoad_7_8_a": {
-   "triangles": 7184,
+   "triangles": 7208,
    "centre": [
     3760.801,
     11.18,
@@ -1682,7 +1682,7 @@
    ]
   },
   "WorldRoad_7_10_a": {
-   "triangles": 4158,
+   "triangles": 4206,
    "centre": [
     3752.758,
     10.349,
@@ -1714,11 +1714,11 @@
    ]
   },
   "WorldRoad_8_1_a": {
-   "triangles": 2968,
+   "triangles": 3040,
    "centre": [
     4251.751,
     346.418,
-    851.888
+    852.061
    ]
   },
   "WorldRoad_8_1_b": {
@@ -1746,7 +1746,7 @@
    ]
   },
   "WorldRoad_8_2_a": {
-   "triangles": 3328,
+   "triangles": 3376,
    "centre": [
     4248.377,
     304.0,
@@ -1802,7 +1802,7 @@
    ]
   },
   "WorldRoad_8_4_a": {
-   "triangles": 6780,
+   "triangles": 6828,
    "centre": [
     4248.432,
     83.845,
@@ -1866,7 +1866,7 @@
    ]
   },
   "WorldRoad_8_6_a": {
-   "triangles": 2482,
+   "triangles": 2590,
    "centre": [
     4233.039,
     20.9,
@@ -1906,7 +1906,7 @@
    ]
   },
   "WorldRoad_8_7_a": {
-   "triangles": 826,
+   "triangles": 862,
    "centre": [
     4397.121,
     20.8,
@@ -1938,7 +1938,7 @@
    ]
   },
   "WorldRoad_8_8_a": {
-   "triangles": 2220,
+   "triangles": 2232,
    "centre": [
     4240.705,
     19.385,
@@ -2010,7 +2010,7 @@
    ]
   },
   "WorldRoad_9_1_a": {
-   "triangles": 2448,
+   "triangles": 2472,
    "centre": [
     4752.295,
     365.422,
@@ -2058,7 +2058,7 @@
    ]
   },
   "WorldRoad_9_4_a": {
-   "triangles": 7158,
+   "triangles": 7314,
    "centre": [
     4742.96,
     133.34,
@@ -2098,7 +2098,7 @@
    ]
   },
   "WorldRoad_9_5_a": {
-   "triangles": 5064,
+   "triangles": 5148,
    "centre": [
     4754.516,
     59.09,
@@ -2154,7 +2154,7 @@
    ]
   },
   "WorldRoad_9_7_a": {
-   "triangles": 2244,
+   "triangles": 2280,
    "centre": [
     4731.992,
     15.8,
@@ -2226,7 +2226,7 @@
    ]
   },
   "WorldRoad_9_10_a": {
-   "triangles": 3824,
+   "triangles": 3836,
    "centre": [
     4755.648,
     9.639,
@@ -2330,7 +2330,7 @@
    ]
   },
   "WorldRoad_10_5_a": {
-   "triangles": 1074,
+   "triangles": 1086,
    "centre": [
     5179.766,
     41.611,
@@ -2354,7 +2354,7 @@
    ]
   },
   "WorldRoad_10_6_a": {
-   "triangles": 4788,
+   "triangles": 4836,
    "centre": [
     5248.0,
     26.553,
@@ -2386,7 +2386,7 @@
    ]
   },
   "WorldRoad_10_7_a": {
-   "triangles": 3952,
+   "triangles": 3976,
    "centre": [
     5366.506,
     33.032,
@@ -2458,7 +2458,7 @@
    ]
   },
   "WorldRoad_10_10_a": {
-   "triangles": 3300,
+   "triangles": 3312,
    "centre": [
     5140.53,
     10.945,

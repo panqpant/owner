@@ -763,6 +763,7 @@ def build(plan, ground):
             line(0, 0.35, "white", True)
 
         # zebra crossings a sample back from every junction mouth on town avenues and streets
+        crossed = set()  # junction mouths (transition samples) that got a crossing
         if road.town and road.kind in ("avenue", "street"):
             for k in ks[1:]:
                 if clear[k] == clear[k - 1]:
@@ -779,6 +780,29 @@ def build(plan, ground):
                     ch.strip(road, span, "d", lambda p, d=d, low=low: road.off(p, d + 0.8, 0.04, low), lambda p, d=d, low=low: road.off(p, d - 0.8, 0.04, low), "white", 0.04)
                     d += 3.2
                 stats["crossings"] = stats.get("crossings", 0) + 1
+                crossed.add(k)
+
+        # stop lines: a solid bar across the inbound (right-hand) lane at every junction mouth, behind any crossing
+        if road.kind not in ("motorway", "trail"):
+            for k in ks[1:]:
+                if clear[k] == clear[k - 1]:
+                    continue
+                into = 1 if clear[k - 1] else -1  # +1: the junction lies ahead, in +k
+                first = k - 1 if into == 1 else k  # the last clear sample before the junction
+                back = 4 if k in crossed else 0
+                a, b = (first - back - 1, first - back) if into == 1 else (first + back, first + back + 1)
+                if a < 0 or b >= n or not all(clear[i] for i in range(min(a, first), max(b, first) + 1)):
+                    continue
+                t0, t1 = (0.75, 0.9) if into == 1 else (0.1, 0.25)
+                d_lo, d_hi = sorted((into * 0.4, into * (road.hw - 0.8)))
+                low = raised(d_lo, d_hi, [a, b])
+
+                def bar(d, low=low, a=a, b=b, t0=t0, t1=t1):
+                    p, q = road.off([a], d, 0.04, low)[0], road.off([b], d, 0.04, low)[0]
+                    return [tuple(p[i] + (q[i] - p[i]) * t for i in range(3)) for t in (t0, t1)]
+
+                ch.strip(road, [a, b], "a", lambda _, d=d_hi: bar(d), lambda _, d=d_lo: bar(d), "white", 0.04)
+                stats["stop lines"] = stats.get("stop lines", 0) + 1
 
         # edges, each side: pavement (towns) or shoulder (+ barrier on motorways), then a verge down into the ground
         for side in (1, -1):

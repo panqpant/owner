@@ -251,7 +251,7 @@ return {
 	WorldRoad_8_10_a = Vector3.new(4247.467, 10.578, 5081.028),
 	WorldRoad_8_10_b = Vector3.new(4244.286, 10.567, 5076.168),
 	WorldRoad_8_10_c = Vector3.new(4245.78, 9.87, 5080.619),
-	WorldRoad_8_1_a = Vector3.new(4251.751, 346.418, 851.888),
+	WorldRoad_8_1_a = Vector3.new(4251.751, 346.418, 852.061),
 	WorldRoad_8_1_b = Vector3.new(4316.617, 347.66, 843.739),
 	WorldRoad_8_1_c = Vector3.new(4251.367, 344.92, 846.647),
 	WorldRoad_8_1_f = Vector3.new(4206.115, 334.754, 923.004),
