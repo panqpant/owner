@@ -365,6 +365,20 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 	end
 	print(`World roads: {roadCount} road meshes placed, palette {palette ~= nil}`)
+	-- the corridors above only clear each road's centreline strip: clear the junction corners and pavement rings
+	-- too, down to a stud under the junction surface, so the ground can't show through the junction mesh
+	local junctionClear = folder:FindFirstChild("JunctionClear")
+	if junctionClear then
+		local rows = require(junctionClear :: ModuleScript) :: { number }
+		for i = 1, #rows, 4 do
+			local x0, x1, z, y = rows[i], rows[i + 1], rows[i + 2], rows[i + 3]
+			terrain:FillBlock(
+				CFrame.new(origin + Vector3.new((x0 + x1) / 2, y - 1 + CLEAR / 2, z)),
+				Vector3.new(x1 - x0, CLEAR, 4),
+				Enum.Material.Air
+			)
+		end
+	end
 
 	-- buildings: oriented blocks from the four plan corners, door pads for delivery spots
 	local blocks = Instance.new("Folder")
