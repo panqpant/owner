@@ -21,7 +21,7 @@ import math
 import os
 import sys
 
-from shapely import Point, Polygon, STRtree, constrained_delaunay_triangles, make_valid, unary_union  # Blender: python -m pip install shapely
+from shapely import LineString, Point, Polygon, STRtree, constrained_delaunay_triangles, make_valid, unary_union  # Blender: python -m pip install shapely
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(HERE)
@@ -228,8 +228,9 @@ class Chunks:
         self.mesh(x, z, layer).cyl(r, h, to_blender(loc), colour, segments=10, bevel=0)
 
 
+PADS = []  # build()'s junctions (shape, town, edge points), for main()
 FILLET = 8.0  # studs of curve at each kerb corner
-TUCK = 0.15  # a lesser road under a greater one sits this far below (far enough not to flicker at a distance)
+TUCK = 0.25  # a lesser road under a greater one sits this far below (far enough not to flicker at a distance)
 
 
 def curve(p, d, q, e, steps=8):
@@ -572,6 +573,7 @@ def build(plan, ground):
     ch = Chunks()
     stats = {"bridged": 0, "tucked": 0}
     cuts, polys, corners, is_greater, under_junction = junctions(roads, index)
+    PADS[:] = corners  # for main(): WorldBuilder clears the terrain over each junction
     for tris, rings, colour in polys:
         cx = sum(p[0] for p in rings[0]) / len(rings[0])
         cz = sum(p[2] for p in rings[0]) / len(rings[0])
@@ -611,6 +613,16 @@ def build(plan, ground):
                 surfaces.append((q, sum(p[1] for p in t) / 3, -1))
     surface_tree = STRtree([q for q, _, _ in surfaces])
 
+    def on_surface(x, z, y, own, centre, pad=0.5):
+        """Another road's (or another stretch of this road's) or a junction's surface lies within pad of this point,
+        at this level (exact heights). centre: this road's centreline point here, with its half width."""
+        q = Point(x, z).buffer(pad)
+        for i in surface_tree.query(q):
+            reg, sy, idx = surfaces[i]
+            if (idx != own or reg.distance(Point(centre[0], centre[1])) > centre[2] + 1) and reg.intersects(q) and abs((tri_y(tris_of[i], x, z) if idx == -1 else sy) - y) < 3:
+                return True
+        return False
+
     taken = {}  # colour -> grid cell -> [(region, y)]: bands already laid, so no two overlap
 
     def band(region, y, own, cx, cz, layer, height, colour, thickness):
@@ -646,10 +658,10 @@ def build(plan, ground):
         c = shape.centroid
         y = sum(p[1] for p in pts) / len(pts)
         if town:  # kerb then pavement round the whole edge, as along the arms (each band minus the roads and laid bands)
-            band(shape.buffer(0.6), y, None, c.x, c.y, "b", edge_height(pts, 0.5), "lightgrey", 0.5)
-            band(shape.buffer(5.0), y, None, c.x, c.y, "b", edge_height(pts, 0.4), "concrete", 1.6)
+            band(shape.buffer(0.6, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.5), "lightgrey", 0.5)
+            band(shape.buffer(5.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.4), "concrete", 1.6)
         else:
-            band(shape.buffer(3.0), y, None, c.x, c.y, "b", edge_height(pts, -0.05), "stone", 1.0)
+            band(shape.buffer(3.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, -0.05), "stone", 1.0)
     stats["junctions"] = len(polys)
 
     def edge_bands(road, side, cut, water, layers):
@@ -710,7 +722,7 @@ def build(plan, ground):
             ch.strip(road, run, "a", lambda p: road.off(p, road.hw, 0, lower), lambda p: road.off(p, -road.hw, 0, lower), colour, 1.0)
 
         # markings: stop a stud short of any other road
-        clear = [k not in cut and not index.covering(road.pts[k][0], road.pts[k][2], road, 1.0) for k in ks]
+        clear = [k not in cut and not index.covering(x, z, road, 1.0) and not under_junction(x, z, y, 1.0) for k, (x, y, z) in enumerate(road.pts)]
 
         def raised(d0, d1, only=None):
             """lower, less however far the asphalt rises above a straight line between two samples at offsets d0..d1:
@@ -758,6 +770,9 @@ def build(plan, ground):
                 span = list(range(k + 1, k + 4)) if clear[k] else list(range(k - 4, k - 1))
                 if span[0] < 0 or span[-1] >= n or not all(clear[j] for j in span):
                     continue
+                ends = [q for j in span for q in road.off([j], road.hw - 2.5) + road.off([j], 2.5 - road.hw)]
+                if any(index.covering(q[0], q[2], road, 1.0, q[1]) or under_junction(q[0], q[2], q[1], 1.0) for q in ends):
+                    continue  # the crossing would run under another road or a junction
                 d = -road.hw + 2.5
                 while d <= road.hw - 2.5:
                     low = raised(d - 0.8, d + 0.8, span)
@@ -768,9 +783,14 @@ def build(plan, ground):
         # edges, each side: pavement (towns) or shoulder (+ barrier on motorways), then a verge down into the ground
         for side in (1, -1):
             def free(k, extra, side=side):
-                (x, _, z), (lx, lz) = road.frame(k)
-                d = side * (road.hw + extra)
-                return k not in cut and not index.covering(x + lx * d, z + lz * d, road, 0.5) and not water[k]
+                (x, y, z), (lx, lz) = road.frame(k)
+                if k in cut or water[k]:
+                    return False
+                for i in range(int(extra // 2) + 1):  # anywhere across it, every 2 studs: no grass laid over a road
+                    dd = side * min(road.hw + 0.5 + i * 2.0, road.hw + extra)
+                    if on_surface(x + lx * dd, z + lz * dd, y, road.idx, (x, z, road.hw)):
+                        return False
+                return True
 
             if road.kind == "trail":
                 inner, outer_w = 0.0, 0.0
@@ -803,7 +823,7 @@ def build(plan, ground):
                 (x, _, z), (lx, lz) = road.frame(k)
                 return VERGE[ground(x + lx * side * (edge + 3), z + lz * side * (edge + 3))[1]]
 
-            for run in runs(ks, lambda k: free(k, max(outer_w, 1.0) + 3)):
+            for run in runs(ks, lambda k: free(k, edge - road.hw + 6)):  # the verge's whole width
                 # one colour per run (from its middle): the verge picks up grass, sand, rock or snow from the land
                 ch.strip(road, run, "c", lambda p: road.off(p, side * edge, -0.06 if outer_w else -0.02), verge_to, verge_colour(run[len(run) // 2]), 0.5)
 
@@ -895,7 +915,30 @@ def main():
             x, y, z = parts[name]
             f.write(f"\t{name} = Vector3.new({x}, {y}, {z}),\n")
         f.write("}\n")
-    print(f"world roads: {len(objs)} meshes, {info['triangles']} triangles, {stats}")
+    # terrain to clear over each junction and its pavement/shoulder ring (the road corridors only cover the
+    # centrelines): 4-stud rows (the voxel size) of x0, x1, z, y, the junction's surface height along that row
+    rows = []
+    for shape, _, pts in PADS:
+        area = shape.buffer(8.0)
+        x0, z0, x1, z1 = area.bounds
+        for zi in range(int(z0 // 4), int(z1 // 4) + 1):
+            z = zi * 4 + 2
+            cut = area.intersection(LineString([(x0 - 1, z), (x1 + 1, z)]))
+            for seg in getattr(cut, "geoms", [cut]):
+                if seg.is_empty or seg.geom_type != "LineString":
+                    continue
+                (a, _), (b, _) = seg.coords[0], seg.coords[-1]
+                a, b = math.floor(min(a, b) / 4) * 4, math.ceil(max(a, b) / 4) * 4
+                y = min(min(pts, key=lambda p: (p[0] - x) ** 2 + (p[2] - z) ** 2)[1] for x in (a, (a + b) / 2, b))
+                rows.append((a, b, z, round(y, 2)))
+    with open(os.path.join(WORLD, "JunctionClear.luau"), "w", encoding="utf-8") as f:
+        f.write("-- Generated by art/map/world_roads.py. Do not edit by hand.\n")
+        f.write("-- Terrain to clear over the junctions: x0, x1, z, y per 4-stud row, world-local studs.\nreturn {\n")
+        for r in rows:
+            f.write("\t" + ", ".join(f"{v:g}" for v in r) + ",\n")
+        f.write("}\n")
+    stats["junction rows"] = len(rows)
+    print(f"world roads:{len(objs)} meshes, {info['triangles']} triangles, {stats}")
 
 
 if __name__ == "__main__":

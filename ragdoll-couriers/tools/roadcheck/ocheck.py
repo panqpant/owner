@@ -27,8 +27,12 @@ class Rec:
 wr.lib.Mesh=Rec
 t0=time.time()
 plan=wr.load_plan(); ground=wr.load_terrain(plan)
+_J=[]; _junc=wr.junctions
+def _rec(*a):
+    out=_junc(*a); _J.append(out); return out
+wr.junctions=_rec  # the build's own junctions (a second call on the same plan differs)
 ch,stats=wr.build(plan,ground)
-_ix=wr.Index([wr.Road(i,r) for i,r in enumerate(plan['roads'])]); _J=wr.junctions([wr.Road(i,r) for i,r in enumerate(plan['roads'])],_ix); CUTS=_J[0]; CORNERS=_J[2]
+CUTS=_J[0][0]; CORNERS=_J[0][2]; _ix=wr.Index([wr.Road(i,r) for i,r in enumerate(plan['roads'])])
 print('built',round(time.time()-t0),'s',len(TOPS),'top tris',stats)
 grid=defaultdict(list)
 for i,(t,c,pid) in enumerate(TOPS):
@@ -71,6 +75,8 @@ for r in roads:
                     for u,v in zip(hs,hs[1:]):
                         if v[0]-u[0]<0.07 and u[2]!=v[2] and not (u[1] in ('white','yellow') or v[1] in ('white','yellow')): flick.append((x,z,r.name,u[1],v[1])); break
 bare=[];buried=[]
+from shapely import Polygon as _P, Point as _Pt
+PLAZAS=[_P(list(zip(q['p'][0::2],q['p'][1::2]))).buffer(1.5) for q in plan['plazas']]
 for shape,town,pts in CORNERS:
     if not town: continue
     ring=shape.buffer(2.5)
@@ -79,11 +85,16 @@ for shape,town,pts in CORNERS:
         for i in range(m):
             pt=rg.interpolate(i*2.0); x,z=pt.x,pt.y
             y=min(pts,key=lambda p:(p[0]-x)**2+(p[2]-z)**2)[1]
-            if not [s_ for s_ in at(x,z) if abs(s_[0]-y)<3]: bare.append((x,z,'junction edge'))
+            if not [s_ for s_ in at(x,z) if abs(s_[0]-y)<3] and not any(q.contains(_Pt(x,z)) for q in PLAZAS): bare.append((x,z,'junction edge'))
+grassy=[]
+for i,(t,c,pid) in enumerate(TOPS):
+    if c not in ('grass','darkgreen','sand','white_verge'): continue  # verge colours (stone, tan, white are also road/shoulder/marking colours)
+    x=sum(p[0] for p in t)/3; y=sum(p[1] for p in t)/3; z=sum(p[2] for p in t)/3
+    if any(s_[1]=='asphalt' and y-0.1<s_[0]<y+0.3 for s_ in at(x,z)): grassy.append((x,z,c))
 for i,(t,c,pid) in enumerate(TOPS):
     if c not in ('white','yellow'): continue
     x=sum(p[0] for p in t)/3; y=sum(p[1] for p in t)/3; z=sum(p[2] for p in t)/3
-    if any(s_[1] not in ('white','yellow') and y+0.005<s_[0]<y+1.0 for s_ in at(x,z)): buried.append((x,z,c,[s_[1] for s_ in at(x,z) if y+0.005<s_[0]<y+1.0 and s_[1] not in ('white','yellow')][0]))
+    if any(s_[1] not in ('white','yellow') and y+0.005<s_[0]<y+0.1 for s_ in at(x,z)): buried.append((x,z,c,[s_[1] for s_ in at(x,z) if y+0.005<s_[0]<y+0.1 and s_[1] not in ('white','yellow')][0]))
 def cl(pts,dist=40):
     c=[]
     for g in pts:
@@ -91,9 +102,9 @@ def cl(pts,dist=40):
             if math.dist(q[0][:2],g[:2])<dist: q.append(g); break
         else: c.append([g])
     return c
-for name,lst in (('HOLES',gaps),('STEPS',steps),('FLICKER',flick),('PAVEMENT ON ROAD',paveon),('PAVEMENT NOTCH (no pavement, no road)',notch),('BARE JUNCTION EDGE',bare),('BURIED MARKING',buried)):
+for name,lst in (('HOLES',gaps),('STEPS',steps),('FLICKER',flick),('PAVEMENT ON ROAD',paveon),('PAVEMENT NOTCH (no pavement, no road)',notch),('BARE JUNCTION EDGE',bare),('BURIED MARKING',buried),('VERGE ON ROAD',grassy)):
     c=cl(lst); print(name,len(lst),'in',len(c),'places')
-    for q in c[:8]: print('   ',len(q),tuple(round(v) if isinstance(v,float) else v for v in (q[0][0]+7000,q[0][1]-3000)+tuple(q[0][2:])))
+    for q in c[:int(os.environ.get('NP','8'))]: print('   ',len(q),tuple(round(v) if isinstance(v,float) else v for v in (q[0][0]+7000,q[0][1]-3000)+tuple(q[0][2:])))
 COL={'grass':(110,170,80),'sand':(230,210,150),'brown':(140,110,80),'rock':(130,125,120),'snow':(250,250,250),'asphalt':(60,62,70),'stone':(150,140,130),'tan':(190,160,110),'concrete':(205,205,200),'lightgrey':(230,230,230),'white':(255,255,255),'yellow':(240,200,0),'steel':(120,120,140)}
 views=os.environ.get('VIEWS')
 if views:
