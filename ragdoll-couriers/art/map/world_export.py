@@ -142,6 +142,76 @@ def collect_roads(sheets, gens):
     return roads
 
 
+def untangle(roads):
+    """A lesser road drawn along a greater one (inside its width, running the same way) lay on top of it: two
+    surfaces at almost the same height, with lips and flicker all along. Cut the lesser road out there; each cut
+    end steps across onto the greater road, so it meets it as an ordinary T-junction."""
+    from shapely import LineString, Point
+
+    lines = [LineString(r[2]) if len(r[2]) > 1 else None for r in roads]
+    rank = [(ORDER.index(r[1]), i) for i, r in enumerate(roads)]
+    out = []
+    for i, (name, kind, pts) in enumerate(roads):
+        ha = sp.KINDS[kind][0] / 2
+        inside = [None] * len(pts)  # the greater road's line this point lies along, if any
+        for j, (_, kind2, pts2) in enumerate(roads):
+            if j == i or lines[j] is None or lines[i] is None or rank[j] > rank[i]:
+                continue
+            hb = sp.KINDS[kind2][0] / 2
+            lb = lines[j]
+            if lb.distance(lines[i]) > hb + ha:
+                continue
+            for m, p in enumerate(pts):
+                q = Point(p)
+                if inside[m] is not None or lb.distance(q) >= hb + ha * 0.5:
+                    continue
+                a0, a1 = pts[max(m - 1, 0)], pts[min(m + 1, len(pts) - 1)]
+                sb = lb.project(q)
+                b0, b1 = lb.interpolate(max(sb - 2, 0)), lb.interpolate(min(sb + 2, lb.length))
+                ax, az, bx, bz = a1[0] - a0[0], a1[1] - a0[1], b1.x - b0.x, b1.y - b0.y
+                if abs(ax * bx + az * bz) > 0.85 * (math.hypot(ax, az) * math.hypot(bx, bz) or 1):
+                    inside[m] = (lb, hb)
+        # only a real run along it counts: a road crossing at a shallow angle passes through in a few samples
+        m = 0
+        while m < len(pts):
+            if inside[m] is None:
+                m += 1
+                continue
+            e = m
+            while e < len(pts) and inside[e] is not None:
+                e += 1
+            if e - m < 2:  # one sample: a crossing passing through, not a run along it
+                for k in range(m, e):
+                    inside[k] = None
+            m = e
+
+        def onto(p, hit):  # step across to a quarter of the way into the greater road
+            lb, hb = hit
+            c = lb.interpolate(lb.project(Point(p)))
+            d = math.dist(p, (c.x, c.y)) or 1
+            t = hb * 0.25 / d
+            return (c.x + (p[0] - c.x) * t, c.y + (p[1] - c.y) * t)
+
+        if not any(inside):
+            out.append((name, kind, pts))
+            continue
+        run = []
+        for m, p in enumerate(pts):
+            if inside[m] is None:
+                if not run and m > 0:
+                    run.append(onto(pts[m - 1], inside[m - 1]))
+                run.append(p)
+            elif run:
+                run.append(onto(p, inside[m]))
+                if sum(math.dist(a, b) for a, b in zip(run, run[1:])) > 20:
+                    out.append((name, kind, run))
+                run = []
+        if len(run) > 1 and sum(math.dist(a, b) for a, b in zip(run, run[1:])) > 20:
+            out.append((name, kind, run))
+        print(f"untangled {name} from the road it ran along")
+    return out
+
+
 def resample(pts, step=8.0):
     out = [pts[0]]
     for a, b in zip(pts, pts[1:]):
@@ -386,7 +456,7 @@ def main():
         g = sp.generate(s, land)
         gens[name] = g
     H, F, mat, sea, wet = base_terrain(sheets)
-    roads = collect_roads(sheets, gens)
+    roads = untangle(collect_roads(sheets, gens))
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
     H = carve(H, graded, wet, sea)
@@ -462,6 +532,14 @@ def main():
         deep = max(abs(y - Fg0.at(x, z)) for x, y, z in r["line"])
         if deep > 30:
             cuts.append((r["name"], round(deep)))
+    # a closed loop's two ends meet at its first point: put that seam as far from every other road as it gets
+    # (on the ring it sat in a junction, which then took the ring for a road ending there)
+    for r in graded:
+        ln = r["line"]
+        if len(ln) > 3 and math.dist((ln[0][0], ln[0][2]), (ln[-1][0], ln[-1][2])) < 1:
+            others = [(q[0], q[2]) for o in graded if o is not r for q in o["line"][::2]]
+            far = max(range(len(ln) - 1), key=lambda i: min((ln[i][0] - x) ** 2 + (ln[i][2] - z) ** 2 for x, z in others))
+            r["line"] = ln[far:-1] + ln[:far] + [ln[far]]
     out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q]) for r in graded]
 
     os.makedirs(OUT, exist_ok=True)

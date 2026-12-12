@@ -229,6 +229,7 @@ class Chunks:
 
 
 PADS = []  # build()'s junctions (shape, town, edge points), for main()
+CORES = {}  # road idx: [(s at a junction's middle, half-length where the kerbs meet)]: no markings there
 FILLET = 8.0  # studs of curve at each kerb corner
 TUCK = 0.25  # a lesser road under a greater one sits this far below (far enough not to flicker at a distance)
 
@@ -298,6 +299,25 @@ def split_t_vertices(tris):
         c = tuple(sum(p[i] for p in t) / 3 for i in range(3))
         out += [[c, ring[i], ring[(i + 1) % len(ring)]] for i in range(len(ring))]
     return out
+
+
+def relax(tris, held, passes=300):
+    """Smooth a junction surface: held vertices (where roads meet it) keep their height, so it still meets each
+    road exactly; every other vertex settles to the mean of its neighbours. A vertex carrying one road's edge
+    height where another road runs at a different height made a 1-stud spike (a dark crease)."""
+    key = lambda p: (round(p[0], 3), round(p[2], 3))  # noqa: E731
+    y, nbr = {}, {}
+    for t in tris:
+        for i in range(3):
+            a, b = key(t[i]), key(t[(i + 1) % 3])
+            y[a] = t[i][1]
+            nbr.setdefault(a, set()).add(b)
+            nbr.setdefault(b, set()).add(a)
+    free = [k for k in y if not held(k)]
+    for _ in range(passes):
+        for k in free:
+            y[k] = sum(y[n] for n in nbr[k]) / len(nbr[k])
+    return [[(p[0], y[key(p)], p[2]) for p in t] for t in tris]
 
 
 def junctions(roads, index):
@@ -412,6 +432,7 @@ def junctions(roads, index):
         return (wx * e[1] - wz * e[0]) / den, (wx * d[1] - wz * d[0]) / den
 
     cuts, polys, corners, groups, pads = {}, [], [], [], []
+    CORES.clear()
     for nd in nodes:
         by_road = {}
         for x, y, z, road, s_ in nd:
@@ -471,6 +492,8 @@ def junctions(roads, index):
             a["prev_out"], a["next_out"] = road.off([end], -math.copysign(a["kerb"], nxt))[0], road.off([end], math.copysign(a["kerb"], nxt))[0]
         if not ok:
             continue  # an arm too short to clear its neighbours: leave this meeting as it was
+        for a in arms:
+            CORES.setdefault(a["road"].idx, []).append((a["s"], max(a["trim"], 0.0) + 1.0))
         # the surface: every arm's strip from the meeting point to its end, plus the curved corners, as one union
         pieces, corner_list, known, strips, fillets = [], [], {}, [], []
         for a in arms:
@@ -579,7 +602,21 @@ def junctions(roads, index):
         for piece in rest.geoms if hasattr(rest, "geoms") else [rest]:
             if piece.geom_type == "Polygon" and piece.area > 0.01:
                 emit(piece, None)
-        tris[:] = split_t_vertices(tris)
+        # held: where a road meets the junction (its known edge points); the rest of the edge and all of the
+        # inside relax, and the rings and kerbs below take the relaxed heights
+        def held(k):
+            if shape.boundary.distance(Point(k)) > 0.05:
+                return False
+            if k in g["known"]:
+                return True
+            for ang in range(0, 360, 45):  # road surface just outside this edge point: a road leaves here
+                qx, qz = k[0] + 0.6 * math.cos(math.radians(ang)), k[1] + 0.6 * math.sin(math.radians(ang))
+                if not shape.contains(Point(qx, qz)) and any(r in g["roads"] and d < r.hw - 0.1 for r, (d, _) in index.covering(qx, qz, None, 60.0).items()):
+                    return True
+            return False
+
+        tris[:] = relax(split_t_vertices(tris), held)
+        vh.update({(round(p[0], 3), round(p[2], 3)): p[1] for t in tris for p in t})
         rings = []
         for part in parts:
             for ring in [part.exterior, *part.interiors]:
@@ -687,17 +724,34 @@ def build(plan, ground):
             rings = [[to_blender((x, height(x, z), z)) for x, z in list(rg.coords)[:-1]] for rg in [piece.exterior, *piece.interiors]]
             ch.mesh(cx, cz, layer).sheet(tris, rings, colour, thickness)
 
-    def edge_height(pts, dy):
-        return lambda x, z: min(pts, key=lambda p: (p[0] - x) ** 2 + (p[2] - z) ** 2)[1] + dy
+    def edge_height(pts, dy, shape):
+        """The junction edge's height nearest (x, z), interpolated along the edge: the nearest corner alone made
+        the kerb, pavement and shoulder rise in steps along a sloping edge."""
+        n = len(pts)
+        segs = [(a, b) for a, b in zip(pts, pts[1:] + pts[:1]) if shape.boundary.distance(Point((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)) < 0.05]
+
+        def at(x, z):
+            best, by = None, pts[0][1]
+            for a, b in segs:
+                dx, dz = b[0] - a[0], b[2] - a[2]
+                t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[2]) * dz) / ((dx * dx + dz * dz) or 1e-9)))
+                d = (a[0] + dx * t - x) ** 2 + (a[2] + dz * t - z) ** 2
+                if best is None or d < best:
+                    best, by = d, a[1] + (b[1] - a[1]) * t
+            if best is None and n:
+                by = min(pts, key=lambda p: (p[0] - x) ** 2 + (p[2] - z) ** 2)[1]
+            return by + dy
+
+        return at
 
     for shape, town, pts in corners:
         c = shape.centroid
         y = sum(p[1] for p in pts) / len(pts)
         if town:  # kerb then pavement round the whole edge, as along the arms (each band minus the roads and laid bands)
-            band(shape.buffer(0.6, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.5), "lightgrey", 0.5)
-            band(shape.buffer(5.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.4), "concrete", 1.6)
+            band(shape.buffer(0.6, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.5, shape), "lightgrey", 0.5)
+            band(shape.buffer(5.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.4, shape), "concrete", 1.6)
         else:
-            band(shape.buffer(3.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, -0.05), "stone", 1.0)
+            band(shape.buffer(3.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, -0.05, shape), "stone", 1.0)
     stats["junctions"] = len(polys)
 
     def edge_bands(road, side, cut, water, layers):
@@ -729,7 +783,10 @@ def build(plan, ground):
     for _ in range(3):
         for road in sorted(roads, key=lambda r: r.rank):
             lower = [0.0] * len(road.pts)
+            cut = cuts.get(road.idx, set())
             for k, (x, y, z) in enumerate(road.pts):
+                if k in cut or k - 1 in cut or k + 1 in cut:
+                    continue  # a junction mouth meets the junction edge to edge: tucking it left a lip all round
                 section = [road.pts[k]] + road.off([k], road.hw) + road.off([k], -road.hw)
                 over = [v[1] - lowers[r.idx][nearest(r, p[0], p[2])] for p in section
                         for r, v in index.covering(p[0], p[2], road, STEP / 2, y).items() if is_greater(r, road)]
@@ -758,7 +815,14 @@ def build(plan, ground):
             ch.strip(road, run, "a", lambda p: road.off(p, road.hw, 0, lower), lambda p: road.off(p, -road.hw, 0, lower), colour, 1.0)
 
         # markings: stop a stud short of any other road
-        clear = [k not in cut and not index.covering(x, z, road, 1.0) and not under_junction(x, z, y, 1.0) for k, (x, y, z) in enumerate(road.pts)]
+        # on a junction's arms they run on up to where the kerbs meet (like a real junction), not just to its curved
+        # corners: stopping at the whole junction surface left long unmarked blobs, whole streets in a tight grid
+        core = CORES.get(road.idx, [])
+        clear = [
+            not index.covering(x, z, road, 1.0)
+            and (not any(abs(road.cum[k] - s0) < half for s0, half in core) if k in cut else not under_junction(x, z, y, 1.0))
+            for k, (x, y, z) in enumerate(road.pts)
+        ]
 
         def raised(d0, d1, only=None):
             """lower, less however far the asphalt rises above a straight line between two samples at offsets d0..d1:
@@ -807,8 +871,8 @@ def build(plan, ground):
                 span = list(range(k + 1, k + 4)) if clear[k] else list(range(k - 4, k - 1))
                 if span[0] < 0 or span[-1] >= n or not all(clear[j] for j in span):
                     continue
-                ends = [q for j in span for q in road.off([j], road.hw - 2.5) + road.off([j], 2.5 - road.hw)]
-                if any(index.covering(q[0], q[2], road, 1.0, q[1]) or under_junction(q[0], q[2], q[1], 1.0) for q in ends):
+                ends = [(j, q) for j in span for q in road.off([j], road.hw - 2.5) + road.off([j], 2.5 - road.hw)]
+                if any(index.covering(q[0], q[2], road, 1.0, q[1]) or (j not in cut and under_junction(q[0], q[2], q[1], 1.0)) for j, q in ends):
                     continue  # the crossing would run under another road or a junction
                 d = -road.hw + 2.5
                 while d <= road.hw - 2.5:
