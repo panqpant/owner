@@ -87,3 +87,20 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
 - **Hubtown Hub / Wobble Works:** still greybox (the hub design is its own task).
 - **Monorail train:** none yet (Traffic.client could run one along the beam).
 - **Subway tunnels:** none yet (the entrances are decorative).
+
+## Road joins: in progress (12 Dec 2026)
+- **Done:** quays are asphalt with a centre line; river verges are sand, not brown; the Ground band under roads is
+  gone (grass blades are off); the air cleared over roads is r.w + 22 wide, so voxels no longer poke through the verges;
+  terrain is in cartoon colours (Rock darker, Pavement concrete, Ground sand).
+- **Owner's complaint:** roads at junctions overlap and look jagged. The cause is in `art/map/world_roads.py`
+  `build()`: a lower road is tucked 0.08 under a greater one and cut per 4-stud sample (`deep`/`keep`), so the
+  joins are visible overlaps with sawtooth ends.
+- **Next:** replace that with real junctions.
+  1. Cut every sample whose centre is within another road's surface + 1 at the same level (|dy| < 3, so overpasses
+     stay).
+  2. Leave runs longer than 25 samples to the old tuck, for long parallel overlaps.
+  3. Group the cut runs (run A was cut by road B and B by A, centres within hwA + hwB + 10).
+  4. Fill each group with one surface: the convex hull of the edge points (±hw) of every cut sample plus the kept
+     sample on each side, with per-vertex heights.
+  5. Add `Mesh.cap(points, colour, thickness)` to `art/lib.py`, like `prism` but in 3D.
+  6. Then re-export, re-import, and check the junctions from the player's view.

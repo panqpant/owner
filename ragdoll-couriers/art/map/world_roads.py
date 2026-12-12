@@ -31,9 +31,9 @@ WORLD = os.path.join(ROOT, "src", "map", "World")
 CHUNK = 500
 STEP = 4.0
 RANK = {"motorway": 0, "avenue": 1, "street": 2, "quay": 2, "cobble": 3, "lane": 3, "alley": 4, "trail": 5}
-SURFACE = {"cobble": "stone", "trail": "tan", "quay": "concrete"}
+SURFACE = {"cobble": "stone", "trail": "tan"}  # quays are asphalt: pale concrete read as pavement with cars on it
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "brown"}
+VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "sand"}  # riverbanks: sand, not mud
 LIMIT = 19000  # Roblox imports up to 20k triangles per mesh
 
 
@@ -238,7 +238,7 @@ def build(plan, ground):
             for s in (-1, 1):
                 line(s * (road.hw - 1.2), 0.4, "white", False)
             line(0, 0.4, "white", True)
-        elif road.kind == "street":
+        elif road.kind in ("street", "quay"):
             line(0, 0.35, "white", True)
 
         # zebra crossings a sample back from every junction mouth on town avenues and streets

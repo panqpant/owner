@@ -24,10 +24,10 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.LeafyGrass] = "5aad3f",
 	[Enum.Material.Sand] = "e8d39a", -- sand
 	[Enum.Material.Sandstone] = "d2a679", -- tan
-	[Enum.Material.Rock] = "a8a29a", -- stone
+	[Enum.Material.Rock] = "8a857e", -- darker than stone: pale rock read as white lumps
 	[Enum.Material.Snow] = "f4f4f8", -- white
-	[Enum.Material.Ground] = "9c7a55",
-	[Enum.Material.Pavement] = "c9c6c0",
+	[Enum.Material.Ground] = "e8d39a", -- riverbed shows on open banks: sand, as the old map's shores
+	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
 }
 local ROAD_LOOK = {
 	motorway = { "3a3d42", Enum.Material.Asphalt },
@@ -295,14 +295,9 @@ function WorldBuilder.build(offset: Vector3?)
 					-- 4-stud voxels round the carved ground up through the slab: clear the air over every road
 					terrain:FillBlock(
 						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, CLEAR / 2 - 4, 0),
-						Vector3.new(r.w + 16, CLEAR, len + 2),
+						-- as wide as the road art (pavement 5 + verge 6 a side), or voxels poke through the verge
+						Vector3.new(r.w + 22, CLEAR, len + 2),
 						Enum.Material.Air
-					)
-					-- grass decoration blades grow through the road from the voxels just under it: Ground has none
-					terrain:FillBlock(
-						CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -6, 0),
-						Vector3.new(r.w + 16, 4, len + 2),
-						Enum.Material.Ground
 					)
 				end
 			end
