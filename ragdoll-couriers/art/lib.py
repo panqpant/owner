@@ -315,6 +315,53 @@ class Mesh:
         bmesh.ops.triangulate(tmp, faces=tmp.faces[:])
         return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
 
+    def cap(self, outline, colour, thickness=1.0):
+        """A convex outline of (x, y, z) top points (any heights), filled and extruded down by `thickness`."""
+        tmp = bmesh.new()
+        top = [tmp.verts.new(p) for p in outline]
+        bot = [tmp.verts.new((p[0], p[1], p[2] - thickness)) for p in outline]
+        tmp.faces.new(top)
+        tmp.faces.new(bot[::-1])
+        n = len(outline)
+        for k in range(n):
+            tmp.faces.new((top[k], bot[k], bot[(k + 1) % n], top[(k + 1) % n]))
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        bmesh.ops.triangulate(tmp, faces=tmp.faces[:])
+        return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
+
+    def sheet(self, tris, rings, colour, thickness=1.0):
+        """A flat-ish slab from top triangles (any shape, holes allowed) and its boundary rings, extruded down by
+        `thickness`: top faces up, sides along every ring."""
+        tmp = bmesh.new()
+        verts = {}
+
+        def v(p, dz=0.0):
+            key = (round(p[0], 4), round(p[1], 4), round(p[2] - dz, 4), dz)
+            if key not in verts:
+                verts[key] = tmp.verts.new((p[0], p[1], p[2] - dz))
+            return verts[key]
+
+        for t in tris:
+            area = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])
+            if abs(area) < 1e-6:
+                continue
+            if area < 0:
+                t = [t[0], t[2], t[1]]
+            tmp.faces.new([v(p) for p in t])
+            tmp.faces.new([v(p, thickness) for p in t[::-1]])
+        for ring in rings:
+            for k in range(len(ring)):
+                a, b = ring[k], ring[(k + 1) % len(ring)]
+                if a == b:
+                    continue
+                try:
+                    tmp.faces.new((v(a), v(a, thickness), v(b, thickness), v(b)))
+                except ValueError:
+                    pass
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        bmesh.ops.triangulate(tmp, faces=tmp.faces[:])
+        return self._merge(tmp, colour, Matrix.Identity(4), 0, 1)
+
     def done(self, location=(0, 0, 0), sharp=35) -> bpy.types.Object:
         if self.flat and self.factory:
             print("ZONE", self.name, self.factory)

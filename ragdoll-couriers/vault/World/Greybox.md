@@ -104,3 +104,23 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
      sample on each side, with per-vertex heights.
   5. Add `Mesh.cap(points, colour, thickness)` to `art/lib.py`, like `prism` but in 3D.
   6. Then re-export, re-import, and check the junctions from the player's view.
+
+## Junctions, 12 Dec 2026 (state at wrap-up)
+- **Built:** junctions are shapely unions of arm strips and curved fillets (`junctions()` in `world_roads.py`), each road's
+  share emitted greatest-rank first, heights exact at seams; lesser roads tucked 0.15 under greater ones.
+- **Owner found in Studio (export of the morning):** no pavement where junction corners meet the river, quays with no
+  pavement, centre lines turning into triangles on sloping bends, crossings running into kerbs.
+- **Fixed in code, NOT yet exported or seen in Studio:**
+  - every junction gets a kerb + pavement ring round its whole edge (`shape.buffer`), minus the road surfaces;
+  - quays have town pavements, with the stone deck starting past them;
+  - `band()` judges "same level" locally (it laid pavement over a ramp above a quay junction);
+  - markings and zebra stripes are lifted by however far the twisted asphalt quad folds above them.
+- **Checker:** `tools/roadcheck/ocheck.py` (run with Blender: `blender -b -P tools/roadcheck/ocheck.py` from
+  `art/map`; `VIEWS="x,z;..."` writes top-down plots). It now reports bare junction edges and buried markings too.
+  Last run: holes 0, pavement on road 0, notches 0, buried markings 110 (12 places, was 231), bare junction edges 661
+  (44 places, unchanged: Old Town (9465,-458) and the Snowpeak switchbacks (11071,-1889) are the worst; cause not
+  found yet), flicker 29, steps 31.
+- **Haiku tour:** 84 of 177 junctions screenshot in Studio before it was stopped: 42 OK, 22 defects, 20 unclear. List in
+  [[Junction Tour 2026-12-12]]. Most defects are the bare-edge kind above; one (9713,66) is a kit prop with a traffic
+  light standing in a junction.
+- **Next:** find the bare-edge cause, get every check to 0, export, import, re-run the Haiku tour on all 177.

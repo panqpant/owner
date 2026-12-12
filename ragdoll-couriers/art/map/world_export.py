@@ -240,15 +240,13 @@ def grade_roads(roads, Fg, sea, wet, iters=30000):
     junctions = 0
     for idx, (x, z) in enumerate(xz):
         k = owner[idx]
-        if roads[k][1] == "quay":
-            continue  # quays pass under bridges and beside streets
-        wd = sp.KINDS[roads[k][1]][0]
+        wd = sp.KINDS[roads[k][1]][0]  # quays too: they meet streets at junctions (bridges clear by HEADROOM)
         best = {}
         for ci in range(int(x // 24) - 2, int(x // 24) + 3):
             for cj in range(int(z // 24) - 2, int(z // 24) + 3):
                 for o in hashed.get((ci, cj), ()):
                     ko = owner[o]
-                    if ko == k or roads[ko][1] == "quay":
+                    if ko == k:
                         continue
                     d = math.dist((x, z), xz[o])
                     if d < (wd + sp.KINDS[roads[ko][1]][0]) / 2 and abs(h[o] - h[idx]) < HEADROOM and d < best.get(ko, (1e9,))[0]:
@@ -464,7 +462,7 @@ def main():
         deep = max(abs(y - Fg0.at(x, z)) for x, y, z in r["line"])
         if deep > 30:
             cuts.append((r["name"], round(deep)))
-    out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"]) for v in q]) for r in graded]
+    out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q]) for r in graded]
 
     os.makedirs(OUT, exist_ok=True)
     rows = encode_rows(H, mat)
