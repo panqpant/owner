@@ -171,6 +171,25 @@ def untangle(roads):
                 ax, az, bx, bz = a1[0] - a0[0], a1[1] - a0[1], b1.x - b0.x, b1.y - b0.y
                 if abs(ax * bx + az * bz) > 0.85 * (math.hypot(ax, az) * math.hypot(bx, bz) or 1):
                     inside[m] = (lb, hb)
+        # an end that starts on another road and runs on inside its surface (the east motorway started on the ring
+        # and ran back along it, a 1.4-stud ledge): trim it back to where it leaves that surface
+        for ends in (range(len(pts)), range(len(pts) - 1, -1, -1)):
+            ends = list(ends)
+            for j, (_, kind2, _) in enumerate(roads):
+                if j == i or lines[j] is None or lines[j].distance(Point(pts[ends[0]])) > 1:
+                    continue
+                hb = sp.KINDS[kind2][0] / 2
+                p0, p1 = pts[ends[0]], pts[ends[min(2, len(ends) - 1)]]
+                lb = lines[j]
+                sb = lb.project(Point(p0))
+                b0, b1 = lb.interpolate(max(sb - 2, 0)), lb.interpolate(min(sb + 2, lb.length))
+                ax, az, bx, bz = p1[0] - p0[0], p1[1] - p0[1], b1.x - b0.x, b1.y - b0.y
+                if abs(ax * bx + az * bz) < 0.7 * (math.hypot(ax, az) * math.hypot(bx, bz) or 1):
+                    continue  # an ordinary T: it leaves across the road
+                for m in ends:
+                    if lines[j].distance(Point(pts[m])) >= hb - 1:
+                        break
+                    inside[m] = inside[m] or (lines[j], hb)
         # only a real run along it counts: a road crossing at a shallow angle passes through in a few samples
         m = 0
         while m < len(pts):

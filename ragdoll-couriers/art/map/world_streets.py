@@ -22,6 +22,7 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.modules.setdefault("lib", types.ModuleType("lib"))  # world_roads' geometry helpers don't need Blender
+import world_roads  # noqa: E402
 from world_roads import Index, Road, load_plan, load_terrain, runs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -84,10 +85,15 @@ class Spots:
         self.taken.setdefault((int(x // 20), int(z // 20)), []).append((x, z, r))
 
 
+CUTS = {}  # road idx: samples inside a junction's surface (world_roads.junctions), filled by main()
+
+
 def mouths(road, index):
-    """Samples just outside each junction on this road: (k, +1 heading into the junction / -1 away)."""
+    """Samples just outside each junction on this road: (k, +1 heading into the junction / -1 away). Outside the
+    whole junction surface, curved corners included: past only the crossing roads, a light stood on the asphalt."""
     n = len(road.pts)
-    clear = [not index.covering(road.pts[k][0], road.pts[k][2], road, 1.0) for k in range(n)]
+    cut = CUTS.get(road.idx, ())
+    clear = [k not in cut and not index.covering(road.pts[k][0], road.pts[k][2], road, 1.0) for k in range(n)]
     out = []
     for k in range(1, n):
         if clear[k] != clear[k - 1]:
@@ -411,6 +417,7 @@ def main():
     ground = load_terrain(plan)
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
     index = Index(roads)
+    CUTS.update(world_roads.junctions(roads, index)[0])
     spots = Spots(roads, index, plan["buildings"], ground)
     rng = random.Random("streets")
     props, walks, car_loops, paved = [], [], [], []

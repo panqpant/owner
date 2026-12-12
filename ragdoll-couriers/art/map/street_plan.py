@@ -543,9 +543,16 @@ def world_roads(names):
         if closed:
             line.append(line[0])
         elif snapped != pts:
+            def ahead(a, b, q):  # the stub from b to q carries on the way a -> b runs (not back on itself)
+                return (b[0] - a[0]) * (q[0] - b[0]) + (b[1] - a[1]) * (q[1] - b[1]) >= 0
+
             if snapped[0] != pts[0]:
+                while len(line) > 2 and not ahead(line[1], line[0], snapped[0]):
+                    line.pop(0)  # the spline ran past the join: stop it short instead of doubling back
                 line.insert(0, snapped[0])
             if snapped[-1] != pts[-1]:
+                while len(line) > 2 and not ahead(line[-2], line[-1], snapped[-1]):
+                    line.pop()
                 line.append(snapped[-1])
         kind = {"motorway": "motorway", "main": "avenue", "mountain": "street", "lane": "lane", "trail": "trail"}[style]
         out.append((n, kind, line, True))

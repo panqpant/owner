@@ -313,10 +313,12 @@ def relax(tris, held, passes=300):
             y[a] = t[i][1]
             nbr.setdefault(a, set()).add(b)
             nbr.setdefault(b, set()).add(a)
-    free = [k for k in y if not held(k)]
+    # weighted by 1/distance: with equal weights a vertex a fraction of a stud from a held one settled to its far
+    # neighbours' height instead, a micro-step (thousands of them read as dark creases)
+    w = {k: [(n, 1.0 / max(math.dist(k, n), 0.01)) for n in nbr[k]] for k in y if not held(k)}
     for _ in range(passes):
-        for k in free:
-            y[k] = sum(y[n] for n in nbr[k]) / len(nbr[k])
+        for k, ns in w.items():
+            y[k] = sum(y[n] * c for n, c in ns) / sum(c for _, c in ns)
     return [[(p[0], y[key(p)], p[2]) for p in t] for t in tris]
 
 
@@ -495,7 +497,7 @@ def junctions(roads, index):
         for a in arms:
             CORES.setdefault(a["road"].idx, []).append((a["s"], max(a["trim"], 0.0) + 1.0))
         # the surface: every arm's strip from the meeting point to its end, plus the curved corners, as one union
-        pieces, corner_list, known, strips, fillets = [], [], {}, [], []
+        pieces, corner_list, known, strips, fillets, soft = [], [], {}, [], [], set()
         for a in arms:
             road, sign = a["road"], a["sign"]
             (px, py, pz), (dx, dz) = point_at(road, a["s"])
@@ -523,11 +525,12 @@ def junctions(roads, index):
                 fillets.append(pieces[-1])
                 for q in inner:
                     known[(round(q[0], 3), round(q[2], 3))] = q[1]
+                soft.update((round(q[0], 3), round(q[2], 3)) for q in inner[1:-1])  # curve, not a road's mouth
             corner_list.append((inner, outer, A["road"].town or B["road"].town))
         shape = unary_union(pieces)
         groups.append({"shape": shape, "roads": {a["road"] for a in arms}, "cut": [(a["road"].idx, a["cut"]) for a in arms],
                        "corners": corner_list, "y": sum(a["c"][1] for a in arms) / m, "known": known,
-                       "strips": strips, "fillets": fillets})
+                       "strips": strips, "fillets": fillets, "soft": soft})
     # meetings whose surfaces touch become one piece (a corner of one would otherwise lie on the other)
     merged = True
     while merged:
@@ -544,6 +547,7 @@ def junctions(roads, index):
                     gi["known"].update(gj["known"])
                     gi["strips"] += gj["strips"]
                     gi["fillets"] += gj["fillets"]
+                    gi["soft"] |= gj["soft"]
                     del groups[j]
                     merged = True
                     break
@@ -607,7 +611,7 @@ def junctions(roads, index):
         def held(k):
             if shape.boundary.distance(Point(k)) > 0.05:
                 return False
-            if k in g["known"]:
+            if k in g["known"] and k not in g["soft"]:
                 return True
             for ang in range(0, 360, 45):  # road surface just outside this edge point: a road leaves here
                 qx, qz = k[0] + 0.6 * math.cos(math.radians(ang)), k[1] + 0.6 * math.sin(math.radians(ang))
@@ -651,6 +655,8 @@ def build(plan, ground):
         cx = sum(p[0] for p in rings[0]) / len(rings[0])
         cz = sum(p[2] for p in rings[0]) / len(rings[0])
         ch.mesh(cx, cz, "a").sheet([[to_blender(p) for p in t] for t in tris], [[to_blender(p) for p in r] for r in rings], colour, 1.0)
+    jtris = [t for tris, _, _ in polys for t in tris]  # every junction surface triangle, for markings in the arms
+    jtree = STRtree([Polygon([(p[0], p[2]) for p in t]).buffer(0.01) for t in jtris])
     # every road surface in plan, with its level: pavements and shoulders are cut exactly around them
     surfaces, tris_of = [], {}
 
@@ -841,6 +847,10 @@ def build(plan, ground):
                         for tri in ((a, b, c), (a, c, e), (a, b, e), (b, c, e)):
                             if in_tri(tri, x, z):
                                 worst = max(worst, tri_y(tri, x, z) - y)
+                        if k in cut:  # in a junction's arm: the (smoothed) junction surface may sit above the line
+                            for i2 in jtree.query(Point(x, z)):
+                                if in_tri(jtris[i2], x, z) and abs(tri_y(jtris[i2], x, z) - y) < 2:
+                                    worst = max(worst, tri_y(jtris[i2], x, z) - y)
                 seg[k] = worst
             return [lower[k] - max(seg[max(k - 1, 0)], seg[k]) for k in range(n)]
 
