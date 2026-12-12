@@ -264,6 +264,42 @@ def region_of(outline):
     return unary_union([g for g in getattr(fixed, "geoms", [fixed]) if g.geom_type in ("Polygon", "MultiPolygon")])
 
 
+def split_t_vertices(tris):
+    """Re-triangulate every triangle with another triangle's corner partway along one of its edges, so all the
+    pieces of a junction share their corners: otherwise each edge runs straight past that corner's height and
+    leaves a crack (a dark sliver in game)."""
+    verts = {(round(p[0], 3), round(p[2], 3)): p for t in tris for p in t}
+    grid = {}
+    for p in verts.values():
+        grid.setdefault((int(p[0] // 8), int(p[2] // 8)), []).append(p)
+    out = []
+    for t in tris:
+        ring = []
+        for i in range(3):
+            a, b = t[i], t[(i + 1) % 3]
+            ring.append(a)
+            dx, dz = b[0] - a[0], b[2] - a[2]
+            ln2 = dx * dx + dz * dz
+            if ln2 < 1e-9:
+                continue
+            on = []
+            for gx in range(int(min(a[0], b[0]) // 8), int(max(a[0], b[0]) // 8) + 1):
+                for gz in range(int(min(a[2], b[2]) // 8), int(max(a[2], b[2]) // 8) + 1):
+                    for p in grid.get((gx, gz), ()):
+                        s = ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / ln2
+                        if 1e-4 < s < 1 - 1e-4 and abs((p[0] - a[0]) * dz - (p[2] - a[2]) * dx) / math.sqrt(ln2) < 0.02:
+                            on.append((s, p))
+            ring += [p for _, p in sorted(on)]
+        if len(ring) == 3:
+            out.append(t)
+            continue
+        # a fan from the centre (in the triangle's own plane): always valid in a convex triangle, and the new
+        # vertex is interior, so it meets nothing else
+        c = tuple(sum(p[i] for p in t) / 3 for i in range(3))
+        out += [[c, ring[i], ring[(i + 1) % len(ring)]] for i in range(len(ring))]
+    return out
+
+
 def junctions(roads, index):
     """Where a road meets a greater one at the same level, the greater road stays whole and the lesser one stops
     exactly at its edge: the cut samples, plus an end cap from the last kept sample to where each edge meets the
@@ -513,7 +549,6 @@ def junctions(roads, index):
         # each road's share, greatest first: its own strips minus what greater roads already took, so every piece
         # follows its own road's slope; the corners fill what's left. Seams take the greater road's height.
         vh, done, owners, tris = {}, None, [], []
-
         def emit(region, own):
             for t in constrained_delaunay_triangles(region).geoms if not region.is_empty else []:
                 tri = []
@@ -544,6 +579,7 @@ def junctions(roads, index):
         for piece in rest.geoms if hasattr(rest, "geoms") else [rest]:
             if piece.geom_type == "Polygon" and piece.area > 0.01:
                 emit(piece, None)
+        tris[:] = split_t_vertices(tris)
         rings = []
         for part in parts:
             for ring in [part.exterior, *part.interiors]:

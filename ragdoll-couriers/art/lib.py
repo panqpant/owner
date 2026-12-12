@@ -348,10 +348,12 @@ class Mesh:
             if area < 0:
                 t = [t[0], t[2], t[1]]
             top = [v(p) for p in t]
-            if len(set(top)) < 3:
-                continue  # a sliver whose corners round to the same vertex
+            if len(set(top)) < 3 or tmp.faces.get(top):
+                continue  # a sliver whose corners round to the same vertex, or one already laid
             tmp.faces.new(top)
-            tmp.faces.new([v(p, thickness) for p in t[::-1]])
+            bottom = [v(p, thickness) for p in t[::-1]]
+            if not tmp.faces.get(bottom):
+                tmp.faces.new(bottom)
         for ring in rings:
             for k in range(len(ring)):
                 a, b = ring[k], ring[(k + 1) % len(ring)]
