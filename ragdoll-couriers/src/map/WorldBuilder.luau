@@ -19,6 +19,16 @@ local MATERIALS = {
 	[6] = Enum.Material.Sand, -- seabed, water to 0
 	[7] = Enum.Material.Ground, -- riverbed, water 8 above it
 }
+local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
+	[Enum.Material.Grass] = "6cc04a", -- grass
+	[Enum.Material.LeafyGrass] = "5aad3f",
+	[Enum.Material.Sand] = "e8d39a", -- sand
+	[Enum.Material.Sandstone] = "d2a679", -- tan
+	[Enum.Material.Rock] = "a8a29a", -- stone
+	[Enum.Material.Snow] = "f4f4f8", -- white
+	[Enum.Material.Ground] = "9c7a55",
+	[Enum.Material.Pavement] = "c9c6c0",
+}
 local ROAD_LOOK = {
 	motorway = { "3a3d42", Enum.Material.Asphalt },
 	avenue = { "45484d", Enum.Material.Asphalt },
@@ -188,6 +198,21 @@ function WorldBuilder.build(offset: Vector3?)
 	end
 
 	local terrain = workspace.Terrain
+	-- cartoon ground like the old map's palette meshes: flat colours, no grass blades, no material textures
+	terrain.Decoration = false
+	terrain.WaterColor = Color3.fromHex("3f9be0")
+	local materialService = game:GetService("MaterialService")
+	for material, hex in CARTOON do
+		local name = "Cartoon" .. material.Name
+		if not materialService:FindFirstChild(name) then
+			local variant = Instance.new("MaterialVariant")
+			variant.Name = name
+			variant.BaseMaterial = material
+			variant.Parent = materialService
+		end
+		materialService:SetBaseMaterialOverride(material, name)
+		terrain:SetMaterialColor(material, Color3.fromHex(hex))
+	end
 	local started = os.clock()
 	for cz = 0, extent - 1, CHUNK do
 		for cx = 0, extent - 1, CHUNK do
