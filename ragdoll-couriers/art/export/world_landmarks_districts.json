@@ -1,0 +1,98 @@
+{
+ "triangles": 54832,
+ "parts": {
+  "World_port_city_lm_0": {
+   "triangles": 9256,
+   "centre": [
+    1791.719,
+    43.65,
+    3465.148
+   ]
+  },
+  "World_pinecrest_lm_0": {
+   "triangles": 6874,
+   "centre": [
+    4613.83,
+    87.92,
+    2473.31
+   ]
+  },
+  "World_old_town_lm_0": {
+   "triangles": 5744,
+   "centre": [
+    2336.749,
+    56.35,
+    2582.818
+   ]
+  },
+  "World_suburbs_lm_0": {
+   "triangles": 3008,
+   "centre": [
+    2708.699,
+    26.093,
+    3634.885
+   ]
+  },
+  "World_business_park_lm_0": {
+   "triangles": 1410,
+   "centre": [
+    3795.082,
+    36.75,
+    3007.611
+   ]
+  },
+  "World_industrial_lm_0": {
+   "triangles": 6434,
+   "centre": [
+    2160.969,
+    78.907,
+    3731.311
+   ]
+  },
+  "World_millbrook_lm_0": {
+   "triangles": 3200,
+   "centre": [
+    2222.155,
+    36.75,
+    2145.027
+   ]
+  },
+  "World_gullhaven_lm_0": {
+   "triangles": 1492,
+   "centre": [
+    1631.639,
+    8.597,
+    919.289
+   ]
+  },
+  "World_dust_creek_lm_0": {
+   "triangles": 3184,
+   "centre": [
+    4416.488,
+    45.85,
+    3533.404
+   ]
+  },
+  "World_beach_lm_0": {
+   "triangles": 10104,
+   "centre": [
+    3261.511,
+    16.886,
+    5395.302
+   ]
+  },
+  "World_snowpeak_lm_0": {
+   "triangles": 4126,
+   "centre": [
+    4170.817,
+    340.151,
+    845.422
+   ]
+  }
+ },
+ "size_studs": [
+  3294.15,
+  385.0,
+  4803.31
+ ]
+}

@@ -205,3 +205,11 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
   - Junction approaches now have a straight-ahead arrow in the inbound lane before every stop line (428 in total). Streets, lanes and quays get double dashed give-way lines; avenues keep the solid stop line.
   - The arrows and give-way dashes are on the `_d` layer. They overflowed the 19k-triangle limit on Downtown's `_a` chunk.
   - Checked in Play.
+
+## Landmark set pieces, 13 Dec 2026 (step 8.2)
+- 33 Blender set pieces replace the lilac stand-in blocks outside Downtown. Only the 3 Wobble Works garages are still stand-ins (they're the step 7 drive-in tuning garage and need their own design).
+- `art/map/landmarks/<group>.py` (towns, harbour, industry, mountains) each export `PIECES = {plan name: fn(kit, l, ctx)}`; `world_landmarks.py` loads them all. A landmark belongs to the district of its nearest building.
+- `ctx.clear_spot(..., half_w, half_l, reach)` moves a footprint off roads, junctions and buildings (several plan spots sat on the asphalt). `ctx.ground` gives the terrain height and `ctx.water` the water surface (sea 0, rivers and lakes 8 over their bed).
+- `blender -b -P world_landmarks.py -- all` builds `world_landmarks_districts.fbx` (one mesh per district) and a `<Title>Landmarks.luau` per district. `-- <sheet> --preview --only="Name"` previews one landmark.
+- In Studio: Import 3D, then move each `World_<sheet>_lm_<i>` into `ServerStorage.World<Title>Landmarks`, anchor it and give it the palette SurfaceAppearance. WorldBuilder places every district's set and hides the stand-ins in `replaces`.
+- Reused approved designs: church, clock tower, school, shop, lighthouse, fish market, gantry crane and tower crane.
