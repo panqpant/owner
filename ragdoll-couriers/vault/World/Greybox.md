@@ -199,3 +199,7 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
   - Port City reads more like offices than a harbour.
   - Pinecrest roof overhangs are shallow.
   - No log cabins have been confirmed built.
+- **13 Dec, later:**
+  - Windows switched from `glass` (white in Roblox, because the palette atlas has no transparency) to `tint`. Checked in Play.
+  - Road markings: streets, quays and lanes now get solid edge lines plus centre dashes (`world_roads.py`, `line()` calls). Alleys, cobbles and trails stay unmarked.
+  - Junction interiors are still plain asphalt. Lane arrows or give-way lines on the approaches are the next step if they still look bare.
