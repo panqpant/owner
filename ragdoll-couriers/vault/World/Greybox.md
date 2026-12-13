@@ -124,3 +124,17 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   [[Junction Tour 2026-12-12]]. Most defects are the bare-edge kind above; one (9713,66) is a kit prop with a traffic
   light standing in a junction.
 - **Next:** find the bare-edge cause, get every check to 0, export, import, re-run the Haiku tour on all 177.
+
+## Roads, 13 Dec 2026
+- **Full check:** holes 0, pavement on road 0, notches 0, bare junction edges 0, buried markings 0; steps 9 (was 33)
+  after tighter grading between nearby roads (`STEP + 0.005 * d` in `world_export.py`); flicker 8, folds 619.
+- **Owner found in Studio:** props, a railing and pedestrians on the road; traffic floating or sinking on slopes.
+  - **Traffic:** `Traffic.client` raycasts onto the road meshes at both axles and pitches the car to match. The meshes now
+    live in `World.Roads.Art` with CanQuery on, so the rays ignore the invisible collision slabs.
+  - **Props and walks:** `world_streets.py` rejects spots on any junction surface (`junctions()[4]`, the `under_junction`
+    test), not just other roads. Result: 96 lamps, 68 trees, 6 flowerbeds and 18 walks fewer; 0 of 947 props left on a
+    road or junction.
+  - **Quay walls and railings:** these stop where another road or a junction meets the quay (`wall_ok` in
+    `world_roads.py`); before, they ran straight across the joining road.
+- **Studio raycast checks:** road meshes need CanQuery on (they have it now) or rays hit the collision slabs. Pavement
+  sits 0.4 above the asphalt, so a "step" scan must ignore jumps of about 0.4.

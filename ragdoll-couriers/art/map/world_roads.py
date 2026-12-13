@@ -983,7 +983,17 @@ def build(plan, ground):
                     near = sorted(r[0] for r in reach[max(0, k - 4) : k + 5] if r)
                     smooth.append(near[len(near) // 2] if near else None)
                 walk = road.hw + 5.0  # the pavement's outer edge
-                for run in runs(ks, lambda k: smooth[k] is not None and smooth[k] > walk + 1):
+                def wall_ok(k):
+                    if smooth[k] is None or smooth[k] <= walk + 1:
+                        return False
+                    (x, y, z), (lx, lz) = road.frame(k)
+                    for dd in (walk, smooth[k]):  # stop at another road's mouth or a junction: it would wall it off
+                        px, pz = x + lx * side * dd, z + lz * side * dd
+                        if index.covering(px, pz, road, 1.0, y) or under_junction(px, pz, y, 1.0):
+                            return False
+                    return True
+
+                for run in runs(ks, wall_ok):
                     for a in range(0, len(run) - 1, 24):
                         seg = run[a : a + 25]
                         if len(seg) < 2:

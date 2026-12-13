@@ -43,10 +43,11 @@ def taxi():
     paint, body = Mesh("Paint"), Mesh("Body")
     paint.box((6.2, 11, 2.6), (0, 0, 2.2), bevel=0.6, segments=3)
     paint.box((5.6, 6.2, 2.4), (0, -1.0, 4.4), bevel=0.7, segments=3)
-    body.box((5.0, 0.2, 1.9), (0, 2.05, 4.4), "glass", rot=(-35, 0, 0), bevel=0.05)
-    body.box((5.0, 0.2, 1.8), (0, -4.05, 4.4), "glass", rot=(20, 0, 0), bevel=0.05)
+    # glass sits flush on the cabin's flat faces (inside its 0.7 bevel): bigger or tilted plates stuck out at the corners
+    body.box((4.0, 0.2, 0.95), (0, 2.12, 4.4), "glass", bevel=0.05)
+    body.box((4.0, 0.2, 0.95), (0, -4.12, 4.4), "glass", bevel=0.05)
     for sx in (-1, 1):
-        body.box((0.2, 4.8, 1.6), (sx * 2.82, -0.9, 4.45), "glass", bevel=0.05)
+        body.box((0.2, 4.6, 0.95), (sx * 2.82, -1.0, 4.4), "glass", bevel=0.05)
         body.cyl(0.45, 0.2, (sx * 2.2, 5.48, 2.6), "headlight", rot=(90, 0, 0), segments=14, bevel=0.03)
         body.box((1.0, 0.2, 0.5), (sx * 2.2, -5.48, 2.8), "taillight", bevel=0.05)
         for k in range(10):  # checker band
