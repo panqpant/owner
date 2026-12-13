@@ -36,6 +36,7 @@ type Car = {
 	parts: { BasePart },
 	rest: { CFrame },
 	crushedUntil: number?, -- flattened by your Monster Truck (only on your screen) until then
+	axleY: { number }?, -- last road height under the front and back axle, and frames held (see axleHit)
 	fullSize: { Vector3 }?,
 }
 local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
@@ -212,6 +213,24 @@ local roadParams = RaycastParams.new()
 roadParams.FilterType = Enum.RaycastFilterType.Include
 local AXLE = 3 -- shortcut: one half-wheelbase for every car; per-asset if buses visibly clip
 
+-- The road height under one axle. Even with precise collision a road mesh has a few patches where the ray falls
+-- through to the slab's underside (1 stud lower); a downhill drops ~0.1 a frame at traffic speed, so a sudden drop
+-- of more than 0.6 holds the last height, for at most 15 frames (a car put back on its route may really be lower).
+local function axleHit(car: Car, i: number, at: Vector3): Vector3?
+	local hit = workspace:Raycast(at + Vector3.yAxis * 6, Vector3.yAxis * -14, roadParams)
+	local mem = car.axleY or { 0, 0, 0, 0 }
+	car.axleY = mem
+	local last, held = mem[i], mem[i + 2]
+	if hit and (last == 0 or hit.Position.Y > last - 0.6 or held >= 15) then
+		mem[i], mem[i + 2] = hit.Position.Y, 0
+		return hit.Position
+	elseif last ~= 0 then
+		mem[i + 2] = held + 1
+		return Vector3.new(at.X, last, at.Z)
+	end
+	return nil
+end
+
 -- Traffic gives way: a car stops for a rider or another car close ahead in its lane, then drives up
 -- to CATCH_UP faster until it's back on its shared position, so players stay nearly in sync.
 -- At crossings a car only waits for a lower-numbered car (or one straight ahead, same way): no deadlocks.
@@ -261,7 +280,7 @@ RunService.Heartbeat:Connect(function(dt)
 				car.model:Destroy()
 				car.model = nil
 			end
-			car.pos, car.lag = nil, 0 -- out of sight it's simply back on schedule
+			car.pos, car.lag, car.axleY = nil, 0, nil -- out of sight it's simply back on schedule
 			continue
 		end
 		-- face a couple of studs ahead so corners turn smoothly instead of in steps
@@ -307,12 +326,12 @@ RunService.Heartbeat:Connect(function(dt)
 		local pos, look = car.pos :: Vector3, car.look :: Vector3
 		-- the loop points are sparse plan heights: sit the car on the road mesh under its axles, pitched to match
 		if roadArt then
-			local front = workspace:Raycast(pos + look * AXLE + Vector3.yAxis * 6, Vector3.yAxis * -14, roadParams)
-			local back = workspace:Raycast(pos - look * AXLE + Vector3.yAxis * 6, Vector3.yAxis * -14, roadParams)
+			local front = axleHit(car, 1, pos + look * AXLE)
+			local back = axleHit(car, 2, pos - look * AXLE)
 			if front and back then
-				pos, look = (front.Position + back.Position) / 2, (front.Position - back.Position).Unit
+				pos, look = (front + back) / 2, (front - back).Unit
 			elseif front or back then
-				pos = Vector3.new(pos.X, ((front or back) :: RaycastResult).Position.Y, pos.Z)
+				pos = Vector3.new(pos.X, ((front or back) :: Vector3).Y, pos.Z)
 			end
 		end
 		local velocity = if stopped or jammed then Vector3.zero else look * car.speed
