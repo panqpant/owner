@@ -165,18 +165,53 @@ def spiral(kit, l, plan, roads):
 
 UNDER_JUNCTION = [lambda x, z, y, pad=0.0: False]  # world_roads.junctions' test, set by main()
 CLEAR = [None]  # (road index, buildings), set by main()
+TERRAIN = [None]  # world_roads.load_terrain's at(x, z) -> (ground height, material), set by main()
 
 
-def clear_spot(x, y, z, ux, uz, vx, vz):
-    """The nearest spot (rings out to 80 studs) where a 10 x 16 entrance stands clear of every road, junction and
-    building: the street plan's points landed some entrances on the asphalt. Height: the pavement beside the road."""
+def ground(x, z):
+    """Terrain height at plan (x, z)."""
+    return TERRAIN[0](x, z)[0]
+
+
+def water(x, z):
+    """Water surface height at plan (x, z), or None on dry land: the sea is at 0, rivers and lakes 8 over their bed
+    (WorldBuilder's terrain: material 6 sea, 7 river/lake)."""
+    h, m = TERRAIN[0](x, z)
+    return 0.0 if m == 6 else (h + 8 if m == 7 else None)
+
+
+def pieces():
+    """Landmark builders by plan landmark name, from art/map/landmarks/*.py (each module: PIECES = {name: fn}).
+    fn(kit, l, ctx): l the plan landmark ({n, k, p, r}); ctx has plan, roads, index, grid_dir, clear_spot, ground,
+    sheet."""
+    import importlib
+    import pkgutil
+
+    import landmarks as pkg
+
+    out = {}
+    for m in pkgutil.iter_modules(pkg.__path__):
+        mod = importlib.import_module(f"landmarks.{m.name}")
+        for name, fn in getattr(mod, "PIECES", {}).items():
+            assert name not in out, f"{name} built twice ({m.name})"
+            out[name] = fn
+    return out
+
+
+def clear_spot(x, y, z, ux, uz, vx, vz, half_w=5.5, half_l=8.5, reach=80):
+    """The nearest spot (rings out to `reach` studs) where a footprint 2*half_w (along v) x 2*half_l (along u) stands
+    clear of every road, junction and building: the street plan's points landed many landmarks on the asphalt.
+    Height: the pavement beside the nearest road (the ground's height on open land: TERRAIN[0])."""
     from world_streets import in_quad
 
     index, blds = CLEAR[0]
+    na, nb = max(2, int(half_w // 4) + 1), max(2, int(half_l // 4) + 1)
+    us = [-half_w + 2 * half_w * i / na for i in range(na + 1)]
+    ls = [-half_l + 2 * half_l * i / nb for i in range(nb + 1)]
 
     def ok(cx, cz):
-        for a in (-5.5, 0, 5.5):
-            for b in (-8.5, 0, 8.5):
+        for a in us:
+            for b in ls:
                 px, pz = cx + vx * a + ux * b, cz + vz * a + uz * b
                 if index.covering(px, pz, None, 1.0) or UNDER_JUNCTION[0](px, pz, y, 1.0):
                     return False
@@ -184,13 +219,13 @@ def clear_spot(x, y, z, ux, uz, vx, vz):
                     return False
         return True
 
-    for r in range(0, 81, 4):
+    for r in range(0, reach + 1, 4):
         for a in range(0, 360, 15 if r else 360):
             cx, cz = x + r * math.cos(math.radians(a)), z + r * math.sin(math.radians(a))
             if ok(cx, cz):
                 near = min(index.near(cx, cz, 3), key=lambda rk: math.hypot(rk[0].pts[rk[1]][0] - cx, rk[0].pts[rk[1]][2] - cz), default=None)
                 return cx, (near[0].pts[near[1]][1] + 0.4 if near else y), cz
-    print(f"subway at {x:.0f},{z:.0f}: no clear spot within 80 studs")
+    print(f"landmark at {x:.0f},{z:.0f}: no clear {2 * half_w:.0f} x {2 * half_l:.0f} spot within {reach} studs")
     return x, y, z
 
 
@@ -352,11 +387,18 @@ def monorail(kit, stations, roads, index, sheet):
 
 
 def main():
+    """`-- <sheet>` builds one district's set pieces into world_landmarks_<sheet>.fbx; `-- all` builds every district
+    but Downtown into one world_landmarks_districts.fbx (one Studio import; meshes are named World_<sheet>_lm_<i>)."""
+    from types import SimpleNamespace
+
+    from world_buildings import SHEETS
+
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     sheet = next((a for a in args if not a.startswith("--")), "downtown")
+    only = next((a.split("=", 1)[1] for a in args if a.startswith("--only=")), None)  # one landmark name, previews
     global PLAN_BUILDINGS, TOWERS
     plan = load_plan()
-    load_terrain(plan)
+    TERRAIN[0] = load_terrain(plan)
     PLAN_BUILDINGS = plan["buildings"]
     TOWERS = [l for l in plan["landmarks"] if l["k"] in ("tower", "spiral")]
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
@@ -364,50 +406,66 @@ def main():
     UNDER_JUNCTION[0] = world_roads.junctions(roads, index)[4]
     CLEAR[0] = (index, plan["buildings"])
     lib.reset()
-    kit = Kit(sheet)
+    built = pieces()
+    ctx = SimpleNamespace(plan=plan, roads=roads, index=index, grid_dir=lambda x, z: grid_dir(plan, x, z),
+                          clear_spot=clear_spot, ground=ground, water=water)
+
     def sheet_of(l):  # a landmark belongs to the sheet of its nearest building
         x, _, z = l["p"]
         return min(plan["buildings"], key=lambda b: (b["c"][0] - x) ** 2 + (b["c"][1] - z) ** 2)["s"]
 
-    mine = [l for l in plan["landmarks"] if sheet_of(l) == sheet]
-    replaced = []
-    for l in mine:
-        if l["k"] == "tower":
-            parcel_tower(kit, l, plan)
-        elif l["k"] == "spiral":
-            spiral(kit, l, plan, [r for r in roads if r.kind != "motorway"])
-        elif l["k"] == "subway":
-            subway(kit, l, plan)
-        else:
-            continue
-        replaced.append(l["n"])
-    stations = [l for l in mine if l["k"] == "station"]
-    if stations:
-        length, n = monorail(kit, stations, roads, index, sheet)
-        replaced += [s["n"] for s in stations]
-        print(f"monorail: {length:.0f} studs, {n} beam pieces")
-    objs = [m.done(sharp=40) for m in kit.meshes if len(m.bm.faces)]
-    big = [(o.name, lib.tris([o])) for o in objs if lib.tris([o]) > 19000]
-    assert not big, big
-    print(f"{sheet} landmarks: {sorted(set(replaced))}, {len(objs)} meshes, {lib.tris(objs)} triangles, {len(kit.boxes)} collision boxes")
+    sheets = [s for s in SHEETS if s != "downtown"] if sheet == "all" else [sheet]
+    objs, out = [], {}
+    for s in sheets:
+        kit = Kit(s)
+        ctx.sheet = s
+        mine = [l for l in plan["landmarks"] if sheet_of(l) == s and (only is None or l["n"] == only)]
+        replaced = []
+        for l in mine:
+            if l["k"] == "tower" and l["n"] == "Parcel Tower":
+                parcel_tower(kit, l, plan)
+            elif l["k"] == "spiral":
+                spiral(kit, l, plan, [r for r in roads if r.kind != "motorway"])
+            elif l["k"] == "subway":
+                subway(kit, l, plan)
+            elif l["n"] in built:
+                built[l["n"]](kit, l, ctx)
+            else:
+                continue
+            replaced.append(l["n"])
+        stations = [l for l in mine if l["k"] == "station" and l["n"].startswith("Monorail")]
+        if stations:
+            length, n = monorail(kit, stations, roads, index, s)
+            replaced += [st["n"] for st in stations]
+            print(f"monorail: {length:.0f} studs, {n} beam pieces")
+        mine_objs = [m.done(sharp=40) for m in kit.meshes if len(m.bm.faces)]
+        big = [(o.name, lib.tris([o])) for o in mine_objs if lib.tris([o]) > 19000]
+        assert not big, big
+        missing = sorted({l["n"] for l in mine} - set(replaced))
+        print(f"{s} landmarks: {sorted(set(replaced))}, {len(mine_objs)} meshes, {lib.tris(mine_objs)} triangles, "
+              f"{len(kit.boxes)} collision boxes" + (f"; still stand-ins: {missing}" if missing else ""))
+        objs += mine_objs
+        out[s] = (kit, {o.name for o in mine_objs}, replaced)
     if "--preview" in args:
         from world_buildings import preview
 
-        preview(f"{sheet}_landmarks", objs)
+        preview(f"{sheet}_landmarks" + (f"_{only.replace(' ', '_')}" if only else ""), objs)
         return
-    info = lib.export(f"world_landmarks_{sheet}", objs)
-    name = sheet.title().replace("_", "")
-    with open(os.path.join(WORLD, f"{name}Landmarks.luau"), "w", encoding="utf-8") as f:
-        f.write("-- Generated by art/map/world_landmarks.py. Do not edit by hand.\n")
-        f.write("-- meshes: centres (world-local studs); boxes: invisible collision {x, y, z, width, height, length, facing x, y, z};\n")
-        f.write("-- replaces: plan landmarks whose greybox blocks WorldBuilder hides.\nreturn {\n\tmeshes = {\n")
-        for part, p in sorted(info["parts"].items()):
-            x, y, z = p["centre"]
-            f.write(f"\t\t{part} = Vector3.new({x}, {y}, {z}),\n")
-        f.write("\t},\n\tboxes = {\n")
-        for b in kit.boxes:
-            f.write("\t\t{" + ", ".join(str(v) for v in b) + "},\n")
-        f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n}\n")
+    info = lib.export("world_landmarks_districts" if sheet == "all" else f"world_landmarks_{sheet}", objs)
+    for s, (kit, names, replaced) in out.items():
+        name = s.title().replace("_", "")
+        with open(os.path.join(WORLD, f"{name}Landmarks.luau"), "w", encoding="utf-8") as f:
+            f.write("-- Generated by art/map/world_landmarks.py. Do not edit by hand.\n")
+            f.write("-- meshes: centres (world-local studs); boxes: invisible collision {x, y, z, width, height, length, facing x, y, z};\n")
+            f.write("-- replaces: plan landmarks whose greybox blocks WorldBuilder hides.\nreturn {\n\tmeshes = {\n")
+            for part, p in sorted(info["parts"].items()):
+                if part in names:
+                    x, y, z = p["centre"]
+                    f.write(f"\t\t{part} = Vector3.new({x}, {y}, {z}),\n")
+            f.write("\t},\n\tboxes = {\n")
+            for b in kit.boxes:
+                f.write("\t\t{" + ", ".join(str(v) for v in b) + "},\n")
+            f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n}\n")
 
 
 if __name__ == "__main__":

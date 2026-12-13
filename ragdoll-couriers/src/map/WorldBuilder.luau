@@ -532,8 +532,10 @@ function WorldBuilder.build(offset: Vector3?)
 		m:SetAttribute("Kind", l.k)
 	end
 	-- set pieces (art/map/world_landmarks.py): meshes, invisible collision boxes, and the blocks they replace hidden
-	for _, district in { "downtown" } do
-		local title = district:sub(1, 1):upper() .. district:sub(2)
+	for _, district in DISTRICTS do
+		local title = string.gsub(district, "(%a)(%w*)_?", function(a: string, rest: string)
+			return a:upper() .. rest
+		end)
 		local mod = folder:FindFirstChild(title .. "Landmarks")
 		local src = game:GetService("ServerStorage"):FindFirstChild("World" .. title .. "Landmarks")
 		if not (mod and src) then
