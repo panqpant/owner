@@ -1,0 +1,570 @@
+{
+ "triangles": 655206,
+ "parts": {
+  "World_port_city_3_6_0": {
+   "triangles": 12066,
+   "centre": [
+    1906.0,
+    46.45,
+    3219.181
+   ]
+  },
+  "World_port_city_4_6_0": {
+   "triangles": 11388,
+   "centre": [
+    2117.711,
+    49.975,
+    3241.129
+   ]
+  },
+  "World_port_city_3_7_0": {
+   "triangles": 11970,
+   "centre": [
+    1841.971,
+    44.4,
+    3695.932
+   ]
+  },
+  "World_port_city_4_6_1": {
+   "triangles": 8074,
+   "centre": [
+    2169.668,
+    49.883,
+    3211.393
+   ]
+  },
+  "World_port_city_3_6_1": {
+   "triangles": 11474,
+   "centre": [
+    1821.635,
+    47.45,
+    3279.874
+   ]
+  },
+  "World_port_city_3_7_1": {
+   "triangles": 4252,
+   "centre": [
+    1921.761,
+    51.475,
+    3745.837
+   ]
+  },
+  "World_port_city_3_6_2": {
+   "triangles": 8552,
+   "centre": [
+    1649.102,
+    44.85,
+    3367.906
+   ]
+  },
+  "World_port_city_4_7_0": {
+   "triangles": 796,
+   "centre": [
+    2007.75,
+    52.525,
+    3825.01
+   ]
+  },
+  "World_pinecrest_9_4_0": {
+   "triangles": 12528,
+   "centre": [
+    4704.475,
+    109.43,
+    2416.254
+   ]
+  },
+  "World_pinecrest_8_4_0": {
+   "triangles": 10482,
+   "centre": [
+    4462.202,
+    98.85,
+    2413.667
+   ]
+  },
+  "World_pinecrest_9_4_1": {
+   "triangles": 13734,
+   "centre": [
+    4622.485,
+    102.425,
+    2440.982
+   ]
+  },
+  "World_pinecrest_9_4_2": {
+   "triangles": 8294,
+   "centre": [
+    4662.216,
+    110.0,
+    2409.106
+   ]
+  },
+  "World_pinecrest_9_5_0": {
+   "triangles": 12112,
+   "centre": [
+    4598.67,
+    80.853,
+    2562.476
+   ]
+  },
+  "World_pinecrest_8_5_0": {
+   "triangles": 6690,
+   "centre": [
+    4481.434,
+    76.52,
+    2548.639
+   ]
+  },
+  "World_pinecrest_9_5_1": {
+   "triangles": 11226,
+   "centre": [
+    4711.482,
+    90.943,
+    2571.398
+   ]
+  },
+  "World_pinecrest_9_5_2": {
+   "triangles": 13580,
+   "centre": [
+    4701.262,
+    82.567,
+    2546.477
+   ]
+  },
+  "World_pinecrest_9_5_3": {
+   "triangles": 12038,
+   "centre": [
+    4593.946,
+    70.129,
+    2629.04
+   ]
+  },
+  "World_pinecrest_9_5_4": {
+   "triangles": 5356,
+   "centre": [
+    4728.65,
+    82.388,
+    2580.467
+   ]
+  },
+  "World_old_town_4_5_0": {
+   "triangles": 12210,
+   "centre": [
+    2385.568,
+    32.626,
+    2584.856
+   ]
+  },
+  "World_old_town_4_4_0": {
+   "triangles": 11436,
+   "centre": [
+    2393.929,
+    41.175,
+    2474.531
+   ]
+  },
+  "World_old_town_5_5_0": {
+   "triangles": 2900,
+   "centre": [
+    2511.189,
+    36.853,
+    2517.733
+   ]
+  },
+  "World_old_town_4_5_1": {
+   "triangles": 11296,
+   "centre": [
+    2421.176,
+    43.275,
+    2692.68
+   ]
+  },
+  "World_old_town_4_5_2": {
+   "triangles": 11974,
+   "centre": [
+    2313.922,
+    36.341,
+    2767.475
+   ]
+  },
+  "World_old_town_4_5_3": {
+   "triangles": 13182,
+   "centre": [
+    2171.485,
+    36.725,
+    2581.939
+   ]
+  },
+  "World_old_town_4_5_4": {
+   "triangles": 11562,
+   "centre": [
+    2272.779,
+    36.539,
+    2578.572
+   ]
+  },
+  "World_old_town_4_4_1": {
+   "triangles": 12592,
+   "centre": [
+    2383.553,
+    41.12,
+    2446.771
+   ]
+  },
+  "World_old_town_4_5_5": {
+   "triangles": 11170,
+   "centre": [
+    2265.048,
+    36.311,
+    2703.95
+   ]
+  },
+  "World_old_town_4_5_6": {
+   "triangles": 12920,
+   "centre": [
+    2266.823,
+    35.83,
+    2772.756
+   ]
+  },
+  "World_old_town_4_5_7": {
+   "triangles": 12008,
+   "centre": [
+    2275.237,
+    35.675,
+    2794.49
+   ]
+  },
+  "World_old_town_4_5_8": {
+   "triangles": 12486,
+   "centre": [
+    2166.434,
+    30.551,
+    2735.611
+   ]
+  },
+  "World_old_town_4_5_9": {
+   "triangles": 11068,
+   "centre": [
+    2257.599,
+    40.275,
+    2744.199
+   ]
+  },
+  "World_old_town_4_5_10": {
+   "triangles": 11948,
+   "centre": [
+    2358.65,
+    36.675,
+    2710.563
+   ]
+  },
+  "World_old_town_4_4_2": {
+   "triangles": 7398,
+   "centre": [
+    2453.95,
+    42.589,
+    2417.589
+   ]
+  },
+  "World_old_town_4_5_11": {
+   "triangles": 12346,
+   "centre": [
+    2393.293,
+    37.725,
+    2651.984
+   ]
+  },
+  "World_old_town_4_5_12": {
+   "triangles": 3810,
+   "centre": [
+    2362.471,
+    32.709,
+    2580.65
+   ]
+  },
+  "World_suburbs_5_7_0": {
+   "triangles": 10958,
+   "centre": [
+    2799.008,
+    24.057,
+    3657.774
+   ]
+  },
+  "World_suburbs_5_7_1": {
+   "triangles": 10896,
+   "centre": [
+    2838.53,
+    25.152,
+    3677.495
+   ]
+  },
+  "World_suburbs_5_7_2": {
+   "triangles": 11134,
+   "centre": [
+    2702.233,
+    26.581,
+    3681.606
+   ]
+  },
+  "World_suburbs_5_6_0": {
+   "triangles": 976,
+   "centre": [
+    2631.711,
+    21.651,
+    3478.79
+   ]
+  },
+  "World_suburbs_5_7_3": {
+   "triangles": 11196,
+   "centre": [
+    2875.031,
+    25.955,
+    3805.707
+   ]
+  },
+  "World_suburbs_6_7_0": {
+   "triangles": 7036,
+   "centre": [
+    3026.686,
+    24.138,
+    3728.577
+   ]
+  },
+  "World_suburbs_5_7_4": {
+   "triangles": 9358,
+   "centre": [
+    2703.731,
+    26.609,
+    3710.33
+   ]
+  },
+  "World_business_park_7_5_0": {
+   "triangles": 3696,
+   "centre": [
+    3879.927,
+    86.375,
+    2925.94
+   ]
+  },
+  "World_business_park_7_6_0": {
+   "triangles": 12112,
+   "centre": [
+    3874.166,
+    94.675,
+    3107.156
+   ]
+  },
+  "World_business_park_8_6_0": {
+   "triangles": 4064,
+   "centre": [
+    4056.862,
+    109.5,
+    3077.233
+   ]
+  },
+  "World_business_park_7_6_1": {
+   "triangles": 12068,
+   "centre": [
+    3853.115,
+    101.85,
+    3152.799
+   ]
+  },
+  "World_business_park_7_6_2": {
+   "triangles": 2284,
+   "centre": [
+    3933.69,
+    68.0,
+    3202.749
+   ]
+  },
+  "World_industrial_4_7_0": {
+   "triangles": 12832,
+   "centre": [
+    2221.901,
+    32.892,
+    3843.264
+   ]
+  },
+  "World_industrial_4_7_1": {
+   "triangles": 11886,
+   "centre": [
+    2198.38,
+    35.163,
+    3884.802
+   ]
+  },
+  "World_industrial_4_8_0": {
+   "triangles": 4142,
+   "centre": [
+    2226.641,
+    28.749,
+    4022.587
+   ]
+  },
+  "World_industrial_4_7_2": {
+   "triangles": 3408,
+   "centre": [
+    2177.909,
+    25.635,
+    3962.277
+   ]
+  },
+  "World_millbrook_4_4_0": {
+   "triangles": 11130,
+   "centre": [
+    2170.184,
+    37.053,
+    2157.794
+   ]
+  },
+  "World_millbrook_4_4_1": {
+   "triangles": 8338,
+   "centre": [
+    2165.736,
+    39.428,
+    2117.776
+   ]
+  },
+  "World_gullhaven_3_2_0": {
+   "triangles": 12492,
+   "centre": [
+    1703.39,
+    36.49,
+    1070.784
+   ]
+  },
+  "World_gullhaven_3_1_0": {
+   "triangles": 10852,
+   "centre": [
+    1682.784,
+    29.226,
+    952.037
+   ]
+  },
+  "World_gullhaven_3_2_1": {
+   "triangles": 11020,
+   "centre": [
+    1622.836,
+    29.492,
+    1066.428
+   ]
+  },
+  "World_gullhaven_3_2_2": {
+   "triangles": 4304,
+   "centre": [
+    1715.49,
+    33.484,
+    1024.83
+   ]
+  },
+  "World_gullhaven_3_1_1": {
+   "triangles": 3610,
+   "centre": [
+    1723.925,
+    31.318,
+    975.43
+   ]
+  },
+  "World_dust_creek_8_6_0": {
+   "triangles": 8050,
+   "centre": [
+    4383.059,
+    38.011,
+    3455.878
+   ]
+  },
+  "World_dust_creek_8_7_0": {
+   "triangles": 7224,
+   "centre": [
+    4371.95,
+    32.152,
+    3540.707
+   ]
+  },
+  "World_beach_6_10_0": {
+   "triangles": 12090,
+   "centre": [
+    3161.34,
+    22.92,
+    5329.611
+   ]
+  },
+  "World_beach_6_10_1": {
+   "triangles": 12002,
+   "centre": [
+    3208.643,
+    19.959,
+    5373.92
+   ]
+  },
+  "World_beach_6_10_2": {
+   "triangles": 12064,
+   "centre": [
+    3226.371,
+    17.147,
+    5421.458
+   ]
+  },
+  "World_beach_6_10_3": {
+   "triangles": 9374,
+   "centre": [
+    3354.194,
+    21.238,
+    5401.916
+   ]
+  },
+  "World_beach_6_11_0": {
+   "triangles": 11096,
+   "centre": [
+    3169.653,
+    24.475,
+    5513.865
+   ]
+  },
+  "World_beach_6_11_1": {
+   "triangles": 2140,
+   "centre": [
+    3330.341,
+    16.385,
+    5500.35
+   ]
+  },
+  "World_snowpeak_8_1_0": {
+   "triangles": 12722,
+   "centre": [
+    4141.958,
+    342.507,
+    956.098
+   ]
+  },
+  "World_snowpeak_8_2_0": {
+   "triangles": 6520,
+   "centre": [
+    4190.914,
+    347.564,
+    1019.889
+   ]
+  },
+  "World_snowpeak_8_1_1": {
+   "triangles": 11736,
+   "centre": [
+    4185.467,
+    358.486,
+    897.041
+   ]
+  },
+  "World_snowpeak_8_1_2": {
+   "triangles": 3478,
+   "centre": [
+    4162.045,
+    354.466,
+    841.533
+   ]
+  }
+ },
+ "size_studs": [
+  3320.8,
+  409.17,
+  4717.82
+ ]
+}
