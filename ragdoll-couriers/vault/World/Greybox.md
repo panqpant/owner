@@ -222,3 +222,15 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
   - the rest a paved plaza: fountain, trees in planters, benches
 - Each garage writes a bay to `<District>Landmarks.luau` `bays`; WorldBuilder places a tagged `GarageBaySpot`, the server gives it a ProximityPrompt and drives you back out at the bay you came in by.
 - WorldBuilder clears street props whose part footprints stand inside any set-piece collision box.
+
+## Owner's punch list, first drive in the new world (13 Dec 2026)
+
+Noted, not fixed yet:
+- **Roads:** some are broken, and some are dead ends that don't work.
+- **Empty and green space:** needs a huge overhaul. The map is far too boring.
+- **Traffic:** too many cars, and they shove you about. The owner called it unplayable.
+- **Station stairs:** the bug is still there.
+- **River:** looks awful.
+
+Also still to do:
+- **Minimap:** a placeholder (`Minimap.client.luau`), to be redone once the maps are finished.
