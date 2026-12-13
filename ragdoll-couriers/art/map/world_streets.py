@@ -67,8 +67,10 @@ class Spots:
                     self.blds.setdefault((i, j), []).append(b)
         self.taken = {}
 
-    def free(self, x, z, road, clearance, pad=1.0):
+    def free(self, x, z, road, clearance, pad=1.0, y=None):
         if self.index.covering(x, z, road, pad):
+            return False
+        if y is not None and UNDER_JUNCTION[0](x, z, y, pad):  # the curved corners where kerbs meet are asphalt too
             return False
         if any(in_quad(x, z, b["c"], clearance) for b in self.blds.get((int(x // 40), int(z // 40)), ())):
             return False
@@ -85,6 +87,7 @@ class Spots:
         self.taken.setdefault((int(x // 20), int(z // 20)), []).append((x, z, r))
 
 
+UNDER_JUNCTION = [lambda x, z, y, pad=0.0: False]  # world_roads.junctions' test, set by main()
 CUTS = {}  # road idx: samples inside a junction's surface (world_roads.junctions), filled by main()
 
 
@@ -113,7 +116,7 @@ def props_for(road, index, spots, rng, out):
             # lamp at the kerb, facing the road
             d = side * (road.hw + 1.1)
             px, pz = x + lx * d, z + lz * d
-            if spots.free(px, pz, road, 1.0):
+            if spots.free(px, pz, road, 1.0, y=y):
                 out.append({"a": "Street_Lamp", "p": [round(px, 2), round(y + PAVE, 2), round(pz, 2)], "r": yaw_facing(-lx * side, -lz * side)})
                 spots.take(px, pz, 1.0)
             # tree half way between lamps (avenues and streets)
@@ -122,7 +125,7 @@ def props_for(road, index, spots, rng, out):
                 (x2, y2, z2), (lx2, lz2) = road.frame(k2)
                 d = side * (road.hw + 2.6)
                 tx, tz = x2 + lx2 * d, z2 + lz2 * d
-                if spots.free(tx, tz, road, 3.0):
+                if spots.free(tx, tz, road, 3.0, pad=2.5, y=y2):
                     out.append({"a": "Street_Tree", "p": [round(tx, 2), round(y2 + PAVE, 2), round(tz, 2)], "r": rng.choice((0, 90, 180, 270))})
                     spots.take(tx, tz, 3.0)
         # odds and ends on the back of the pavement
@@ -143,7 +146,7 @@ def props_for(road, index, spots, rng, out):
             d = side * (road.hw + back)
             px, pz = x + lx * d, z + lz * d
             r = 5.5 if asset == "Street_BusStop" else 2.0
-            if spots.free(px, pz, road, r):
+            if spots.free(px, pz, road, r, pad=r, y=y):
                 out.append({"a": asset, "p": [round(px, 2), round(y + PAVE, 2), round(pz, 2)], "r": yaw_facing(-lx * side, -lz * side)})
                 spots.take(px, pz, r)
     # traffic lights: at each mouth, on the right of traffic arriving at the junction, facing it
@@ -170,9 +173,9 @@ def walks_for(road, index, spots, ground, out):
         d = side * (road.hw + 2.5)
 
         def ok(k):
-            (x, _, z), (lx, lz) = road.frame(k)
+            (x, y, z), (lx, lz) = road.frame(k)
             px, pz = x + lx * d, z + lz * d
-            return not index.covering(px, pz, road, 0.5) and ground(px, pz)[1] not in (6, 7)
+            return not index.covering(px, pz, road, 0.5) and not UNDER_JUNCTION[0](px, pz, y, 1.0) and ground(px, pz)[1] not in (6, 7)
 
         for run in runs(range(n), ok):
             if len(run) < 8:
@@ -417,7 +420,9 @@ def main():
     ground = load_terrain(plan)
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
     index = Index(roads)
-    CUTS.update(world_roads.junctions(roads, index)[0])
+    found = world_roads.junctions(roads, index)
+    CUTS.update(found[0])
+    UNDER_JUNCTION[0] = found[4]
     spots = Spots(roads, index, plan["buildings"], ground)
     rng = random.Random("streets")
     props, walks, car_loops, paved = [], [], [], []

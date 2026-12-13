@@ -342,7 +342,8 @@ function WorldBuilder.build(offset: Vector3?)
 				local copy = m:Clone()
 				-- Studio turns every imported FBX 180 degrees about Y (see AssetImporter)
 				copy.CFrame = CFrame.new(origin + at) * CFrame.Angles(0, math.pi, 0)
-				copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, false, false
+				-- queryable so Traffic.client can sit cars on the visible surface (not the collision slabs)
+				copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, true, false
 				if palette and not copy:FindFirstChildOfClass("SurfaceAppearance") then
 					palette:Clone().Parent = copy
 				end
@@ -352,10 +353,13 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 		return placed
 	end
+	local roadArt = Instance.new("Folder")
+	roadArt.Name = "Art"
+	roadArt.Parent = roads
 	local roadCount = placeMeshes(
 		game:GetService("ServerStorage"):FindFirstChild("WorldRoads") or workspace:FindFirstChild("world_roads"),
 		require(folder:FindFirstChild("RoadMeshes") :: ModuleScript) :: { [string]: Vector3 },
-		roads
+		roadArt
 	)
 	if roadCount > 0 then
 		for _, d in roads:GetDescendants() do

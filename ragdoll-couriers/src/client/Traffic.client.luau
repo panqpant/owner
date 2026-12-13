@@ -208,6 +208,9 @@ end
 
 local moveParts: { BasePart } = {}
 local moveCFrames: { CFrame } = {}
+local roadParams = RaycastParams.new()
+roadParams.FilterType = Enum.RaycastFilterType.Include
+local AXLE = 3 -- shortcut: one half-wheelbase for every car; per-asset if buses visibly clip
 
 -- Traffic gives way: a car stops for a rider or another car close ahead in its lane, then drives up
 -- to CATCH_UP faster until it's back on its shared position, so players stay nearly in sync.
@@ -278,6 +281,11 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 
 	local monster = myMonster()
+	local roadArt = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Roads")
+	roadArt = roadArt and roadArt:FindFirstChild("Art")
+	if roadArt then
+		roadParams.FilterDescendantsInstances = { roadArt }
+	end
 	for _, car in drawn do
 		if car.crushedUntil and now >= car.crushedUntil then
 			uncrush(car)
@@ -297,6 +305,16 @@ RunService.Heartbeat:Connect(function(dt)
 			spawnCar(car)
 		end
 		local pos, look = car.pos :: Vector3, car.look :: Vector3
+		-- the loop points are sparse plan heights: sit the car on the road mesh under its axles, pitched to match
+		if roadArt then
+			local front = workspace:Raycast(pos + look * AXLE + Vector3.yAxis * 6, Vector3.yAxis * -14, roadParams)
+			local back = workspace:Raycast(pos - look * AXLE + Vector3.yAxis * 6, Vector3.yAxis * -14, roadParams)
+			if front and back then
+				pos, look = (front.Position + back.Position) / 2, (front.Position - back.Position).Unit
+			elseif front or back then
+				pos = Vector3.new(pos.X, ((front or back) :: RaycastResult).Position.Y, pos.Z)
+			end
+		end
 		local velocity = if stopped or jammed then Vector3.zero else look * car.speed
 		for k, p in car.parts do
 			table.insert(moveParts, p)

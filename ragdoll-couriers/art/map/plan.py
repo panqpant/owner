@@ -127,8 +127,9 @@ def _sizes() -> dict:
     out = {}
     for f in os.listdir(EXPORT):
         if f.endswith(".json"):
-            s = json.load(open(os.path.join(EXPORT, f)))["size_studs"]
-            out[f[:-5]] = (s[0], s[2])
+            s = json.load(open(os.path.join(EXPORT, f))).get("size_studs")
+            if s:  # skips non-asset json (world_roads.json, the delta hashes)
+                out[f[:-5]] = (s[0], s[2])
     return out
 
 
