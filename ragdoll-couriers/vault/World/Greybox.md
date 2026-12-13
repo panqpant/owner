@@ -202,4 +202,6 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
 - **13 Dec, later:**
   - Windows switched from `glass` (white in Roblox, because the palette atlas has no transparency) to `tint`. Checked in Play.
   - Road markings: streets, quays and lanes now get solid edge lines plus centre dashes (`world_roads.py`, `line()` calls). Alleys, cobbles and trails stay unmarked.
-  - Junction interiors are still plain asphalt. Lane arrows or give-way lines on the approaches are the next step if they still look bare.
+  - Junction approaches now have a straight-ahead arrow in the inbound lane before every stop line (428 in total). Streets, lanes and quays get double dashed give-way lines; avenues keep the solid stop line.
+  - The arrows and give-way dashes are on the `_d` layer. They overflowed the 19k-triangle limit on Downtown's `_a` chunk.
+  - Checked in Play.
