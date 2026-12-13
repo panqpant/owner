@@ -177,13 +177,33 @@ def _bench(kit, x, y, z, fx, fz):
     kit.boxes.append([round(v, 3) for v in (x, y + 1, z, 1.6, 2, 4.5, ux, 0, uz)])
 
 
+def _flowers(kit, x, y, z, i):
+    kit.box((x, y + 0.5, z), (5, 1, 5), (1, 0, 0), "lightgrey", collide=True, bevel=0.15)
+    kit.box((x, y + 1.02, z), (4.2, 0.1, 4.2), (1, 0, 0), "darkbrown", collide=False)
+    cols = ("red", "yellow", "pink", "purple", "white", "coral")
+    for a in (-1.3, 0, 1.3):
+        for b in (-1.3, 0, 1.3):
+            kit.box((x + a, y + 1.45, z + b), (0.8, 0.7, 0.8), (1, 0, 0), cols[(i + int(a * 3 + b * 7)) % len(cols)], collide=False)
+            kit.box((x + a, y + 1.15, z + b), (1.0, 0.25, 1.0), (1, 0, 0), "green", collide=False)
+
+
+def _lamp(kit, x, y, z):
+    kit.cyl((x, y + 4.5, z), 0.25, 9, "charcoal", segments=8)
+    kit.box((x, y + 9.2, z), (1.5, 0.5, 1.5), (1, 0, 0), "charcoal", collide=False, bevel=0.1)
+    kit.box((x, y + 8.92, z), (1.1, 0.08, 1.1), (1, 0, 0), "headlight", collide=False)
+    kit.boxes.append([round(v, 3) for v in (x, y + 4.5, z, 0.6, 9, 0.6, 1, 0, 0)])
+
+
 def _fountain(kit, x, y, z):
     kit.cyl((x, y + 0.6, z), 7.5, 1.2, "lightgrey", collide=True, segments=24)  # basin rim
     kit.cyl((x, y + 0.5, z), 6.7, 1.0, "water", segments=24)  # water, 0.2 under the rim
     kit.cyl((x, y + 2.5, z), 1.0, 4, "stone", segments=12)
     kit.cyl((x, y + 4.6, z), 2.8, 0.5, "lightgrey", segments=16)  # upper bowl
     kit.cyl((x, y + 4.7, z), 2.3, 0.2, "water", segments=16)
-    kit.cyl((x, y + 5.6, z), 0.35, 1.6, "skyblue", segments=8)  # spout
+    a = math.radians(25)  # a cardboard parcel sits on the top bowl, the couriers' emblem
+    kit.box((x, y + 6.05, z), (2.4, 2.4, 2.4), (math.cos(a), 0, math.sin(a)), "cardboard", collide=False, bevel=0.1)
+    kit.box((x, y + 6.05, z), (0.7, 2.46, 2.46), (math.cos(a), 0, math.sin(a)), "tape", collide=False)
+    kit.box((x, y + 7.27, z), (2.46, 0.02, 0.7), (math.cos(a), 0, math.sin(a)), "tape", collide=False)
 
 
 def _railing(kit, a, b, y):
@@ -215,6 +235,9 @@ def _walk(poly_line, step):
 def hub_site(kit, l, ctx):
     kit.carve = getattr(kit, "carve", [])
     kit.bays = getattr(kit, "bays", [])
+    kit.signs = getattr(kit, "signs", [])
+    kit.parked = getattr(kit, "parked", [])
+    rides = ("Traffic_Car", "Traffic_Van", "Traffic_Taxi", "Traffic_Car")
     x0, _, z0 = l["p"]
     REJECT.clear()
     name, deck, near = _block(ctx, x0, z0)
@@ -248,6 +271,10 @@ def hub_site(kit, l, ctx):
     box(0, 0.43, aisle_v, 2 * flank, 0.06, APRON + 2, "asphalt", collide=False)  # aisle tarmac
     for s in (-1, 1) if side_bays else ():  # flank bays: beside the building, noses to the back, opening onto the aisle
         cu = s * (W / 2 + 3 + side_bays * BAY_W / 2)
+        for i in range(side_bays):
+            if (i + (s > 0)) % 3 != 2:  # most bays taken
+                pu = s * (W / 2 + 3 + (i + 0.5) * BAY_W)
+                kit.parked.append([*[round(v, 3) for v in at(pu, 0.46, D / 2 - BAY_L / 2 + 1)], round(-fx, 3), round(-fz, 3), rides[(i * 2 + (s > 0)) % 4]])
         box(cu, 0.43, D / 2 - BAY_L / 2, side_bays * BAY_W + 2, 0.06, BAY_L, "asphalt", collide=False)
         for i in range(side_bays + 1):
             lu = s * (W / 2 + 3 + i * BAY_W)
@@ -270,6 +297,19 @@ def hub_site(kit, l, ctx):
         box(au, H + 2.9, -D / 6, 6, 2.6, 5, "lightgrey", collide=False, bevel=0.3)
     kit.cyl(at(0, H + 2.3, -D / 4), 0.6, 3, "steel")
     kit.cyl(at(0, H + 4.1, -D / 4), 1.1, 1.2, "neonorange")
+    box(0, H + 0.2, D / 2 + 0.25, W, 0.35, 0.35, "neonorange", collide=False)  # neon under the roof band
+    # a giant wrench standing on the roof: reads from the street and the air
+    wy = H + 1.9
+    box(0, wy + 6, 0, 1.8, 12, 0.9, "orange", collide=False, bevel=0.2)  # handle
+    box(0, wy + 12.6, 0, 5.2, 1.6, 0.9, "orange", collide=False, bevel=0.2)  # jaw's bridge
+    for s in (-1, 1):
+        box(s * 1.9, wy + 14.6, 0, 1.4, 2.6, 0.9, "orange", collide=False, bevel=0.2)  # jaw prongs
+    box(0, wy + 0.6, 0, 3.4, 1.2, 1.6, "steel", collide=False, bevel=0.2)  # foot
+    for s in (-1, 1):  # tyre stacks at the front corners
+        for h in range(3):
+            kit.cyl(at(s * (W / 2 - 2.5), 0.85 + h * 0.95, D / 2 + 2.6), 1.6, 0.9, "rubber", collide=(h == 0), segments=14)
+            kit.cyl(at(s * (W / 2 - 2.5), 0.85 + h * 0.95, D / 2 + 2.6), 0.8, 0.92, "steel", segments=10)
+    kit.signs.append([*[round(v, 3) for v in at(0, 0.4 + 11.6 * S, D / 2 + 0.5 + 0.45 * S + 0.12)], round(fx, 3), round(fz, 3), round(23 * S, 2), round(2.4 * S, 2), "WOBBLE WORKS", "23306b"])
     bay = at(0, 0.5, D / 2 + BAY)  # the drive-in bay: in front of the middle door, facing it
     kit.bays.append([round(v, 3) for v in (*bay, -fx, -fz)])
 
@@ -335,6 +375,15 @@ def hub_site(kit, l, ctx):
             kit.box((hx, T0 + 0.2, hz), (2.2, 0.4, 3.0), (ux, 0, uz), "lightgrey", collide=True)
             kit.box((hx, T0 + 1.1, hz), (1.6, 1.4, 3.0), (ux, 0, uz), "darkgreen", collide=False, bevel=0.3)
         u += 3
+    for s in (-1, 1):  # a name totem just past the car park, on the plaza side
+        tx, tz = street(s * (flank + 8), hw + edge + 2.5)
+        if deck.buffer(-1).contains(Point(tx, tz)):
+            kit.box((tx, T0 + 0.3, tz), (3.4, 0.6, 12.4), (ux, 0, uz), "stone", collide=True)
+            kit.box((tx, T0 + 4.6, tz), (1.0, 8, 11.6), (ux, 0, uz), "navy", collide=True, bevel=0.2)
+            kit.box((tx, T0 + 8.9, tz), (1.2, 0.6, 12.0), (ux, 0, uz), "neonorange", collide=False, bevel=0.1)
+            sx2, sz2 = tx - nx * 0.56, tz - nz * 0.56
+            kit.signs.append([round(sx2, 3), round(T0 + 4.8, 3), round(sz2, 3), round(-nx, 3), round(-nz, 3), 11.0, 7.0, name.upper().replace(" ", "\n"), "ffffff"])
+            break
     for poly, top in terraces:
         for x, z, dx, dz in _walk(poly.exterior, 3):
             if deck.exterior.distance(Point(x, z)) > 0.3 or mouth_zone.contains(Point(x, z)):
@@ -396,6 +445,15 @@ def hub_site(kit, l, ctx):
                 continue
             kit.check()
             kit.m.prism([(x, -z) for x, z in g.exterior.coords[:-1]], top + 0.06, "cream", thickness=0.1)
+            inner = g.buffer(-0.6)
+            for (ax, az), (bx2, bz2) in (((ux, uz), (nx, nz)), ((nx, nz), (ux, uz))):  # paving joints, square to the garage
+                for j in range(-30, 31):
+                    ox, oz = ex + bx2 * j * 8, ez + bz2 * j * 8
+                    cut = inner.intersection(LineString([(ox - ax * 400, oz - az * 400), (ox + ax * 400, oz + az * 400)]))
+                    for seg in getattr(cut, "geoms", [cut]):
+                        if seg.geom_type == "LineString" and seg.length > 1:
+                            (p0x, p0z), (p1x, p1z) = seg.coords[0], seg.coords[-1]
+                            kit.box(((p0x + p1x) / 2, top + 0.08, (p0z + p1z) / 2), (0.35, 0.04, seg.length), (ax, 0, az), "lightgrey", collide=False)
             centre = polylabel(g, 1.0)
             room = g.exterior.distance(centre)
             if not fountain_done and room > 14:
@@ -408,9 +466,13 @@ def hub_site(kit, l, ctx):
                 for i, (x, z, dx, dz) in enumerate(_walk(rg.exterior, 9)):
                     if fountain_done and math.hypot(x - centre.x, z - centre.y) < 12:
                         continue
-                    if i % 2 == 0:
+                    if i % 4 == 0:
                         _tree(kit, x, top, z, trees)
                         trees += 1
+                    elif i % 4 == 2:
+                        _flowers(kit, x, top, z, i)
+                    elif i % 8 == 3:
+                        _lamp(kit, x, top, z)
                     else:  # a bench facing into the plaza
                         ix, iz = -dz, dx
                         if not rg.contains(Point(x + ix * 2, z + iz * 2)):

@@ -1,8 +1,8 @@
 {
- "triangles": 88512,
+ "triangles": 94736,
  "parts": {
   "World_port_city_lm_0": {
-   "triangles": 11040,
+   "triangles": 11406,
    "centre": [
     1843.888,
     38.638,
@@ -10,43 +10,43 @@
    ]
   },
   "World_port_city_lm_1": {
-   "triangles": 10036,
+   "triangles": 10204,
    "centre": [
     1994.865,
     21.03,
-    3392.779
+    3392.564
    ]
   },
   "World_port_city_lm_2": {
-   "triangles": 7376,
+   "triangles": 10706,
    "centre": [
-    1769.351,
+    1801.085,
     46.9,
     3371.556
    ]
   },
   "World_pinecrest_lm_0": {
-   "triangles": 9954,
+   "triangles": 10066,
    "centre": [
-    4709.828,
-    105.312,
+    4707.472,
+    111.863,
     2363.549
    ]
   },
   "World_pinecrest_lm_1": {
-   "triangles": 11368,
+   "triangles": 11170,
    "centre": [
-    4617.605,
-    87.92,
-    2473.31
+    4647.532,
+    111.42,
+    2348.943
    ]
   },
   "World_pinecrest_lm_2": {
-   "triangles": 36,
+   "triangles": 2482,
    "centre": [
-    4470.778,
-    81.55,
-    2545.834
+    4612.989,
+    79.825,
+    2489.043
    ]
   },
   "World_old_town_lm_0": {

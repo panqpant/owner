@@ -53,6 +53,7 @@ local LANDMARK = { -- height, collides
 	bridge = { 2, false },
 	subway = { 6, false },
 }
+local PARK_PAINT = { "e8443a", "3a7bf0", "ffd23f", "43b85c", "ff9a2e", "8b5cf6", "f4f4f8" } -- parked cars (lib palette)
 local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all_sheets)
 	"downtown",
 	"port_city",
@@ -577,6 +578,62 @@ function WorldBuilder.build(offset: Vector3?)
 			end
 		end
 		-- tuning-garage bays (Wobble Works, art/map/landmarks/hubs.py): Main.server gives each tagged spot a prompt
+		for _, s in set.signs or {} do -- lettering on set pieces' sign faces (landmarks/hubs.py)
+			local at = origin + Vector3.new(s[1], s[2], s[3])
+			local face = part(
+				"Sign",
+				Vector3.new(s[6], s[7], 0.2),
+				CFrame.lookAt(at, at + Vector3.new(s[4], 0, s[5])),
+				"ffffff",
+				pieces
+			)
+			face.Transparency, face.CanCollide, face.CanQuery, face.CanTouch = 1, false, false, false
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 30
+			gui.LightInfluence = 0.4
+			gui.MaxDistance = 600
+			local text = Instance.new("TextLabel")
+			text.Size = UDim2.fromScale(0.96, 1) -- Fredoka's capitals are ~70% of the line: fill the board
+			text.Position = UDim2.fromScale(0.02, 0)
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = 400 -- TextScaled stops at 100 px otherwise
+			cap.Parent = text
+			text.BackgroundTransparency = 1
+			text.Font = Enum.Font.FredokaOne
+			text.TextScaled = true
+			text.Text = s[8]
+			text.TextColor3 = Color3.fromHex(s[9])
+			text.Parent = gui
+			gui.Parent = face
+		end
+		local traffic = game:GetService("ReplicatedStorage"):FindFirstChild("TrafficAssets")
+		for i, v in set.parked or {} do -- parked cars in set pieces' car parks, sat like Traffic.client sits them
+			local template = traffic and traffic:FindFirstChild(v[6])
+			if not (template and template:IsA("Model")) then
+				continue
+			end
+			local model = template:Clone()
+			local paint = PARK_PAINT[(i - 1) % #PARK_PAINT + 1]
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					if string.sub(d.Name, 1, 5) == "Paint" then
+						d.Color = Color3.fromHex(paint)
+						local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+						if sa then
+							sa:Destroy()
+						end
+					end
+				end
+			end
+			local box, size = model:GetBoundingBox()
+			local base = box * CFrame.new(0, -size.Y / 2, 0)
+			local at = origin + Vector3.new(v[1], v[2], v[3])
+			model:PivotTo(CFrame.lookAt(at, at + Vector3.new(v[4], 0, v[5])) * base:ToObjectSpace(model:GetPivot()))
+			model.Parent = pieces
+		end
 		for _, c in set.carve or {} do -- terrain above hub decks
 			local at = origin + Vector3.new(c[1], c[2], c[3])
 			workspace.Terrain:FillBlock(

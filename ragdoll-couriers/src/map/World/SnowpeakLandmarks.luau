@@ -26,6 +26,10 @@ return {
 	replaces = { "Cable car", "Observatory" },
 	bays = {
 	},
+	signs = {
+	},
+	parked = {
+	},
 	carve = {
 	},
 }

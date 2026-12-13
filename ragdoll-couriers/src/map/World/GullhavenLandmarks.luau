@@ -26,6 +26,10 @@ return {
 	replaces = { "Fish shed", "Slipway" },
 	bays = {
 	},
+	signs = {
+	},
+	parked = {
+	},
 	carve = {
 	},
 }

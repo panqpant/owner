@@ -25,6 +25,10 @@ return {
 	replaces = { "Pub", "Watermill" },
 	bays = {
 	},
+	signs = {
+	},
+	parked = {
+	},
 	carve = {
 	},
 }

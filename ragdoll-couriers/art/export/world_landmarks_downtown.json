@@ -1,8 +1,8 @@
 {
- "triangles": 38288,
+ "triangles": 42432,
  "parts": {
   "World_downtown_lm_0": {
-   "triangles": 12314,
+   "triangles": 12562,
    "centre": [
     3111.148,
     260.75,
@@ -10,7 +10,7 @@
    ]
   },
   "World_downtown_lm_1": {
-   "triangles": 10006,
+   "triangles": 10304,
    "centre": [
     3198.749,
     12.73,
@@ -18,19 +18,19 @@
    ]
   },
   "World_downtown_lm_2": {
-   "triangles": 10520,
+   "triangles": 10674,
    "centre": [
-    3206.72,
+    3321.468,
     27.756,
-    2956.541
+    2960.902
    ]
   },
   "World_downtown_lm_3": {
-   "triangles": 5448,
+   "triangles": 8892,
    "centre": [
-    3115.702,
-    33.258,
-    2841.18
+    3131.824,
+    32.836,
+    2844.442
    ]
   }
  },

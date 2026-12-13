@@ -44,6 +44,10 @@ return {
 	replaces = { "Church", "Clock tower", "Market hall" },
 	bays = {
 	},
+	signs = {
+	},
+	parked = {
+	},
 	carve = {
 	},
 }

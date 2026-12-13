@@ -37,6 +37,10 @@ return {
 	replaces = { "Chimney", "Crane", "Recycling plant" },
 	bays = {
 	},
+	signs = {
+	},
+	parked = {
+	},
 	carve = {
 	},
 }

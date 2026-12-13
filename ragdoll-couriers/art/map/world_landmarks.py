@@ -469,6 +469,11 @@ def main():
             # tuning-garage bays (landmarks/hubs.py): {x, y, z, facing x, facing z}, facing into the garage door
             f.write("\tbays = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "bays", [])) + "\t},\n")
             # terrain to clear (hub decks): {x, y, z, width, height, length, facing x, y, z}, filled with air
+            # signs (landmarks/hubs.py): {x, y, z, facing x, facing z, width, height, text, text colour}; parked
+            # vehicles: {x, y, z, facing x, facing z, TrafficAssets name}
+            import json
+            f.write("\tsigns = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "signs", [])) + "\t},\n")
+            f.write("\tparked = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "parked", [])) + "\t},\n")
             f.write("\tcarve = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "carve", [])) + "\t},\n}\n")
 
 
