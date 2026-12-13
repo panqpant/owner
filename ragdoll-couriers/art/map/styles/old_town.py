@@ -34,7 +34,7 @@ def _face(B, w, d, face, t, out, st, so, h, z, col):
 def _window(B, w, d, face, t, z, trim, ww=2.8, wh=5.2, full=True):
     """Sash window: frame, glass, sill; the street side also gets the meeting rail, mullion, lintel and keystone."""
     _face(B, w, d, face, t, 0.1, ww + 0.6, 0.4, wh + 0.6, z, trim)
-    _face(B, w, d, face, t, 0.2, ww, 0.4, wh, z, "glass")
+    _face(B, w, d, face, t, 0.2, ww, 0.4, wh, z, "tint")
     _face(B, w, d, face, t, 0.3, ww + 1.0, 0.8, 0.35, z - wh / 2 - 0.45, trim)  # sill
     if full:
         _face(B, w, d, face, t, 0.3, ww, 0.3, 0.3, z, trim)  # meeting rail
@@ -54,16 +54,16 @@ def _shop(B, x0, x1, ground, rng, trim, door_u=None):
     B.box((w - 2.0, 0.4, 6.4), (mid, -0.1, ground + 4.0), shopcol)  # window frame
     B.box((w - 2.2, 0.6, 1.2), (mid, -0.25, ground + 0.6), rng.choice(["charcoal", "wood", shopcol]))  # stall riser
     if door_u is None:
-        B.box((w - 3.0, 0.5, 4.6), (mid, -0.15, ground + 4.2), "glass")
+        B.box((w - 3.0, 0.5, 4.6), (mid, -0.15, ground + 4.2), "tint")
     else:
         du = min(max(door_u, x0 + 3.2), x1 - 3.2)
         B.box((4.4, 0.5, 7.4), (du, -0.15, ground + 3.7), shopcol)  # door case
-        B.box((3.4, 0.6, 6.6), (du, -0.2, ground + 3.3), "glass")
+        B.box((3.4, 0.6, 6.6), (du, -0.2, ground + 3.3), "tint")
         B.box((3.4, 0.7, 0.5), (du, -0.25, ground + 3.3), shopcol)  # push bar
         B.box((0.3, 0.8, 1.6), (du + 1.1, -0.3, ground + 3.3), "gold")
         for a, b in ((x0 + 1.5, du - 2.4), (du + 2.4, x1 - 1.5)):  # display glass either side
             if b - a > 1.2:
-                B.box((b - a, 0.5, 4.6), ((a + b) / 2, -0.15, ground + 4.2), "glass")
+                B.box((b - a, 0.5, 4.6), ((a + b) / 2, -0.15, ground + 4.2), "tint")
     # awning: sloping stripes (a valance flap under each), the high edge buried in the wall
     a, b = rng.sample(AWNINGS, 2) if rng.random() < 0.3 else (rng.choice(AWNINGS), rng.choice(["white", "cream"]))
     n = max(3, round((w - 0.8) / 1.8))
@@ -88,7 +88,7 @@ def _house_door(B, du, ground, rng, trim):
     B.box((5.0, 0.4, 9.0), (du, -0.1, ground + 4.5), trim)
     B.box((3.8, 0.5, 7.0), (du, -0.15, ground + 3.5), col)
     B.box((2.6, 0.5, 2.0), (du, -0.25, ground + 4.9), col)  # raised panel
-    B.box((3.8, 0.5, 1.2), (du, -0.15, ground + 7.9), "glass")  # fanlight
+    B.box((3.8, 0.5, 1.2), (du, -0.15, ground + 7.9), "tint")  # fanlight
     B.box((0.4, 0.6, 0.4), (du + 1.3, -0.35, ground + 3.4), "gold")
     if rng.random() < 0.5:  # pediment
         for s, down in ((-1, "-u"), (1, "+u")):
@@ -128,7 +128,7 @@ def _gable_side(B, x0, x1, d, z0, rng, roof, wall, trim, dormers, ends=()):
             u = x0 + bw * (i + 0.5) / n
             zb = z0 + k * (fv + ov) - 0.3
             B.box((3.4, depth, hd), (u, fv + depth / 2, zb + hd / 2), wall)
-            B.box((2.2, 0.5, hd - 1.2), (u, fv - 0.1, zb + hd / 2), "glass")
+            B.box((2.2, 0.5, hd - 1.2), (u, fv - 0.1, zb + hd / 2), "tint")
             B.box((2.8, 0.4, hd - 0.6), (u, fv, zb + hd / 2), trim)
             for s, down in ((-1, "-u"), (1, "+u")):
                 B.wedge((depth + 0.6, 2.0, 1.6), (u + s * 1.0, fv + depth / 2 - 0.3, zb + hd + 0.75), roof, down=down)
@@ -153,7 +153,7 @@ def _gable_front(B, x0, x1, d, z0, rng, roof, wall, trim, clock):
         B.box((0.9, 0.2, 0.3), (x0 + bw / 2 + 0.4, -0.55, zc), "black")
     elif rise >= 5:
         B.box((2.4, 0.4, 2.8), (x0 + bw / 2, -0.15, zc), trim)
-        B.box((1.8, 0.5, 2.2), (x0 + bw / 2, -0.2, zc), "glass")
+        B.box((1.8, 0.5, 2.2), (x0 + bw / 2, -0.2, zc), "tint")
     _chimney(B, x0 + bw * 0.3, d * 0.7, z0, rise * 0.6 + 3.5, rng)
 
 
@@ -172,7 +172,7 @@ def _mansard(B, x0, x1, d, z0, rng, roof, wall, trim):
         u = x0 + bw * (i + 0.5) / n
         B.box((3.0, ms, 4.2), (u, 0.6 + ms / 2, z0 + 3.7), wall)
         B.box((2.4, 0.4, 3.4), (u, 0.5, z0 + 3.9), trim)
-        B.box((1.8, 0.5, 2.8), (u, 0.45, z0 + 3.9), "glass")
+        B.box((1.8, 0.5, 2.8), (u, 0.45, z0 + 3.9), "tint")
         B.box((3.6, ms + 0.4, 0.5), (u, 0.5 + ms / 2, z0 + 6.0), "grey")
     _chimney(B, x0 + bw / 2 + 0.6, d * 0.6, z0 + mh, 3.5, rng)
 

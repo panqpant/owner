@@ -45,7 +45,7 @@ def door(B, du, ground, trim, leaf, f0=0.0, saloon=False):
             fbox(B, 0, 0, "f", du + s * 1.0, 0.95, ground + 5.2, 1.6, 0.15, 0.6, trim, f0)  # top rail
     else:
         fbox(B, 0, 0, "f", du, 0.25, ground + 3.5, 4.0, 0.5, 7.0, leaf, f0)
-        fbox(B, 0, 0, "f", du, 0.4, ground + 5.0, 2.6, 0.4, 2.2, "glass", f0)  # glass light
+        fbox(B, 0, 0, "f", du, 0.4, ground + 5.0, 2.6, 0.4, 2.2, "tint", f0)  # glass light
         fbox(B, 0, 0, "f", du + 1.3, 0.6, ground + 3.4, 0.4, 0.5, 0.4, "gold", f0)  # handle
 
 

@@ -46,7 +46,7 @@ def fb(B, f, t, n, z, st, sn, sz, colour):
 
 def window(B, f, t, z, ww, wh, frame, shutters=None, mull=True):
     fb(B, f, t, 0.05, z, ww + 0.5, 0.3, wh + 0.5, frame)
-    fb(B, f, t, 0.07, z, ww, 0.34, wh, "glass")
+    fb(B, f, t, 0.07, z, ww, 0.34, wh, "tint")
     fb(B, f, t, 0.3, z - wh / 2 - 0.3, ww + 0.9, 0.7, 0.3, frame)  # sill
     if mull:
         fb(B, f, t, 0.09, z, 0.18, 0.38, wh, frame)
@@ -88,7 +88,7 @@ def door(B, u, ground, colour, frame="white", w=3.6, h=7.0, step=True):
     fb(B, f, u, 0.05, ground + (h + 0.2) / 2, w + 0.8, 0.4, h + 0.6, frame)
     fb(B, f, u, 0.1, ground + h / 2, w, 0.45, h, colour)
     fb(B, f, u + w * 0.32, 0.45, ground + h * 0.48, 0.4, 0.3, 0.4, "gold")
-    fb(B, f, u, 0.1, ground + h - 1.0, w - 1.2, 0.5, 1.0, "glass")  # light in the door
+    fb(B, f, u, 0.1, ground + h - 1.0, w - 1.2, 0.5, 1.0, "tint")  # light in the door
     if step:
         B.box((w + 1.6, 1.8, ground + 1.0), (u, -0.7, (ground - 1) / 2), "concrete")
 
@@ -121,7 +121,7 @@ def shopfront(B, x0, x1, ground, trim, door_colour, awn, door_here=True):
     if g1 - g0 > 2:
         gm, gl = (g0 + g1) / 2, g1 - g0
         fb(B, f, gm, 0.05, ground + 3.9, gl, 0.5, 6.2, trim)
-        fb(B, f, gm, 0.08, ground + 4.0, gl - 0.8, 0.55, 5.2, "glass")
+        fb(B, f, gm, 0.08, ground + 4.0, gl - 0.8, 0.55, 5.2, "tint")
         fb(B, f, gm, 0.1, ground + 0.4, gl, 0.6, 0.8, trim)  # stall riser
         awning(B, g0 - 0.2, g1 + 0.2, ground + 7.7, *awn)
     if door_here:
@@ -264,9 +264,9 @@ def suburbs(B, b, w, d, top, ground, rng, has_door):
         bu = (wide[0] + wide[1]) / 2
         z0 = ground + 1.2
         B.box((5.4, 1.8, 5.0), (bu, -0.7, z0 + 2.5), trim)
-        B.box((4.4, 0.2, 3.6), (bu, -1.65, z0 + 2.6), "glass")
+        B.box((4.4, 0.2, 3.6), (bu, -1.65, z0 + 2.6), "tint")
         for sx in (-1, 1):
-            B.box((0.2, 1.0, 3.6), (bu + sx * 2.75, -0.9, z0 + 2.6), "glass")
+            B.box((0.2, 1.0, 3.6), (bu + sx * 2.75, -0.9, z0 + 2.6), "tint")
         B.wedge((5.8, 2.2, 1.2), (bu, -1.0, z0 + 5.6), roof, down="-v")
         blocked.append((bu - 3.0, bu + 3.0))
     for k in range(f):
@@ -470,10 +470,10 @@ def beach(B, b, w, d, top, ground, rng, has_door):
             fb(B, F[0], w / 2, 0.35, ground + 9.6, w * 0.6, 0.5, 1.8, rng.choice(SIGNS))
     elif has_door:
         du = w * rng.uniform(0.35, 0.65)
-        door(B, du, ground, rng.choice(["glass", "tint"] + DOORS[:3]), trim, w=4.4, h=7.0)
+        door(B, du, ground, rng.choice(["tint", "tint"] + DOORS[:3]), trim, w=4.4, h=7.0)
         B.box((7.0, 3.0, 0.5), (du, -1.3, ground + 7.9), trim)  # canopy
         blocked.append((du - 3.6, du + 3.6))
-    rail = rng.choice(["tint", "white", "glass"])
+    rail = rng.choice(["tint", "white", "tint"])
     for k in range(f):
         z = ground + k * fh + min(4.6, fh * 0.48)
         ts = []

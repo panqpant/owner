@@ -174,3 +174,28 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   Meant to be on the road, so leave them: the Drawbridge, the Hub slipway, and the downtown set pieces (WorldBuilder
   hides their stand-ins). A nearest-clear-spot nudge was tried in `world_export.py` and reverted: it moved some
   stand-ins 150+ studs.
+
+## District buildings, 13 Dec 2026 (step 8.2)
+All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about 655k triangles, in `art/export/world_districts.fbx`.
+- **Styles:** each family of districts has a module in `art/map/styles/`. Each exports `building(B, b, w, d, top, ground, rng, door)`, and `world_buildings.STYLES` maps sheets to modules. A sheet with no module falls back to the Downtown look.
+  - `old_town`: terraces, mansards (each one convex hull), gables, clock gables, shopfronts.
+  - `houses`: suburbs, millbrook, gullhaven, beach.
+  - `industry`: port_city, industrial.
+  - `business_park`.
+  - `alpine`: pinecrest, snowpeak (with snow caps).
+  - `western`: dust_creek.
+- **Builder helpers:** `wedge` (one-sided ramp; two make a gable) and `cyl(r2=)`. `styles/houses.hull` takes a convex hull of local points, for hipped roofs and frustums.
+- **Export:**
+  - `blender -b -P art/map/world_buildings.py -- all` writes one FBX plus `<Title>Meshes.luau` for each sheet.
+  - `-- <sheet> --preview` renders a preview of one sheet.
+- **Studio:**
+  - Import the FBX.
+  - Move the meshes into `ServerStorage.World<Title>` by their `World_<sheet>_` prefix.
+  - Anchor them and clone Downtown's palette SurfaceAppearance onto each.
+  - WorldBuilder's `DISTRICTS` loop places them and hides those districts' greybox blocks.
+- **Screenshots in Play:** streaming follows the player, not the camera. Set `player.ReplicationFocus` to a part on the server, and bind a render step on the client that sets the camera CFrame.
+- **Open from previews:**
+  - Business Park still has some tall towers (the plan allows up to 17 floors).
+  - Port City reads more like offices than a harbour.
+  - Pinecrest roof overhangs are shallow.
+  - No log cabins have been confirmed built.

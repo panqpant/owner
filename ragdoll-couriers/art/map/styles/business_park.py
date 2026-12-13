@@ -17,10 +17,10 @@ def _tier(B, u0, u1, v0, v1, z0, z1, g, style, c):
         B.box((W, D, h), (cu, cv, cz), c["panel"])
         for f in floors:
             if f + 3 > z0 + 0.5 and f + 7.2 < z1 - 0.6:
-                B.box((W + 0.3, D + 0.3, 4.2), (cu, cv, f + 5.1), c["glass"])
+                B.box((W + 0.3, D + 0.3, 4.2), (cu, cv, f + 5.1), c["tint"])
                 B.box((W + 0.6, D + 0.6, 0.5), (cu, cv, f + 2.8), c["accent"])
         return
-    B.box((W - 1.6, D - 1.6, h), (cu, cv, cz), c["glass"])
+    B.box((W - 1.6, D - 1.6, h), (cu, cv, cz), c["tint"])
     for pu in (u0 + 0.8, u1 - 0.8):  # corner posts
         for pv in (v0 + 0.8, v1 - 0.8):
             B.box((1.4, 1.4, h), (pu, pv, cz), c["frame"])
@@ -59,10 +59,10 @@ def _terrace(B, u0, u1, v0, v1, z, rng, c, rail="-v"):
         return
     B.box((W - 0.6, D - 0.6, 0.3), ((u0 + u1) / 2, (v0 + v1) / 2, z + 0.05), "wood")
     if rail == "-v":
-        B.box((W - 0.8, 0.3, 1.4), ((u0 + u1) / 2, v0 + 0.5, z + 0.9), "glass")
+        B.box((W - 0.8, 0.3, 1.4), ((u0 + u1) / 2, v0 + 0.5, z + 0.9), "tint")
     else:  # an open side along u
         uu = u0 + 0.5 if rail == "-u" else u1 - 0.5
-        B.box((0.3, D - 0.8, 1.4), (uu, (v0 + v1) / 2, z + 0.9), "glass")
+        B.box((0.3, D - 0.8, 1.4), (uu, (v0 + v1) / 2, z + 0.9), "tint")
     n = max(1, int((W - 2) // 7))
     pv = v1 - 1.8 if D > 6 else (v0 + v1) / 2 + 0.6
     for i in range(n):
@@ -114,7 +114,7 @@ def _entrance(B, au, aw, ah, ground, front_v, w, c, door):
     B.box((aw + 6, 4.2, ground + 0.5), (au, -1.9, (ground - 0.5) / 2), "concrete")  # landing, from -0.5 to ground
     lo = ground - 0.2
     depth = front_v + 2.5 + 1.5  # from v=-2.5 to 1.5 stud into the body
-    B.box((aw, depth, ah), (au, -2.5 + depth / 2, lo + ah / 2), "glass")
+    B.box((aw, depth, ah), (au, -2.5 + depth / 2, lo + ah / 2), "tint")
     B.box((aw + 0.6, depth + 0.6, 0.8), (au, -2.5 + depth / 2, lo + ah), c["frame"])
     k = max(2, round(aw / 3.5))
     for i in range(k + 1):
@@ -144,7 +144,7 @@ def building(B, b, w, d, top, ground, rng, door):
         "accent": accent,
         "accent2": accent2,
         "frame": frame,
-        "glass": glass,
+        "tint": glass,
         "band": rng.choice([frame, frame, accent]),
         "panel": rng.choice(PANELS + [accent]),
         "fins": rng.choice([[accent], [accent, accent2], [accent, accent, accent2]]),

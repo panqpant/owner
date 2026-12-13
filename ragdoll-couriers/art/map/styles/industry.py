@@ -144,7 +144,7 @@ def board(B, r, s, t, z, bw, bh, col, num):
 def person_door(B, r, t, z0, col, frame="white", canopy="charcoal"):
     F(B, r, 0, t, 0.45, z0 + 3.8, 4.6, 0.7, 7.6, frame)
     F(B, r, 0, t, 0.6, z0 + 3.5, 3.8, 0.6, 7.0, col)
-    F(B, r, 0, t, 0.95, z0 + 5.0, 1.6, 0.2, 2.0, "glass")
+    F(B, r, 0, t, 0.95, z0 + 5.0, 1.6, 0.2, 2.0, "tint")
     F(B, r, 0, t + 1.25, 0.95, z0 + 3.3, 0.3, 0.3, 1.2, "chrome")
     F(B, r, 0, t, 1.2, z0 + 8.3, 6.0, 2.6, 0.5, canopy)
     F(B, r, 0, t, 0.6, z0 + 7.85, 1.4, 0.6, 0.5, "headlight")  # door lamp
@@ -242,7 +242,7 @@ def sawtooth(B, r, top, roof, rng):
     ht = min(6.0, p * 0.6)
     for i in range(n):
         B.wedge((w, p, ht), (u0 + w / 2, v0 + i * p + p / 2, top + ht / 2), roof, down="+v")
-        B.box((w - 1.6, 0.4, ht - 0.8), (u0 + w / 2, v0 + i * p - 0.1, top + ht / 2 + 0.2), "glass")
+        B.box((w - 1.6, 0.4, ht - 0.8), (u0 + w / 2, v0 + i * p - 0.1, top + ht / 2 + 0.2), "tint")
         B.box((w - 1.0, 0.6, 0.5), (u0 + w / 2, v0 + i * p - 0.2, top + ht - 0.1), "charcoal")  # gutter/cap
 
 
@@ -467,7 +467,7 @@ def office(B, r, top, ground, rng, door):
     wall = rng.choice(["skyblue", "blue", "navy", "teal", "white", "cream", "coral"])
     frame = rng.choice([c for c in ("white", "navy", "charcoal", "yellow") if c != wall])
     z0 = ground + 10.0
-    e = grid(B, r, z0, top, wall, rng.choice(["tint", "tintdark", "glass"]), frame, pitch=4.0, win_w=3.2, win_h=6.0)
+    e = grid(B, r, z0, top, wall, rng.choice(["tint", "tintdark", "tint"]), frame, pitch=4.0, win_w=3.2, win_h=6.0)
     rb = grow(r, e + 0.2)
     ring(B, r, e + 0.2, 0.0, z0 + 0.5, rng.choice(["charcoal", "concrete", "stone"]))
     ring(B, r, e + 0.4, z0 - 0.1, z0 + 0.8, frame)
@@ -483,7 +483,7 @@ def office(B, r, top, ground, rng, door):
     t = rb[2] / 2
     F(B, rb, 0, t, 0.45, ground + 4.2, 7.0, 0.7, 8.4, frame)
     for sx in (-1, 1):
-        F(B, rb, 0, t + sx * 1.6, 0.6, ground + 3.8, 2.9, 0.6, 7.6, "glass")
+        F(B, rb, 0, t + sx * 1.6, 0.6, ground + 3.8, 2.9, 0.6, 7.6, "tint")
         F(B, rb, 0, t + sx * 0.5, 0.95, ground + 3.8, 0.3, 0.3, 2.0, "chrome")
     F(B, rb, 0, t, 2.0, ground + 9.0, 10.0, 4.0, 0.7, rng.choice(["navy", "white", "charcoal", "coral"]))
     F(B, rb, 0, t, 0.45, ground + 11.6, min(w * 0.6, 16), 0.7, 2.4, "white")  # blank name board

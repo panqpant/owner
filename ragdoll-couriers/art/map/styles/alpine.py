@@ -44,7 +44,7 @@ def hcyl(B, r, length, at, colour, axis):
 
 def window(F, face, t, z, ww, wh, frame, shutter=None):
     F.box(face, t, 0.3, z, ww + 0.8, 0.5, wh + 0.8, frame)
-    F.box(face, t, 0.38, z, ww, 0.5, wh, "glass")
+    F.box(face, t, 0.38, z, ww, 0.5, wh, "tint")
     F.box(face, t, 0.5, z, 0.3, 0.4, wh, frame)  # mullion
     F.box(face, t, 0.55, z + wh * 0.1, ww, 0.4, 0.3, frame)  # transom
     F.box(face, t, 0.9, z - wh / 2 - 0.55, ww + 1.4, 1.0, 0.4, frame)  # sill
@@ -58,7 +58,7 @@ def window(F, face, t, z, ww, wh, frame, shutter=None):
 def door_on(F, du, ground, frame, leaf, hood=None):
     F.box("f", du, 0.35, ground + 3.9, 5.2, 0.6, 8.0, frame)
     F.box("f", du, 0.45, ground + 3.5, 4.0, 0.6, 7.2, leaf)
-    F.box("f", du, 0.5, ground + 5.2, 1.6, 0.3, 1.6, "glass")
+    F.box("f", du, 0.5, ground + 5.2, 1.6, 0.3, 1.6, "tint")
     F.box("f", du, 0.5, ground + 2.2, 3.0, 0.3, 0.5, frame)  # kick plank
     F.box("f", du + 1.3, 0.65, ground + 3.4, 0.4, 0.4, 0.4, "gold")
     F.box("f", du, 2.0, ground - 0.3, 6.4, 2.2, 0.6, "stone")  # step
@@ -93,7 +93,7 @@ def gable(B, axis, s0, s1, a0, a1, z0, slope, roof, fill, trim, ends, snow, gwin
             ws = min(3.0, Ri * 0.6)
             wz = z0 + bw + Hi * 0.38
             B.box((*S(ws + 0.8, 0.3), ws + 0.8), (*P(sm, ac + sgn * 0.2), wz), trim)
-            B.box((*S(ws, 0.3), ws), (*P(sm, ac + sgn * 0.25), wz), "glass")
+            B.box((*S(ws, 0.3), ws), (*P(sm, ac + sgn * 0.25), wz), "tint")
             B.box((*S(0.3, 0.3), ws), (*P(sm, ac + sgn * 0.35), wz), trim)
     if snow:
         e = 0.6
@@ -232,7 +232,7 @@ def building(B, b, w, d, top, ground, rng, door):
                 continue
             m = (a + c) / 2
             F.box("f", m, 0.3, ground + 3.6, ww, 0.5, 5.8, frame)
-            F.box("f", m, 0.38, ground + 3.8, ww - 0.8, 0.5, 5.0, "glass")
+            F.box("f", m, 0.38, ground + 3.8, ww - 0.8, 0.5, 5.0, "tint")
             F.box("f", m, 0.6, ground + 0.6, ww, 0.8, 1.2, trim)  # stall riser
             if fh > 9.6:
                 B.wedge((ww + 0.6, 2.2, 1.2), (m, -(off + 1.0), ground + 7.6), roof, down="-v")  # awning
