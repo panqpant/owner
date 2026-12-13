@@ -416,6 +416,16 @@ def fish_shed(kit, l, ctx):
     w, d = 30 * s, 20 * s
     f, lo = _placed(ctx, l, d / 2 + 2, w / 2 + 2)
     f.k = kit
+
+    def road_side(sign):  # nearest road distance looking out from the +v (sign) or -v side
+        for r in range(0, 60, 2):
+            x, _, z = f.at(0, 0, sign * (d / 2 + 2 + r))
+            if _on_road(ctx, x, z, 0.5):
+                return r
+        return 99
+
+    if road_side(-1) < road_side(1):  # the open front and sign face the street
+        f.ux, f.uz, f.vx, f.vz = -f.ux, -f.uz, -f.vx, -f.vz
     f.box(0, (lo - 3 - f.y + 0.4) / 2, 0, (d + 2, 0.4 - (lo - 3 - f.y), w + 2), "stone")  # floor and plinth
     ph = 9 * s
     for su in (-1, 0, 1):
