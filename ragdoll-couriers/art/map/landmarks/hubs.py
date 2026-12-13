@@ -104,7 +104,7 @@ def _site_with(ctx, deck, near, bays):
     return best
 
 
-def _terraces(ctx, deck, T0, ex, ez, nx, nz):
+def _terraces(ctx, deck, T0, ex, ez, nx, nz, keep):
     """The deck in level bands back from the frontage: one band if the block is flat, else the garage's band at T0
     and bands 36 deep behind it at their ground's mean height (merged where they'd differ by under 1.5)."""
     x0, z0, x1, z1 = deck.bounds
@@ -134,6 +134,11 @@ def _terraces(ctx, deck, T0, ex, ez, nx, nz):
             bands.append([poly, level])
     out = []
     for poly, level in bands:
+        # where the ground rises along the street the band would sit in a trench: give that back to the hillside
+        high = [Polygon([(x - 3, z - 3), (x + 3, z - 3), (x + 3, z + 3), (x - 3, z + 3)]) for x, z, g in samples if g > level + 3]
+        if high:
+            kept = poly.intersection(keep)  # never the car park: it must stay level whatever the ground does
+            poly = poly.difference(unary_union(high).buffer(2)).buffer(-4, join_style=2).buffer(4, join_style=2).intersection(poly).union(kept)
         for g in getattr(poly, "geoms", [poly]):
             if g.geom_type == "Polygon" and g.area > 20:
                 out.append((Polygon(g.exterior).simplify(0.2), level))
@@ -249,7 +254,8 @@ def hub_site(kit, l, ctx):
     lift = TOP if road.town else 0.1  # the kerb's top in town; just over the shoulder out of it
     fx, fz = -nx, -nz  # the garage's front faces the street
     T0 = road_y + lift
-    terraces = _terraces(ctx, deck, T0, ex, ez, nx, nz)
+    lot_keep = _rect(ex + nx * ((APRON + 2) / 2 + D / 2), ez + nz * ((APRON + 2) / 2 + D / 2), -nz, nx, nx, nz, 2 * (W / 2 + 4 + side_bays * BAY_W) + 8, APRON + 2 + D + 8)
+    terraces = _terraces(ctx, deck, T0, ex, ez, nx, nz, lot_keep)
     print(f"  {name}: Wobble Works on {road.name} (falls {fall:.1f} along the frontage, {side_bays} flank bays a side), {len(terraces)} level(s) {[round(t, 1) for _, t in terraces]}")
 
     # deck: each level a slab
@@ -366,24 +372,40 @@ def hub_site(kit, l, ctx):
 
     # edges: a railing where the deck stands over the street, a stone face where the pavement stands over the deck
     mouth_zone = _rect(*street(0, hw + edge / 2), ux, uz, nx, nz, mouth + 2 * max(flares) + 2, edge + 8)
+    # a name totem: just past the car park on the garage's level, else standing in the hedge line by the way in
+    gap = mouth / 2 + max(flares) + 1.5
+    totem = None
+    for su, sn in [(s * (flank + du), edge + dn) for du, dn in ((8, 4), (16, 4), (8, 10), (16, 10)) for s in (-1, 1)]:
+        tx, tz = street(su, hw + sn)
+        if any(top == T0 and poly.contains(_rect(tx, tz, ux, uz, nx, nz, 14, 5)) for poly, top in terraces):
+            totem = (su, sn)
+            break
+    else:
+        for s in (-1, 1):
+            su = s * (gap + 8)
+            tx, tz = street(su, hw + edge + 1.9)
+            if abs(su) < flank - 7 and T0 - (road_at(su) + foot) <= 1.2 and deck.contains(_rect(tx, tz, ux, uz, nx, nz, 13, 3)):
+                totem = (su, edge + 1.9)
+                break
+    if totem:
+        tx, tz = street(totem[0], hw + totem[1])
+        kit.box((tx, T0 + 0.3, tz), (3.4, 0.6, 12.4), (ux, 0, uz), "stone", collide=True)
+        kit.box((tx, T0 + 4.6, tz), (1.0, 8, 11.6), (ux, 0, uz), "navy", collide=True, bevel=0.2)
+        kit.box((tx, T0 + 8.9, tz), (1.2, 0.6, 12.0), (ux, 0, uz), "neonorange", collide=False, bevel=0.1)
+        sx2, sz2 = tx - nx * 0.56, tz - nz * 0.56
+        kit.signs.append([round(sx2, 3), round(T0 + 4.8, 3), round(sz2, 3), round(-nx, 3), round(-nz, 3), 11.0, 7.0, name.upper().replace(" ", "\n"), "ffffff"])
+    else:
+        print(f"  {name}: no spot for the name totem")
     # a low hedge on a kerb along the car park's front, either side of the way in, where the deck meets the
     # pavement about level (where it stands higher, the railing below does the job)
     u = -flank + 1.5
     while u < flank - 1.4:
-        if abs(u) > mouth / 2 + max(flares) + 1.5 and T0 - (road_at(u) + foot) <= 1.2:
+        clear = not totem or abs(u - totem[0]) > 7.5
+        if clear and abs(u) > gap and T0 - (road_at(u) + foot) <= 1.2:
             hx, hz = street(u, hw + edge + 1.4)
             kit.box((hx, T0 + 0.2, hz), (2.2, 0.4, 3.0), (ux, 0, uz), "lightgrey", collide=True)
             kit.box((hx, T0 + 1.1, hz), (1.6, 1.4, 3.0), (ux, 0, uz), "darkgreen", collide=False, bevel=0.3)
         u += 3
-    for s in (-1, 1):  # a name totem just past the car park, on the plaza side
-        tx, tz = street(s * (flank + 8), hw + edge + 2.5)
-        if deck.buffer(-1).contains(Point(tx, tz)):
-            kit.box((tx, T0 + 0.3, tz), (3.4, 0.6, 12.4), (ux, 0, uz), "stone", collide=True)
-            kit.box((tx, T0 + 4.6, tz), (1.0, 8, 11.6), (ux, 0, uz), "navy", collide=True, bevel=0.2)
-            kit.box((tx, T0 + 8.9, tz), (1.2, 0.6, 12.0), (ux, 0, uz), "neonorange", collide=False, bevel=0.1)
-            sx2, sz2 = tx - nx * 0.56, tz - nz * 0.56
-            kit.signs.append([round(sx2, 3), round(T0 + 4.8, 3), round(sz2, 3), round(-nx, 3), round(-nz, 3), 11.0, 7.0, name.upper().replace(" ", "\n"), "ffffff"])
-            break
     for poly, top in terraces:
         for x, z, dx, dz in _walk(poly.exterior, 3):
             if deck.exterior.distance(Point(x, z)) > 0.3 or mouth_zone.contains(Point(x, z)):

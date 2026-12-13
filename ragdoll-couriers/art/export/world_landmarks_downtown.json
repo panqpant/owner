@@ -1,8 +1,8 @@
 {
- "triangles": 42432,
+ "triangles": 42430,
  "parts": {
   "World_downtown_lm_0": {
-   "triangles": 12562,
+   "triangles": 12488,
    "centre": [
     3111.148,
     260.75,
@@ -10,7 +10,7 @@
    ]
   },
   "World_downtown_lm_1": {
-   "triangles": 10304,
+   "triangles": 10316,
    "centre": [
     3198.749,
     12.73,
@@ -26,7 +26,7 @@
    ]
   },
   "World_downtown_lm_3": {
-   "triangles": 8892,
+   "triangles": 8952,
    "centre": [
     3131.824,
     32.836,
