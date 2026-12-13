@@ -926,8 +926,47 @@ def build(plan, ground):
                     p, q = road.off([a], d, 0.04, low)[0], road.off([b], d, 0.04, low)[0]
                     return [tuple(p[i] + (q[i] - p[i]) * t for i in range(3)) for t in (t0, t1)]
 
-                ch.strip(road, [a, b], "a", lambda _, d=d_hi: bar(d), lambda _, d=d_lo: bar(d), "white", 0.04)
+                if road.kind == "avenue":  # a solid stop line
+                    ch.strip(road, [a, b], "a", lambda _, d=d_hi: bar(d), lambda _, d=d_lo: bar(d), "white", 0.04)
+                else:  # give way: two dashed lines
+                    for sh in (0.0, -into * 0.25):
+                        d = d_lo
+                        while d < d_hi - 0.3:
+                            e = min(d + 1.2, d_hi)
+                            ch.strip(road, [a, b], "d", lambda _, e=e, sh=sh: bar(e, t0=t0 + sh, t1=t1 + sh),
+                                     lambda _, d=d, sh=sh: bar(d, t0=t0 + sh, t1=t1 + sh), "white", 0.04)
+                            d += 2.0
                 stats["stop lines"] = stats.get("stop lines", 0) + 1
+
+                # a straight-ahead arrow in the inbound lane, its tip 3 studs short of the line
+                s_bar = road.cum[a] + (t0 if into == 1 else t1) * (road.cum[b] - road.cum[a])
+                tip = s_bar - into * 3.0
+                neck, tail = tip - into * 3.0, tip - into * 9.0
+                lo_s, hi_s = min(tip, tail), max(tip, tail)
+                if road.hw > 4 and lo_s > 0 and hi_s < road.cum[-1]:
+                    ka = max(0, bisect.bisect_right(road.cum, lo_s) - 1)
+                    kb = min(n - 1, bisect.bisect_right(road.cum, hi_s))
+                    if all(clear[i] for i in range(ka, kb + 1)):
+                        dc = (d_lo + d_hi) / 2
+                        alow = raised(dc - 1.6, dc + 1.6, list(range(ka, kb + 1)))
+
+                        def at(s, d, alow=alow):
+                            k = max(0, min(n - 2, bisect.bisect_right(road.cum, s) - 1))
+                            f = (s - road.cum[k]) / max(road.cum[k + 1] - road.cum[k], 1e-6)
+                            p, q = road.off([k], d, 0.04, alow)[0], road.off([k + 1], d, 0.04, alow)[0]
+                            return tuple(p[i] + (q[i] - p[i]) * f for i in range(3))
+
+                        def quad(s0, w0, s1, w1, dc=dc):
+                            k = max(0, min(n - 2, bisect.bisect_right(road.cum, s0) - 1))
+                            ch.strip(road, [k, k + 1], "d", lambda _: [at(s0, dc + w0), at(s1, dc + w1)],
+                                     lambda _: [at(s0, dc - w0), at(s1, dc - w1)], "white", 0.04)
+
+                        quad(min(neck, tail), 0.35, max(neck, tail), 0.35)  # shaft
+                        if into == 1:  # head: wide at the neck, a point at the tip
+                            quad(neck, 1.5, tip, 0.05)
+                        else:
+                            quad(tip, 0.05, neck, 1.5)
+                        stats["arrows"] = stats.get("arrows", 0) + 1
 
         # edges, each side: pavement (towns) or shoulder (+ barrier on motorways), then a verge down into the ground
         for side in (1, -1):
