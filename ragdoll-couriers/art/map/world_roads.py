@@ -829,6 +829,15 @@ def build(plan, ground):
             and (not any(abs(road.cum[k] - s0) < half for s0, half in core) if k in cut else not under_junction(x, z, y, 1.0))
             for k, (x, y, z) in enumerate(road.pts)
         ]
+        # a short clear stretch with junction on both sides (inside one skewed junction, or a stub between two close
+        # ones) is no street: markings there drew dashes, stop lines and doubled zebras in the middle of the asphalt
+        for run in runs(range(n), lambda k: clear[k]):
+            if len(run) < 6 and run[0] > 0 and run[-1] < n - 1:
+                for k in run:
+                    clear[k] = False
+        for k in range(1, n - 1):  # a lone clear sample (runs() skips singles)
+            if clear[k] and not clear[k - 1] and not clear[k + 1]:
+                clear[k] = False
 
         def raised(d0, d1, only=None):
             """lower, less however far the asphalt rises above a straight line between two samples at offsets d0..d1:
@@ -857,6 +866,8 @@ def build(plan, ground):
         def line(d, width, colour, dashed):
             low = raised(d - width / 2, d + width / 2)
             for run in runs(ks, lambda k: clear[k] and (not dashed or (k // 3) % 2 == 0)):
+                if len(run) < 3:  # a dash (or line) clipped to a scrap by a junction: a stray white fleck in the middle
+                    continue
                 ch.strip(road, run, "a", lambda p: road.off(p, d + width / 2, 0.03, low), lambda p: road.off(p, d - width / 2, 0.03, low), colour, 0.03)
 
         if road.kind == "motorway":
@@ -1030,7 +1041,18 @@ def build(plan, ground):
             walk = 5.0 if road.town and road.kind != "trail" else 0.0  # town bridges carry the pavement
             ch.strip(road, run, "c", lambda p: road.off(p, road.hw + walk + 2, -1.0), lambda p: road.off(p, -road.hw - walk - 2, -1.0), "concrete", 2.5)
             for side in (1, -1):
-                ch.strip(road, run, "c", lambda p: road.off(p, side * (road.hw + walk + 1.2), 3.2), lambda p: road.off(p, side * (road.hw + walk + 1.7), 3.2), "steel", 0.5)
+
+                def rail_ok(k, side=side):  # not across another road alongside (North Quay runs beside the Market Avenue bridge)
+                    (x, y, z), (lx, lz) = road.frame(k)
+                    d = side * (road.hw + walk + 1.45)
+                    px, pz = x + lx * d, z + lz * d
+                    if under_junction(px, pz, y, 1.0):
+                        return False
+                    return not any(ry > y - 6 for _, ry in index.covering(px, pz, road, 1.0).values())  # roads well below pass under
+
+                for sub in runs(run, rail_ok):
+                    if len(sub) > 1:
+                        ch.strip(road, sub, "c", lambda p: road.off(p, side * (road.hw + walk + 1.2), 3.2), lambda p: road.off(p, side * (road.hw + walk + 1.7), 3.2), "steel", 0.5)
             for k in run[::6]:
                 (x, y, z), (lx, lz) = road.frame(k)
                 g, _ = ground(x, z)

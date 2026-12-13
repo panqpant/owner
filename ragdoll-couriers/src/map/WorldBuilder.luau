@@ -377,7 +377,8 @@ function WorldBuilder.build(offset: Vector3?)
 		for i = 1, #rows, 4 do
 			local x0, x1, z, y = rows[i], rows[i + 1], rows[i + 2], rows[i + 3]
 			terrain:FillBlock(
-				CFrame.new(origin + Vector3.new((x0 + x1) / 2, y - 1 + CLEAR / 2, z)),
+				-- from 4 below like the roads: a full voxel renders ~2 studs above its cell and poked grass over the edges
+				CFrame.new(origin + Vector3.new((x0 + x1) / 2, y - 4 + CLEAR / 2, z)),
 				Vector3.new(x1 - x0, CLEAR, 4),
 				Enum.Material.Air
 			)

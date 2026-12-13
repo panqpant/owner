@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import lib  # noqa: E402
 from world_buildings import Builder, shaft  # noqa: E402
+import world_roads  # noqa: E402
 from world_roads import WORLD, Index, Road, load_plan, load_terrain, to_blender  # noqa: E402
 from world_streets import build_graph, point_at  # noqa: E402
 
@@ -162,11 +163,43 @@ def spiral(kit, l, plan, roads):
     kit.box((x + 0.6, top + 16.5, z + 0.6), (2.6, 2.5, 0.3), (1, 0, 0), "white", collide=False)
 
 
+UNDER_JUNCTION = [lambda x, z, y, pad=0.0: False]  # world_roads.junctions' test, set by main()
+CLEAR = [None]  # (road index, buildings), set by main()
+
+
+def clear_spot(x, y, z, ux, uz, vx, vz):
+    """The nearest spot (rings out to 80 studs) where a 10 x 16 entrance stands clear of every road, junction and
+    building: the street plan's points landed some entrances on the asphalt. Height: the pavement beside the road."""
+    from world_streets import in_quad
+
+    index, blds = CLEAR[0]
+
+    def ok(cx, cz):
+        for a in (-5.5, 0, 5.5):
+            for b in (-8.5, 0, 8.5):
+                px, pz = cx + vx * a + ux * b, cz + vz * a + uz * b
+                if index.covering(px, pz, None, 1.0) or UNDER_JUNCTION[0](px, pz, y, 1.0):
+                    return False
+                if any(in_quad(px, pz, bl["c"], 0.5) for bl in blds):
+                    return False
+        return True
+
+    for r in range(0, 81, 4):
+        for a in range(0, 360, 15 if r else 360):
+            cx, cz = x + r * math.cos(math.radians(a)), z + r * math.sin(math.radians(a))
+            if ok(cx, cz):
+                near = min(index.near(cx, cz, 3), key=lambda rk: math.hypot(rk[0].pts[rk[1]][0] - cx, rk[0].pts[rk[1]][2] - cz), default=None)
+                return cx, (near[0].pts[near[1]][1] + 0.4 if near else y), cz
+    print(f"subway at {x:.0f},{z:.0f}: no clear spot within 80 studs")
+    return x, y, z
+
+
 def subway(kit, l, plan):
     """A glass-roofed entrance: stairs going down into the dark, a lit roundel on a post."""
     x, y, z = l["p"]
     ux, uz = grid_dir(plan, x, z)
     vx, vz = -uz, ux
+    x, y, z = clear_spot(x, y, z, ux, uz, vx, vz)
     kit.box((x, y + 0.2, z), (10, 0.4, 16), (ux, 0, uz), "stone")
     kit.box((x, y + 0.45, z), (8, 0.2, 13), (ux, 0, uz), "screen", collide=False)  # the hole
     for i in range(6):  # steps falling away into it
@@ -266,12 +299,32 @@ def monorail(kit, stations, roads, index, sheet):
         kit.box((c[0], c[1] - 1.5, c[2]), (5, 3, seg + 0.4), f, "concrete")
         kit.box((c[0], c[1] + 0.25, c[2]), (1.6, 0.5, seg + 0.4), f, "steel", collide=False)
         if i % 5 == 0:
-            g = min(rp[1] for rp in (p,)) - 30
-            ground = min((rr.pts[k][1] for rr, k in index.near(p[0], p[2], 1)), default=p[1] - 30)
-            if not index.covering(p[0], p[2], None, 0) or len(index.covering(p[0], p[2], None, 0)) == 1:
-                hh = p[1] - 3 - ground
-                kit.box((p[0], ground + hh / 2, p[2]), (2.6, hh, 2.6), f, "concrete")
-                kit.box((p[0], p[1] - 3.6, p[2]), (7, 1.2, 3), f, "concrete", collide=False)
+            # pillars stand on the pavements either side (never on the asphalt), joined by a crossbeam under the beam
+            cov = index.covering(p[0], p[2], None, 0)
+            if len(cov) != 1:
+                continue
+            road = next(iter(cov))
+            k = min((kk for rr, kk in index.near(p[0], p[2], 2) if rr is road), key=lambda kk: math.hypot(road.pts[kk][0] - p[0], road.pts[kk][2] - p[2]), default=None)
+            if k is None:
+                continue
+            (rx, ry, rz), (lx, lz) = road.frame(k)
+            feet = []
+            for s in (1, -1):
+                fx_, fz_ = rx + lx * s * (road.hw + 2.5), rz + lz * s * (road.hw + 2.5)
+                if index.covering(fx_, fz_, road, 1.0) or UNDER_JUNCTION[0](fx_, fz_, ry, 2.0) or UNDER_JUNCTION[0](p[0], p[2], ry, 4.0):
+                    continue
+                feet.append((fx_, fz_))
+            if not feet:
+                continue
+            for fx_, fz_ in feet:
+                hh = p[1] - 3 - (ry + 0.4)
+                kit.box((fx_, ry + 0.4 + hh / 2, fz_), (2.6, hh, 2.6), f, "concrete")
+            ends = feet if len(feet) == 2 else [feet[0], (2 * p[0] - feet[0][0], 2 * p[2] - feet[0][1])]
+            if len(feet) == 1:  # one side only: a cantilever out to just past the beam
+                ends = [feet[0], (p[0] + (p[0] - feet[0][0]) * 0.15, p[2] + (p[2] - feet[0][1]) * 0.15)]
+            span = math.dist(ends[0], ends[1])
+            mx, mz = (ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2
+            kit.box((mx, p[1] - 3.6, mz), (3, 1.6, span + 2.6), (lx, 0, lz), "concrete", collide=False)
     # stations: a platform beside the beam at the point nearest each stop, a canopy, stairs down to the street
     for s in stations:
         sx, _, sz = s["p"]
@@ -308,6 +361,8 @@ def main():
     TOWERS = [l for l in plan["landmarks"] if l["k"] in ("tower", "spiral")]
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
     index = Index(roads)
+    UNDER_JUNCTION[0] = world_roads.junctions(roads, index)[4]
+    CLEAR[0] = (index, plan["buildings"])
     lib.reset()
     kit = Kit(sheet)
     def sheet_of(l):  # a landmark belongs to the sheet of its nearest building

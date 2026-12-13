@@ -138,3 +138,19 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
     `world_roads.py`); before, they ran straight across the joining road.
 - **Studio raycast checks:** road meshes need CanQuery on (they have it now) or rays hit the collision slabs. Pavement
   sits 0.4 above the asphalt, so a "step" scan must ignore jumps of about 0.4.
+- **Junction tour (181 screenshots), then fixes:**
+  - **Subway entrances:** each one moves to the nearest spot clear of roads, junctions and buildings (`clear_spot` in
+    `world_landmarks.py`).
+  - **Monorail:** it now stands on pavement pillars either side of the road, joined by a crossbeam. 36 pillars, 0 on a
+    road or junction.
+  - **Junction terrain:** junctions clear terrain from 4 studs below, the same as roads. A full 4-stud voxel renders
+    about 2 studs above its cell, so grass came over the junction edges. Now 0 of 6,680 asphalt samples are under grass.
+  - **Plazas, parks and yards:** these are cut clear of every road plus 5.5 studs of pavement (`clear_of_roads` in
+    `world_export.py`). 25 of 26 overlapped; Ridge Hub's ran 15 studs onto High Street. A cut one is sent as triangles,
+    because WorldBuilder fans each polygon.
+  - **Markings:** dash scraps under 3 samples are dropped. Clear stretches under 6 samples that have a junction on both
+    sides get no markings.
+  - **Bridge railings:** these stop where another road runs alongside (North Quay beside the Market Avenue bridge).
+  - **Still open, ledges:** about 125 junctions have 0.3-0.55 stud ledges where roads overlap (TUCK 0.25 + grading
+    0.3), and about 15 reach 0.6-1.15. The `ocheck` step test only counts more than 1.0, so it missed them. Use the
+    Studio `_a`/`_f` raycast scan instead.

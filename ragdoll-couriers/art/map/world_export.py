@@ -115,6 +115,31 @@ def base_terrain(sheets):
     return H, F, mat, sea, wet
 
 
+def clear_of_roads(plazas, roads):
+    """Plazas, parks and yards were hand-drawn before the roads were re-curved (Ridge Hub's slab ran 15 studs onto
+    High Street): cut each clear of every road and its pavement. A cut one goes out as triangles, since WorldBuilder
+    fans each polygon from its first corner and a cut shape may be concave."""
+    from shapely import LineString, Polygon, constrained_delaunay_triangles
+    from shapely.ops import unary_union
+
+    lanes = unary_union([LineString(list(zip(r["p"][0::3], r["p"][2::3]))).buffer(r["w"] / 2 + 5.5) for r in roads if len(r["p"]) >= 6])
+    out, cut = [], 0
+    for q in plazas:
+        poly = Polygon(list(zip(q["p"][0::2], q["p"][1::2])))
+        if not poly.is_valid or not poly.intersects(lanes):
+            out.append(q)
+            continue
+        cut += 1
+        left = poly.difference(lanes).simplify(0.5)
+        for piece in getattr(left, "geoms", [left]):
+            if piece.geom_type != "Polygon" or piece.area < 40:
+                continue
+            for tri in constrained_delaunay_triangles(piece).geoms:
+                out.append(dict(q, p=[round(v, 1) for c in tri.exterior.coords[:3] for v in c]))
+    print(f"plazas cut clear of roads: {cut}")
+    return out
+
+
 # ---------------------------------------------------------------- roads
 def collect_roads(sheets, gens):
     roads = []  # (name, kind, [stud points])
@@ -560,6 +585,8 @@ def main():
             far = max(range(len(ln) - 1), key=lambda i: min((ln[i][0] - x) ** 2 + (ln[i][2] - z) ** 2 for x, z in others))
             r["line"] = ln[far:-1] + ln[:far] + [ln[far]]
     out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q]) for r in graded]
+
+    plazas = clear_of_roads(plazas, out_roads)
 
     os.makedirs(OUT, exist_ok=True)
     rows = encode_rows(H, mat)
