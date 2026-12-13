@@ -149,6 +149,9 @@ def log_pile(B, u0, u1, zp, d, snow):
         B.box((1.6, L - 0.4, 0.5), ((u0 + u1) / 2, 0.8 + L / 2, zp + 0.45 + 0.8 * (rows - 1) + 0.55), "white")
 
 
+KINDS = {}  # (sheet, kind) -> count, printed by world_buildings
+
+
 def building(B, b, w, d, top, ground, rng, door):
     sheet = b["s"]
     snow = sheet == "snowpeak"
@@ -161,6 +164,7 @@ def building(B, b, w, d, top, ground, rng, door):
         kind = "shop"
     else:
         kind = "chalet"
+    KINDS[(sheet, kind)] = KINDS.get((sheet, kind), 0) + 1
     roof = rng.choice(ROOFS[sheet])
     shutter = rng.choice(SHUTTERS[sheet]) if rng.random() < 0.85 else None
     lower = "stone" if kind == "lodge" else rng.choice(LOWER)

@@ -11,7 +11,7 @@ import math
 
 from world_roads import to_blender
 
-PORT_WALLS = ["brick", "brick", "rust", "navy", "blue", "skyblue", "teal", "cream", "stone", "coral", "yellow"]
+PORT_WALLS = ["brick", "brick", "brick", "brick", "rust", "rust", "stone", "navy", "teal", "coral", "yellow"]  # mostly brick: harbour warehouses
 CLAD = ["teal", "skyblue", "blue", "navy", "coral", "yellow", "cream", "lightgrey", "rust", "pink", "white"]
 FRAMES = ["navy", "charcoal", "yellow", "white", "teal", "blue", "coral"]
 LEAVES = ["lightgrey", "steel", "white", "skyblue", "navy", "teal", "coral"]
@@ -420,7 +420,8 @@ def warehouse(B, r, top, ground, rng, door):
     frame = rng.choice([c for c in FRAMES if c != wall])
     base = rng.choice(["charcoal", "stone", "concrete", "navy"] if wall != "navy" else ["charcoal", "stone", "concrete"])
     z0 = ground + 10.0
-    e = grid(B, r, z0, top, wall, rng.choice(["tintdark", "tintdark", "tint"]), frame, pitch=rng.choice([5.5, 6.0, 7.0]))
+    # sparse small windows: a dense grid read as an office block
+    e = grid(B, r, z0, top, wall, rng.choice(["tintdark", "tintdark", "tint"]), frame, pitch=rng.choice([9.0, 10.0, 11.0]), win_w=2.4, win_h=4.0)
     rb = grow(r, e + 0.2)
     ring(B, r, e + 0.2, 0.0, z0 + 0.5, base)
     ring(B, r, e + 0.4, z0 - 0.1, z0 + 0.8, frame)  # string course
@@ -571,7 +572,7 @@ def building(B, b, w, d, top, ground, rng, door):
         {"factory": factory, "shed": shed, "works": works}[kind](B, r, top, ground, rng, door)
         return
     f = b["f"]
-    kinds = ["warehouse", "warehouse", "office"]
+    kinds = ["warehouse"] * 5 + ["office"]  # a port of warehouses, the odd office
     if f <= 3:
         kinds += ["shed", "shed"]
     kind = rng.choice(kinds)

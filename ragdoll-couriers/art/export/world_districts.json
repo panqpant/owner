@@ -1,68 +1,68 @@
 {
- "triangles": 655206,
+ "triangles": 648490,
  "parts": {
   "World_port_city_3_6_0": {
-   "triangles": 12066,
+   "triangles": 13408,
    "centre": [
-    1906.0,
+    1905.346,
     46.45,
-    3219.181
+    3219.883
    ]
   },
   "World_port_city_4_6_0": {
-   "triangles": 11388,
+   "triangles": 12034,
    "centre": [
-    2117.711,
-    49.975,
-    3241.129
+    2117.4,
+    44.589,
+    3249.493
    ]
   },
   "World_port_city_3_7_0": {
-   "triangles": 11970,
+   "triangles": 11432,
    "centre": [
-    1841.971,
+    1845.454,
     44.4,
-    3695.932
+    3696.557
    ]
   },
   "World_port_city_4_6_1": {
-   "triangles": 8074,
+   "triangles": 6654,
    "centre": [
-    2169.668,
-    49.883,
-    3211.393
+    2169.0,
+    54.925,
+    3203.197
    ]
   },
   "World_port_city_3_6_1": {
-   "triangles": 11474,
+   "triangles": 12760,
    "centre": [
-    1821.635,
-    47.45,
-    3279.874
+    1785.798,
+    46.071,
+    3280.407
    ]
   },
   "World_port_city_3_7_1": {
-   "triangles": 4252,
+   "triangles": 3046,
    "centre": [
-    1921.761,
-    51.475,
-    3745.837
+    1897.407,
+    46.412,
+    3784.2
    ]
   },
   "World_port_city_3_6_2": {
-   "triangles": 8552,
+   "triangles": 5462,
    "centre": [
-    1649.102,
+    1652.106,
     44.85,
-    3367.906
+    3341.956
    ]
   },
   "World_port_city_4_7_0": {
-   "triangles": 796,
+   "triangles": 1224,
    "centre": [
     2007.75,
-    52.525,
-    3825.01
+    46.398,
+    3825.653
    ]
   },
   "World_pinecrest_9_4_0": {
@@ -338,43 +338,43 @@
    ]
   },
   "World_business_park_7_5_0": {
-   "triangles": 3696,
+   "triangles": 3364,
    "centre": [
-    3879.927,
-    86.375,
+    3880.426,
+    63.05,
     2925.94
    ]
   },
   "World_business_park_7_6_0": {
-   "triangles": 12112,
+   "triangles": 12224,
    "centre": [
-    3874.166,
-    94.675,
-    3107.156
+    3862.024,
+    61.25,
+    3108.566
    ]
   },
   "World_business_park_8_6_0": {
-   "triangles": 4064,
+   "triangles": 2084,
    "centre": [
     4056.862,
-    109.5,
+    65.0,
     3077.233
    ]
   },
   "World_business_park_7_6_1": {
-   "triangles": 12068,
+   "triangles": 11612,
    "centre": [
-    3853.115,
-    101.85,
+    3860.913,
+    61.9,
     3152.799
    ]
   },
   "World_business_park_7_6_2": {
-   "triangles": 2284,
+   "triangles": 776,
    "centre": [
-    3933.69,
-    68.0,
-    3202.749
+    3976.785,
+    43.35,
+    3232.884
    ]
   },
   "World_industrial_4_7_0": {
@@ -563,7 +563,7 @@
   }
  },
  "size_studs": [
-  3320.8,
+  3321.91,
   409.17,
   4717.82
  ]

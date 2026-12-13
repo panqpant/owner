@@ -353,6 +353,9 @@ def main():
         big = [(o.name, lib.tris([o])) for o in mine if lib.tris([o]) > 19000]
         assert not big, big
         print(f"{s}: {n} buildings, {len(mine)} meshes, {lib.tris(mine)} triangles")
+        kinds = getattr(sys.modules.get(getattr(STYLES.get(s), "__module__", "")), "KINDS", {})
+        if any(k[0] == s for k in kinds):
+            print("   kinds:", {k[1]: v for k, v in kinds.items() if k[0] == s})
         objs += mine
         per[s] = {o.name for o in mine}
     if "--preview" in args:

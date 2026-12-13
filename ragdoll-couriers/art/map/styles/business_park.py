@@ -135,6 +135,7 @@ def _entrance(B, au, aw, ah, ground, front_v, w, c, door):
 
 
 def building(B, b, w, d, top, ground, rng, door):
+    top = min(top, ground + 80.0)  # 8 floors at most: taller ones read as Downtown towers, not a campus
     accent = rng.choice(ACCENTS)
     accent2 = rng.choice([a for a in ACCENTS if a != accent])
     frame = rng.choice(FRAMES)
