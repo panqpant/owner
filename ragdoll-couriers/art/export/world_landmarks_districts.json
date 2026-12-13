@@ -1,8 +1,8 @@
 {
- "triangles": 57338,
+ "triangles": 57542,
  "parts": {
   "World_port_city_lm_0": {
-   "triangles": 10514,
+   "triangles": 10610,
    "centre": [
     1793.469,
     43.65,
@@ -10,7 +10,7 @@
    ]
   },
   "World_pinecrest_lm_0": {
-   "triangles": 8122,
+   "triangles": 8230,
    "centre": [
     4613.83,
     87.92,

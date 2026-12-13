@@ -1621,6 +1621,16 @@ for _, bay in CollectionService:GetTagged("GarageBaySpot") do
 	addBayPrompt(bay)
 end
 CollectionService:GetInstanceAddedSignal("GarageBaySpot"):Connect(addBayPrompt)
+-- shortcut: bays tagged while WorldBuilder was building in Studio Play never fired the signal above (a re-tag did);
+-- a slow sweep catches those. Drop it once the cause is found.
+task.spawn(function()
+	while true do
+		task.wait(5)
+		for _, bay in CollectionService:GetTagged("GarageBaySpot") do
+			addBayPrompt(bay)
+		end
+	end
+end)
 
 local function onTune(player: Player, state: State, arg: any)
 	local profile = Data.get(player)

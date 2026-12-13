@@ -533,6 +533,7 @@ function WorldBuilder.build(offset: Vector3?)
 		m:SetAttribute("Kind", l.k)
 	end
 	-- set pieces (art/map/world_landmarks.py): meshes, invisible collision boxes, and the blocks they replace hidden
+	local blockers: { BasePart } = {} -- every set piece's collision boxes
 	for _, district in DISTRICTS do
 		local title = string.gsub(district, "(%a)(%w*)_?", function(a: string, rest: string)
 			return a:upper() .. rest
@@ -557,6 +558,7 @@ function WorldBuilder.build(offset: Vector3?)
 				pieces
 			)
 			hit.Transparency = 1
+			table.insert(blockers, hit)
 		end
 		local hidden = {}
 		for _, name in set.replaces do
@@ -582,6 +584,22 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 		print(`World {district} set pieces: {n} meshes, {#set.boxes} collision boxes, {#(set.bays or {})} garage bays`)
 	end
+	-- street props (trees, lamps, benches) standing inside a set piece: the plan's props don't know where set
+	-- pieces end up (Wobble Works' forecourt landed on park trees)
+	local cleared = 0
+	for _, model in street:GetChildren() do
+		local at = model:GetBoundingBox().Position -- the kit's pivots sit well off the models
+		for _, b in blockers do
+			local p = b.CFrame:PointToObjectSpace(at)
+			local s = b.Size / 2
+			if math.abs(p.X) < s.X and math.abs(p.Z) < s.Z and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
+				model:Destroy()
+				cleared += 1
+				break
+			end
+		end
+	end
+	print(`World set pieces: {cleared} street props cleared from inside them`)
 	for _, h in plan.hubs do
 		local m = part(
 			h.n,
