@@ -80,7 +80,7 @@ local started = os.clock()
 local function progress(): number
 	local done = 0
 	done += if game:IsLoaded() then 1 else 0
-	done += if workspace:FindFirstChild("City") then 1 else 0
+	done += if workspace:FindFirstChild("City") or workspace:FindFirstChild("World") then 1 else 0
 	done += if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then 1 else 0
 	return done / 3
 end

@@ -17,8 +17,8 @@ local WalkMath = require(Shared:WaitForChild("WalkMath"))
 local camera = workspace.CurrentCamera
 
 local DRAW_RADIUS = 450 -- vehicles further than this from the camera aren't drawn
-local city = workspace:WaitForChild("City")
-local origin = (city:GetAttribute("Origin") :: Vector3?) or Vector3.zero
+local city = workspace:FindFirstChild("City") -- the old city, if the place still has it (the big world replaced it)
+local origin = (city and city:GetAttribute("Origin") :: Vector3?) or Vector3.zero
 
 ---------------------------------------------------------------------------- vehicles
 
@@ -66,7 +66,9 @@ local function addLoops(loops: { any }, base: Vector3)
 		end
 	end
 end
-addLoops(Traffic.loops, origin)
+if city then
+	addLoops(Traffic.loops, origin)
+end
 -- the big world's streets (art/map/world_streets.py), once WorldBuilder has built it
 local function worldReady(world: Instance)
 	local at = world:GetAttribute("Origin")

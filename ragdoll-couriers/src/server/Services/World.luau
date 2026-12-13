@@ -202,7 +202,9 @@ part({
 
 -- With workspace.City built (art/README.md), riders start at the Hub depot and deliver to the city's
 -- addresses, to customers on foot, and chase parcel thieves. Without it, the test road above is used.
-local city = workspace:FindFirstChild("City")
+-- The big world (WorldBuilder, baked into the place) stands in for the old city: same Addresses and CitySpawn.
+local city = workspace:FindFirstChild("City") or workspace:FindFirstChild("World")
+local oldCity = city ~= nil and city.Name == "City" -- the Layout garage, slipway, docks and walks are the old city's
 local cityOrigin = city and city:GetAttribute("Origin") :: Vector3?
 local cityAddresses: { BasePart } = {}
 local citySpawn = city and city:FindFirstChild("CitySpawn") :: BasePart?
@@ -214,7 +216,9 @@ if city and cityOrigin then
 			table.insert(cityAddresses, a)
 		end
 	end
-	walks = WalkMath.load(cityOrigin)
+	if oldCity then
+		walks = WalkMath.load(cityOrigin)
+	end
 end
 local cityMode = #cityAddresses > 0 and citySpawn ~= nil
 
@@ -233,7 +237,7 @@ local garageBay: CFrame? = nil
 do
 	local map = game:GetService("ServerStorage"):FindFirstChild("Map")
 	local layout = map and map:FindFirstChild("Layout")
-	if cityOrigin and layout and layout:IsA("ModuleScript") then
+	if oldCity and cityOrigin and layout and layout:IsA("ModuleScript") then
 		local raw = require(layout) :: any
 		local num = "(%-?[%d%.]+)"
 		local x, y, z, r = string.match(raw, `"a":"Hub_Garage","p":%[{num},{num},{num}%],"r":{num}`)
@@ -248,7 +252,7 @@ end
 -- The slipway: open water off the Docks quay, south of the moored ship, where boats are launched.
 -- shortcut: the quay edge (x = -900) and sea level (-3) are copied from art/map (plan.py SEA_I, terrain.WATER),
 -- from the city origin; read them from Layout if the coast ever moves.
-local slipway: CFrame? = if cityOrigin
+local slipway: CFrame? = if oldCity and cityOrigin
 	then CFrame.lookAt(cityOrigin + Vector3.new(-935, -2, 150), cityOrigin + Vector3.new(-1035, -2, 150))
 	else nil
 

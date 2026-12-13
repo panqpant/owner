@@ -68,6 +68,28 @@ local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all
 	"beach",
 	"snowpeak",
 }
+local SHEET_DISTRICT = { -- plan sheets onto Config.Districts (level unlocks) until the districts are redone
+	downtown = "Downtown",
+	port_city = "Docks",
+	old_town = "OldTown",
+	suburbs = "Suburbs",
+	pinecrest = "Mountain",
+	snowpeak = "Mountain",
+}
+local SHEET_BUILDING = { -- the job board's "Office, Downtown" word
+	downtown = "Office",
+	port_city = "Warehouse",
+	old_town = "Townhouse",
+	suburbs = "House",
+	pinecrest = "Chalet",
+	snowpeak = "Chalet",
+	business_park = "Office",
+	industrial = "Factory",
+	millbrook = "Cottage",
+	gullhaven = "Cottage",
+	dust_creek = "Ranch",
+	beach = "Beach Hut",
+}
 local CHUNK = 128 -- studs of terrain per WriteVoxels call
 local THICK = 4 -- road slab, deep enough to hide the gap left by clearing the voxel at its top
 local CLEAR = 64 -- studs of air kept over every road (the deepest cut is 56)
@@ -707,6 +729,59 @@ function WorldBuilder.build(offset: Vector3?)
 		m:SetAttribute("Hub", true)
 		label(h.n, m, 30)
 	end
+
+	-- delivery addresses at the door pads and a spawn at the Hubtown garage, read by Services/World like the old
+	-- city's (Config.Districts names: doors near a hub count as the Hub district, open from level 1)
+	local addresses = Instance.new("Folder")
+	addresses.Name = "Addresses"
+	addresses.Parent = world
+	local hubAt = {}
+	for _, h in plan.hubs do
+		table.insert(hubAt, origin + Vector3.new(h.p[1], 0, h.p[3]))
+	end
+	for k, pad in blocks:GetChildren() do
+		if pad.Name ~= "Door" or not pad:IsA("BasePart") then
+			continue
+		end
+		local sheet = pad:GetAttribute("Sheet") :: string
+		local district = SHEET_DISTRICT[sheet] or "Suburbs"
+		for _, h in hubAt do
+			if (Vector3.new(pad.Position.X, 0, pad.Position.Z) - h).Magnitude < 400 then
+				district = "Hub"
+			end
+		end
+		local a = part("Address" .. k, Vector3.new(4, 1, 4), pad.CFrame + Vector3.new(0, 0.5, 0), "00ff00", addresses)
+		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
+		a:SetAttribute("District", district)
+		a:SetAttribute("Building", SHEET_BUILDING[sheet] or "House")
+	end
+	local hubtown = hubAt[1]
+	for _, h in plan.hubs do
+		if h.n == "Hubtown Hub" then
+			hubtown = origin + Vector3.new(h.p[1], 0, h.p[3])
+		end
+	end
+	local bay, best = nil, math.huge
+	for _, b in CollectionService:GetTagged("GarageBaySpot") do
+		local d = (Vector3.new(b.Position.X, 0, b.Position.Z) - hubtown).Magnitude
+		if b:IsDescendantOf(world) and d < best then
+			bay, best = b, d
+		end
+	end
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "CitySpawn"
+	spawn.Anchored, spawn.CanCollide, spawn.CanQuery, spawn.CanTouch = true, false, false, false
+	spawn.Transparency = 1
+	spawn.Size = Vector3.new(8, 1, 8)
+	if bay then -- on the forecourt facing the street, the garage behind you
+		local look = bay.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local at = bay.Position - look.Unit * 22
+		spawn.CFrame = CFrame.lookAt(at, at - look)
+	else
+		spawn.CFrame = CFrame.new(hubtown + Vector3.new(0, 10, 0))
+	end
+	spawn.Parent = world
+	print(`World addresses: {#addresses:GetChildren()}, spawn {spawn.Position}`)
 
 	local parts = 0
 	for _, d in world:GetDescendants() do

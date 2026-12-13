@@ -32,12 +32,12 @@ local HIT_RADIUS = 4.5
 local RAGDOLL_TIME = 6
 local LIMBS = { "Torso", "Head", "LArm", "RArm", "LLeg", "RLeg" }
 
-local city = workspace:WaitForChild("City")
-local origin = (city:GetAttribute("Origin") :: Vector3?) or Vector3.zero
+local city = workspace:FindFirstChild("City") -- the old city, if the place still has it (the big world replaced it)
+local origin = (city and city:GetAttribute("Origin") :: Vector3?) or Vector3.zero
 
 ---------------------------------------------------------------------------- walks, bucketed
 
-local walks = WalkMath.load(origin)
+local walks = if city then WalkMath.load(origin) else {}
 local buckets: { [number]: { WalkMath.Walk } } = {}
 
 local function bucketKey(i: number, j: number): number
