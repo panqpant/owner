@@ -502,7 +502,14 @@ function WorldBuilder.build(offset: Vector3?)
 	local plazas = Instance.new("Folder")
 	plazas.Name = "Plazas"
 	plazas.Parent = world
+	local hubNames = {}
+	for _, h in plan.hubs do
+		hubNames[h.n] = true
+	end
 	for _, q in plan.plazas do
+		if hubNames[q.n] then
+			continue -- the hub's set piece (landmarks/hubs.py) builds its whole block
+		end
 		local model = Instance.new("Model")
 		model.Name = q.n
 		local pts = {}
@@ -570,6 +577,14 @@ function WorldBuilder.build(offset: Vector3?)
 			end
 		end
 		-- tuning-garage bays (Wobble Works, art/map/landmarks/hubs.py): Main.server gives each tagged spot a prompt
+		for _, c in set.carve or {} do -- terrain above hub decks
+			local at = origin + Vector3.new(c[1], c[2], c[3])
+			workspace.Terrain:FillBlock(
+				CFrame.lookAt(at, at + Vector3.new(c[7], c[8], c[9])),
+				Vector3.new(c[4], c[5], c[6]),
+				Enum.Material.Air
+			)
+		end
 		for _, b in set.bays or {} do
 			local at = origin + Vector3.new(b[1], b[2], b[3])
 			local spot = part(
@@ -587,16 +602,36 @@ function WorldBuilder.build(offset: Vector3?)
 	-- street props (trees, lamps, benches) standing inside a set piece: the plan's props don't know where set
 	-- pieces end up (Wobble Works' forecourt landed on park trees)
 	local cleared = 0
-	for _, model in street:GetChildren() do
-		local at = model:GetBoundingBox().Position -- the kit's pivots sit well off the models
+	local function inside(at: Vector3): boolean
 		for _, b in blockers do
 			local p = b.CFrame:PointToObjectSpace(at)
 			local s = b.Size / 2
 			if math.abs(p.X) < s.X and math.abs(p.Z) < s.Z and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
-				model:Destroy()
-				cleared += 1
+				return true
+			end
+		end
+		return false
+	end
+	for _, model in street:GetChildren() do
+		-- any part's footprint inside: a lamp's arm pulls its middle out over the road, so test its base's corners
+		local hit = false
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				local h = d.Size / 2
+				for _, c in { { 0, 0 }, { 0.8, 0.8 }, { -0.8, 0.8 }, { 0.8, -0.8 }, { -0.8, -0.8 } } do
+					if inside((d.CFrame * CFrame.new(h.X * c[1], -h.Y, h.Z * c[2])).Position) then
+						hit = true
+						break
+					end
+				end
+			end
+			if hit then
 				break
 			end
+		end
+		if hit then
+			model:Destroy()
+			cleared += 1
 		end
 	end
 	print(`World set pieces: {cleared} street props cleared from inside them`)
@@ -611,6 +646,7 @@ function WorldBuilder.build(offset: Vector3?)
 		m.Shape = Enum.PartType.Cylinder
 		m.Material = Enum.Material.Neon
 		m.CanCollide = false
+		m.Transparency = 1 -- a marker only: the hub's plaza is a set piece now
 		m:SetAttribute("Hub", true)
 		label(h.n, m, 30)
 	end

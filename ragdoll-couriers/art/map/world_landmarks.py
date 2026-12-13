@@ -408,7 +408,7 @@ def main():
     lib.reset()
     built = pieces()
     ctx = SimpleNamespace(plan=plan, roads=roads, index=index, grid_dir=lambda x, z: grid_dir(plan, x, z),
-                          clear_spot=clear_spot, ground=ground, water=water)
+                          clear_spot=clear_spot, ground=ground, water=water, under_junction=UNDER_JUNCTION[0])
 
     def sheet_of(l):  # a landmark belongs to the sheet of its nearest building
         x, _, z = l["p"]
@@ -467,7 +467,9 @@ def main():
                 f.write("\t\t{" + ", ".join(str(v) for v in b) + "},\n")
             f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n")
             # tuning-garage bays (landmarks/hubs.py): {x, y, z, facing x, facing z}, facing into the garage door
-            f.write("\tbays = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "bays", [])) + "\t},\n}\n")
+            f.write("\tbays = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "bays", [])) + "\t},\n")
+            # terrain to clear (hub decks): {x, y, z, width, height, length, facing x, y, z}, filled with air
+            f.write("\tcarve = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "carve", [])) + "\t},\n}\n")
 
 
 if __name__ == "__main__":

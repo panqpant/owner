@@ -21,4 +21,6 @@ return {
 	replaces = { "HQ helipad" },
 	bays = {
 	},
+	carve = {
+	},
 }

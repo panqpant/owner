@@ -51,4 +51,6 @@ return {
 	replaces = { "Pier", "Rollercoaster" },
 	bays = {
 	},
+	carve = {
+	},
 }

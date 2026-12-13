@@ -25,4 +25,6 @@ return {
 	replaces = { "Pub", "Watermill" },
 	bays = {
 	},
+	carve = {
+	},
 }

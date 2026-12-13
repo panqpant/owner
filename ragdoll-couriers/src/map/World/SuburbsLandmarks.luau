@@ -25,4 +25,6 @@ return {
 	replaces = { "Corner shop", "School" },
 	bays = {
 	},
+	carve = {
+	},
 }

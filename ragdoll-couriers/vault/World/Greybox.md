@@ -214,7 +214,11 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
 - In Studio: Import 3D, then move each `World_<sheet>_lm_<i>` into `ServerStorage.World<Title>Landmarks`, anchor it and give it the palette SurfaceAppearance. WorldBuilder places every district's set and hides the stand-ins in `replaces`.
 - Reused approved designs: church, clock tower, school, shop, lighthouse, fish market, gantry crane and tower crane.
 
-### Wobble Works ×3 (13 Dec 2026)
-- `art/map/landmarks/hubs.py`: the approved Hub garage at 1.5×, one per hub (Downtown, Port City, Pinecrest). Doors face whichever grid direction has a road nearest in front; a full-width tarmac driveway with kerbs and an IN arrow runs from the forecourt onto the road, so you drive straight in off the street.
-- Each writes a bay to `<District>Landmarks.luau` `bays`; WorldBuilder places a tagged `GarageBaySpot`, the server gives it a ProximityPrompt and drives you back out at the bay you came in by.
-- WorldBuilder clears street props (trees, benches, lamps) whose bounding box sits inside any set-piece collision box.
+### Hub sites ×3 (13 Dec 2026)
+- `art/map/landmarks/hubs.py` builds each hub's whole block as one set piece (WorldBuilder skips the hub's old plaza fans and hides the neon disc):
+  - a level deck out to the pavement's edge at kerb height; on a slope (Ridge) terraces with stone retaining walls, railings and steps; terrain above it cleared via the module's `carve` list
+  - Wobble Works (approved garage at 1.5×) on the flattest straight street frontage, doors to the street, a car park in front (aisle + flank bays), low hedges along its front
+  - the way in: a dropped kerb in strips that follow the street's height, flares either side, a zebra where the pavement crosses; single-lane (14) on steep streets, 32 on the flat
+  - the rest a paved plaza: fountain, trees in planters, benches
+- Each garage writes a bay to `<District>Landmarks.luau` `bays`; WorldBuilder places a tagged `GarageBaySpot`, the server gives it a ProximityPrompt and drives you back out at the bay you came in by.
+- WorldBuilder clears street props whose part footprints stand inside any set-piece collision box.
