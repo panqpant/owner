@@ -154,3 +154,23 @@ The 6,000 x 6,000 world from the street plans, as plain parts and voxel terrain,
   - **Still open, ledges:** about 125 junctions have 0.3-0.55 stud ledges where roads overlap (TUCK 0.25 + grading
     0.3), and about 15 reach 0.6-1.15. The `ocheck` step test only counts more than 1.0, so it missed them. Use the
     Studio `_a`/`_f` raycast scan instead.
+  - **Correction:** that scan was wrong. The road meshes had the Default CollisionFidelity, whose hulls fill a
+    pavement ring's hole, so rays hit 0.5 over the junction inside it. Even PreciseConvexDecomposition leaves a few
+    4x4 patches where rays fall through to the slab's underside (1.0 lower). The road looks smooth by eye in both
+    cases. WorldBuilder now sets precise fidelity on the copies (command bar only, it errors in Play); also set it on
+    `ServerStorage.WorldRoads` after each import, and give Studio a few minutes to compute it before Play.
+  - **Raycasts on road meshes are approximate.** Traffic raycasts onto them, so a car can dip 1 stud on such a patch.
+- **TODO when the real landmark buildings go in:** these greybox stand-ins (lilac blocks, from `plan.landmarks`) were
+  placed before the roads were re-curved and stand on a road or its pavement. Place each real building clear of the
+  road and check it from the street:
+  - Wobble Works (no clear spot within 160 studs)
+  - three Cranes at the docks (about 9085,601 / 9166,583 / 9253,558)
+  - Harbour helipad, Helipad, HQ helipad
+  - Snowmobile shed, Pinecrest station, Sawmill
+  - Chapel, Clock tower, Market hall, Church, School
+  - Corner shop, Chimney, Recycling plant, Watermill
+  - Pub, Fish shed, Diner, Water tower, Observatory, Cable car
+
+  Meant to be on the road, so leave them: the Drawbridge, the Hub slipway, and the downtown set pieces (WorldBuilder
+  hides their stand-ins). A nearest-clear-spot nudge was tried in `world_export.py` and reverted: it moved some
+  stand-ins 150+ studs.

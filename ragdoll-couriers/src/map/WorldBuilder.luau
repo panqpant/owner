@@ -344,6 +344,11 @@ function WorldBuilder.build(offset: Vector3?)
 				copy.CFrame = CFrame.new(origin + at) * CFrame.Angles(0, math.pi, 0)
 				-- queryable so Traffic.client can sit cars on the visible surface (not the collision slabs)
 				copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, true, false
+				-- the default hull fills a pavement ring's hole: rays hit 0.5 over the junction inside it. Only the
+				-- command bar may set this (it errors in Play); set it on ServerStorage.WorldRoads after each import
+				pcall(function()
+					copy.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+				end)
 				if palette and not copy:FindFirstChildOfClass("SurfaceAppearance") then
 					palette:Clone().Parent = copy
 				end
