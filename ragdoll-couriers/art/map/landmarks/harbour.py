@@ -421,7 +421,7 @@ def fish_shed(kit, l, ctx):
     for su in (-1, 0, 1):
         for sv in (-1, 1):
             f.box(su * (w / 2 - 1), 0.4 + ph / 2, sv * (d / 2 - 1), (0.9, ph, 0.9), "white")
-    f.box(0, 0.4 + 3.6, -(d / 2 - 0.6), (w - 2, 7.2, 0.6), "wood", along="u")  # plank back wall
+    f.box(0, 0.4 + 3.6, -(d / 2 - 0.6), (w - 2, 7.2, 0.6), "wood", along="v")  # plank back wall
     for i in range(-6, 7):
         f.box(i * 2.4, 0.4 + 3.6, -(d / 2 - 0.25), (0.25, 7.2, 0.2), "darkbrown", along="u", collide=False)
     pitch = 14.0
@@ -429,8 +429,8 @@ def fish_shed(kit, l, ctx):
         f.box(0, 10.4 * s + 0.6, sv * d / 4, (w + 2, 0.5, d / 2 + 2), "teal", along="v", tilt=-sv * pitch)
     ridge = 10.4 * s + 0.6 + (d / 4) * math.tan(math.radians(pitch)) + 0.4
     f.box(0, ridge, 0, (1.2, 0.6, w + 2.4), "white", collide=False)
-    f.box(0, 12.4 * s, d / 2 + 0.6, (24 * s, 2.6 * s, 0.6), "navy", collide=False)  # sign board
-    f.box(0, 12.4 * s - 1.4 * s, d / 2 + 0.95, (24 * s, 0.5, 0.2), "yellow", collide=False)
+    f.box(0, 12.4 * s, d / 2 + 0.6, (24 * s, 2.6 * s, 0.6), "navy", along="v", collide=False)  # sign board
+    f.box(0, 12.4 * s - 1.4 * s, d / 2 + 0.95, (24 * s, 0.5, 0.2), "yellow", along="v", collide=False)
     for su in (-9 * s, 0, 9 * s):  # stalls with ice and fish
         f.box(su, 0.4 + 1.5 * s, 2 * s, (7 * s, 3 * s, 4 * s), "white")
         f.box(su, 0.4 + 3 * s + 0.25, 2 * s, (6.6 * s, 0.5, 3.6 * s), "lightgrey", collide=False)
