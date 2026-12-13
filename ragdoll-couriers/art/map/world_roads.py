@@ -880,7 +880,11 @@ def build(plan, ground):
             for s in (-1, 1):
                 line(s * (road.hw - 1.2), 0.4, "white", False)
             line(0, 0.4, "white", True)
-        elif road.kind in ("street", "quay"):
+        elif road.kind in ("street", "quay", "lane"):
+            # edge lines as well as the centre dashes: a centre line alone left wide streets plain black tarmac
+            if road.hw > 4:
+                for s in (-1, 1):
+                    line(s * (road.hw - 1.0), 0.35, "white", False)
             line(0, 0.35, "white", True)
 
         # zebra crossings a sample back from every junction mouth on town avenues and streets
