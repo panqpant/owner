@@ -465,7 +465,9 @@ def main():
             f.write("\t},\n\tboxes = {\n")
             for b in kit.boxes:
                 f.write("\t\t{" + ", ".join(str(v) for v in b) + "},\n")
-            f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n}\n")
+            f.write("\t},\n\treplaces = { " + ", ".join(f'"{n}"' for n in sorted(set(replaced))) + " },\n")
+            # tuning-garage bays (landmarks/hubs.py): {x, y, z, facing x, facing z}, facing into the garage door
+            f.write("\tbays = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "bays", [])) + "\t},\n}\n")
 
 
 if __name__ == "__main__":

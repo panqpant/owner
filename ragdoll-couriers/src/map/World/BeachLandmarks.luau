@@ -49,4 +49,6 @@ return {
 		{3284.48, 7.5, 5578.439, 7, 7, 7, 0.643, 0.0, 0.766},
 	},
 	replaces = { "Pier", "Rollercoaster" },
+	bays = {
+	},
 }

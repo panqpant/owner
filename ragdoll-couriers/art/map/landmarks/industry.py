@@ -162,6 +162,18 @@ def gantry_crane(kit, l, ctx):
     wet = [ctx.water(*f.p(0, v)[::2]) is not None for v in (span / 2 + 2, span / 2 + 34)]
     print(f"  Crane: water beyond the sea legs {wet[0]}, under the hanging container {wet[1]}")
     f.box(kit, 0, 0, -1.3, gap + 8, span + 6, 3.4, "concrete")
+    # a jetty back to the quay when the pad stands off the shore: run inland until the quay road's edge (the
+    # terrain under the quay wall counts as land, so dry ground alone left a gap in Studio)
+    edge = -(span / 2 + 3)
+    for d in range(0, 40, 1):
+        px, _, pz = f.p(0, edge - d)
+        if ctx.index.covering(px, pz, None, 0.0):
+            break
+    else:
+        d = 0
+    if d > 0:
+        f.box(kit, 0, edge - d / 2 - 0.5, -1.3, gap + 8, d + 1, 3.4, "concrete")
+        print(f"  Crane: jetty {d} studs back to the quay")
     for sv in (-1, 1):
         f.box(kit, 0, sv * span / 2, 0.15, gap + 8, 1.2, 0.3, "steel", collide=False)  # crane rails
         for su in (-1, 1):

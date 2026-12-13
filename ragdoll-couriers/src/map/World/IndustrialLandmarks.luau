@@ -35,4 +35,6 @@ return {
 		{2030.898, 44.663, 3922.346, 3.84, 52, 3.84, 0, 0, -1},
 	},
 	replaces = { "Chimney", "Crane", "Recycling plant" },
+	bays = {
+	},
 }

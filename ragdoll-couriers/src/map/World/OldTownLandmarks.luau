@@ -42,4 +42,6 @@ return {
 		{2264.408, 32.4, 2485.096, 10.4, 39.0, 10.4, -0.142, 0.0, -0.99},
 	},
 	replaces = { "Church", "Clock tower", "Market hall" },
+	bays = {
+	},
 }

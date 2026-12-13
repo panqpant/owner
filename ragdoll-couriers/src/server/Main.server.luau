@@ -3,6 +3,7 @@
 -- Note: the scooter is simulated on the rider's device, so a cheater can fake a smooth ride. The server
 -- checks what it can see (speeds, times, distances).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -127,6 +128,7 @@ type State = {
 	airSince: number?, -- stunts: when the vehicle left the ground
 	lastStunt: number?,
 	inGarage: boolean?, -- in the tuning garage: the vehicle waits parked (anchored) at the bay
+	garageBay: CFrame?, -- the bay they drove in at (facing the door): drive-out goes back there
 }
 local states: { [Player]: State } = {}
 -- This visit's hooks (Session.luau): when they joined, gifts claimed, the delivery chain, a "rare job" gift.
@@ -1543,10 +1545,10 @@ end
 
 -- The tuning garage (vault: Tuning Garage). In through the bay's prompt between jobs; the vehicle waits there,
 -- anchored, while the client shows its private showroom; out when the client says so (or they respawn or leave).
-local function enterGarage(player: Player)
+local function enterGarage(player: Player, bayPart: BasePart)
 	local state, profile = states[player], Data.get(player)
 	local body = state and state.vehicle and state.vehicle.PrimaryPart
-	local bay = World.garageBay
+	local bay = bayPart.CFrame
 	if not state or not profile or not body or not bay or state.inGarage or state.job or state.ragdolled then
 		return
 	end
@@ -1559,6 +1561,7 @@ local function enterGarage(player: Player)
 		return
 	end
 	state.inGarage = true
+	state.garageBay = bay
 	body.AssemblyLinearVelocity, body.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 	body.Anchored = true
 	remote:FireClient(player, "Garage", garageData(profile, name))
@@ -1572,9 +1575,10 @@ local function exitGarage(player: Player)
 	state.inGarage = false
 	local body = state.vehicle and state.vehicle.PrimaryPart
 	if body then
-		if World.garageBay and World.flatDistance(body.Position, World.garageBay.Position) < 40 then
+		local bay = state.garageBay
+		if bay and World.flatDistance(body.Position, bay.Position) < 40 then
 			-- driven out: facing away from the garage door
-			placeVehicle(state, World.garageBay * CFrame.Angles(0, math.pi, 0) + Vector3.new(0, 3, 0))
+			placeVehicle(state, bay * CFrame.Angles(0, math.pi, 0) + Vector3.new(0, 3, 0))
 		end
 		body.Anchored = false
 		body:SetNetworkOwner(player)
@@ -1584,14 +1588,12 @@ local function exitGarage(player: Player)
 	end
 end
 
-if World.garageBay then
-	local bay = Instance.new("Part")
-	bay.Name = "GarageBay"
-	bay.Anchored, bay.CanCollide, bay.CanQuery, bay.CanTouch = true, false, false, false
-	bay.Transparency = 1
-	bay.Size = Vector3.new(14, 1, 14)
-	bay.CFrame = World.garageBay
-	bay.Parent = workspace
+-- Every bay is a part tagged GarageBaySpot, facing the garage door: the old Hub garage's (below) and one per
+-- Wobble Works in the big world (WorldBuilder makes those when it builds, so tagged parts are picked up as they come).
+local function addBayPrompt(bay: Instance)
+	if not bay:IsA("BasePart") or bay:FindFirstChildOfClass("ProximityPrompt") then
+		return
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Tune up"
 	prompt.ObjectText = Config.Tuning.name
@@ -1601,8 +1603,24 @@ if World.garageBay then
 	prompt.MaxActivationDistance = 30
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = bay
-	prompt.Triggered:Connect(enterGarage)
+	prompt.Triggered:Connect(function(player: Player)
+		enterGarage(player, bay)
+	end)
 end
+if World.garageBay then
+	local bay = Instance.new("Part")
+	bay.Name = "GarageBay"
+	bay.Anchored, bay.CanCollide, bay.CanQuery, bay.CanTouch = true, false, false, false
+	bay.Transparency = 1
+	bay.Size = Vector3.new(14, 1, 14)
+	bay.CFrame = World.garageBay
+	CollectionService:AddTag(bay, "GarageBaySpot")
+	bay.Parent = workspace
+end
+for _, bay in CollectionService:GetTagged("GarageBaySpot") do
+	addBayPrompt(bay)
+end
+CollectionService:GetInstanceAddedSignal("GarageBaySpot"):Connect(addBayPrompt)
 
 local function onTune(player: Player, state: State, arg: any)
 	local profile = Data.get(player)

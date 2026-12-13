@@ -24,4 +24,6 @@ return {
 		{4097.8, 333.2, 885.0, 11, 1.0, 1.6, -1.0, 0.0, 0.0},
 	},
 	replaces = { "Cable car", "Observatory" },
+	bays = {
+	},
 }

@@ -563,7 +563,7 @@ def main():
         for poly in s.get("yards", []):
             ps = [studs(p) for p in poly]
             y = sum(ground.at(x, z) for x, z in ps) / len(ps) + 0.3
-            plazas.append(dict(n="Container yard", p=[round(v, 1) for q in ps for v in q], y=round(y, 1), col="b4505a"))
+            plazas.append(dict(n="Container yard", p=[round(v, 1) for q in ps for v in q], y=round(y, 1), col="aaa596"))
         for lname, p, shape, r in s["landmarks"]:
             x, z = studs(p)
             landmarks.append(dict(n=lname, k=shape, p=[round(x, 1), round(ground.at(x, z), 1), round(z, 1)], r=round(r * w.UNIT, 1)))

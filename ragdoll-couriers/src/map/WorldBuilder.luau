@@ -5,6 +5,7 @@
 -- Terrain is written as voxels; roads, buildings, plazas and landmarks are plain anchored parts under workspace.World.
 
 local HttpService = game:GetService("HttpService")
+local CollectionService = game:GetService("CollectionService")
 
 local WorldBuilder = {}
 
@@ -566,7 +567,20 @@ function WorldBuilder.build(offset: Vector3?)
 				m.Transparency, m.CanCollide = 1, false
 			end
 		end
-		print(`World {district} set pieces: {n} meshes, {#set.boxes} collision boxes`)
+		-- tuning-garage bays (Wobble Works, art/map/landmarks/hubs.py): Main.server gives each tagged spot a prompt
+		for _, b in set.bays or {} do
+			local at = origin + Vector3.new(b[1], b[2], b[3])
+			local spot = part(
+				"GarageBaySpot",
+				Vector3.new(14, 1, 14),
+				CFrame.lookAt(at, at + Vector3.new(b[4], 0, b[5])),
+				"ffffff",
+				pieces
+			)
+			spot.Transparency, spot.CanCollide, spot.CanQuery, spot.CanTouch = 1, false, false, false
+			CollectionService:AddTag(spot, "GarageBaySpot")
+		end
+		print(`World {district} set pieces: {n} meshes, {#set.boxes} collision boxes, {#(set.bays or {})} garage bays`)
 	end
 	for _, h in plan.hubs do
 		local m = part(

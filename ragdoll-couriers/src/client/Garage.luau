@@ -5,6 +5,7 @@
 -- it. Every purchase gets its own beat, and every sequence skips on a tap. Nothing here touches your real vehicle:
 -- the server restyles that ("Tune" -> "Tuned").
 -- The room is stand-in blocks, dressed with the Blender interior when ReplicatedStorage.GarageAssets has it.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1404,10 +1405,11 @@ function Garage.new(ctx: Ctx)
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
-			local bay = workspace:FindFirstChild("GarageBay")
-			local prompt = bay and bay:FindFirstChildOfClass("ProximityPrompt")
-			if prompt then
-				prompt.Enabled = not open and ctx.getJob() == nil
+			for _, bay in CollectionService:GetTagged("GarageBaySpot") do -- every Wobble Works bay
+				local prompt = bay:FindFirstChildOfClass("ProximityPrompt")
+				if prompt then
+					prompt.Enabled = not open and ctx.getJob() == nil
+				end
 			end
 		end
 	end)
