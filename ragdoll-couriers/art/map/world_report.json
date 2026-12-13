@@ -22,8 +22,12 @@
  ],
  "cuts": [
   [
+   "east motorway",
+   30
+  ],
+  [
    "dam road",
-   34
+   35
   ],
   [
    "causeway",
@@ -31,11 +35,11 @@
   ],
   [
    "switchbacks",
-   56
+   57
   ],
   [
    "ridge road",
-   38
+   39
   ]
  ],
  "low_crossings": [],
@@ -60,7 +64,7 @@
    "n": "Ridge Hub",
    "p": [
     4709.1,
-    101.2,
+    100.4,
     2368.5
    ]
   }

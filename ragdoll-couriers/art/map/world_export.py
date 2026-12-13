@@ -344,7 +344,7 @@ def grade_roads(roads, Fg, sea, wet, iters=30000):
             # every point on another road's surface holds level with its nearest point there, not just one pair
             ea.append(idx)
             eb.append(o)
-            lim.append(STEP + 0.03 * d)
+            lim.append(STEP + 0.005 * d)  # 0.03 per stud let roads 35 apart sit a stud off: a ledge where they overlap
             junctions += 1
     ea, eb, lim = np.array(ea), np.array(eb), np.array(lim)
     deg = np.maximum(np.bincount(np.concatenate([ea, eb]), minlength=len(h)), 1)
