@@ -52,6 +52,20 @@ local LANDMARK = { -- height, collides
 	bridge = { 2, false },
 	subway = { 6, false },
 }
+local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all_sheets)
+	"downtown",
+	"port_city",
+	"pinecrest",
+	"old_town",
+	"suburbs",
+	"business_park",
+	"industrial",
+	"millbrook",
+	"gullhaven",
+	"dust_creek",
+	"beach",
+	"snowpeak",
+}
 local CHUNK = 128 -- studs of terrain per WriteVoxels call
 local THICK = 4 -- road slab, deep enough to hide the gap left by clearing the voxel at its top
 local CLEAR = 64 -- studs of air kept over every road (the deepest cut is 56)
@@ -428,11 +442,17 @@ function WorldBuilder.build(offset: Vector3?)
 	end
 
 	-- district building art (art/map/world_buildings.py): the greybox blocks of a district with art stay as collision
-	for _, district in { "downtown" } do
-		local mod = folder:FindFirstChild(district:sub(1, 1):upper() .. district:sub(2) .. "Meshes")
-		local src = game:GetService("ServerStorage")
-			:FindFirstChild("World" .. district:sub(1, 1):upper() .. district:sub(2))
-		local n = mod and placeMeshes(src, require(mod :: ModuleScript) :: { [string]: Vector3 }, blocks) or 0
+	-- district building art (art/map/world_buildings.py): <Title>Meshes here, the imported meshes in ServerStorage as
+	-- World<Title> (old_town -> OldTown, as the Python names them); a district not imported yet stays greybox
+	for _, district in DISTRICTS do
+		local title = string.gsub(district, "(%a)(%w*)_?", function(a: string, rest: string)
+			return a:upper() .. rest
+		end)
+		local mod = folder:FindFirstChild(title .. "Meshes")
+		local src = game:GetService("ServerStorage"):FindFirstChild("World" .. title)
+		local n = if mod and src
+			then placeMeshes(src, require(mod :: ModuleScript) :: { [string]: Vector3 }, blocks)
+			else 0
 		if n > 0 then
 			for _, d in blocks:GetChildren() do
 				if d.Name == district and d:IsA("BasePart") and not d:IsA("MeshPart") then
