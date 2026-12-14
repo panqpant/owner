@@ -73,4 +73,19 @@ function WalkMath.jamTime(now: number, lost: number, start: number, stop: number
 	return now - lost - math.clamp(now - start, 0, math.max(0, stop - start))
 end
 
+-- One frame of a traffic car at distance `at`, speed v. It brakes to a dead stop while held, else pulls away and
+-- closes on `target` (its place on the shared clock) up to 30% faster or slower. Never goes backwards.
+function WalkMath.drive(
+	at: number,
+	v: number,
+	target: number,
+	speed: number,
+	hold: boolean,
+	dt: number
+): (number, number)
+	local want = if hold then 0 else speed * (1 + math.clamp((target - at) * 0.1, -0.3, 0.3))
+	v = if v > want then math.max(want, v - 60 * dt) else math.min(want, v + 25 * dt)
+	return at + v * dt, v
+end
+
 return WalkMath

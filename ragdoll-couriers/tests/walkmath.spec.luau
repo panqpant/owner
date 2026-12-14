@@ -45,4 +45,22 @@ assert(not seen(0, 2, -17), "behind")
 assert(not seen(16, 2, 10), "next lane")
 assert(not seen(0, 30, 10), "on the bridge above")
 
+-- traffic: brakes to a dead stop within its gap, stays exactly put, then gets back on schedule without reversing
+local at, v, clock = 0, 20, 0
+local function run(seconds: number, hold: boolean)
+	for _ = 1, seconds * 60 do
+		clock += 20 / 60 + (math.random() - 0.5) * 0.1 -- the shared clock is never quite in step with the frames
+		local was = at
+		at, v = WalkMath.drive(at, v, clock, 20, hold, 1 / 60)
+		assert(at >= was, "never backwards")
+	end
+end
+run(1, true)
+assert(v == 0 and at < 4, "stopped short")
+local parked = at
+run(5, true)
+assert(at == parked, "a stopped car doesn't twitch")
+run(60, false)
+assert(math.abs(clock - at) < 1, "caught up")
+
 print("walkmath ok")

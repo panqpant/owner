@@ -30,6 +30,8 @@ type Car = {
 	paint: Color3, -- fixed per car, so every player sees the same colour
 	index: number,
 	lag: number, -- studs this car has fallen behind its shared position by stopping (see the loop)
+	at: number?, -- its own distance along the loop and speed (nil: on schedule)
+	v: number,
 	pos: Vector3?,
 	look: Vector3?,
 	model: Model?,
@@ -60,6 +62,7 @@ local function addLoops(loops: { any }, base: Vector3)
 				paint = paint,
 				index = n,
 				lag = 0,
+				v = c.v,
 				parts = {},
 				rest = {},
 			})
@@ -234,10 +237,10 @@ local function axleHit(car: Car, i: number, at: Vector3): Vector3?
 end
 
 -- Traffic gives way: a car stops for a rider or another car close ahead in its lane, then drives up
--- to CATCH_UP faster until it's back on its shared position, so players stay nearly in sync.
+-- to 30% faster (WalkMath.drive) until it's back on its shared position, so players stay nearly in sync.
 -- At crossings a car only waits for a lower-numbered car (or one straight ahead, same way), and for MAX_LAG studs
 -- at most: no deadlocks. It waits for a rider as long as it takes (giving up meant ploughing through them).
-local CAR_GAP, RIDER_GAP, RIDER_SIDE, CATCH_UP, MAX_LAG = 4, 10, 3, 0.3, 240
+local CAR_GAP, RIDER_GAP, RIDER_SIDE, MAX_LAG = 8, 12, 3, 240
 local drawn: { Car } = {}
 
 local function blocked(car: Car, riders: { Vector3 }): boolean
@@ -273,16 +276,19 @@ RunService.Heartbeat:Connect(function(dt)
 	table.clear(moveCFrames)
 	table.clear(drawn)
 
-	-- where every nearby car would be (its shared position minus its own lag)
+	-- where every nearby car is
 	for _, car in cars do
-		local s = (car.offset + car.speed * trafficNow - car.lag) % car.path.length
+		local target = car.offset + car.speed * trafficNow
+		local at = car.at or target
+		car.at, car.lag = at, target - at
+		local s = at % car.path.length
 		local pos = WalkMath.at(car.path, s)
 		if (pos - focus).Magnitude > (if lowQuality then DRAW_RADIUS * 0.6 else DRAW_RADIUS) then
 			if car.model then
 				car.model:Destroy()
 				car.model = nil
 			end
-			car.pos, car.lag, car.axleY = nil, 0, nil -- out of sight it's simply back on schedule
+			car.pos, car.at, car.v, car.axleY = nil, nil, car.speed, nil -- out of sight it's simply back on schedule
 			continue
 		end
 		-- face a couple of studs ahead so corners turn smoothly instead of in steps
@@ -319,8 +325,12 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		local crushed = car.crushedUntil ~= nil
-		local stopped = crushed or not jammed and blocked(car, riders) -- a jammed car isn't moving anyway
-		car.lag = if stopped then car.lag + car.speed * dt else math.max(0, car.lag - car.speed * CATCH_UP * dt)
+		if crushed then
+			car.v = 0
+		end
+		local at = car.at :: number
+		local hold = crushed or jammed or blocked(car, riders)
+		car.at, car.v = WalkMath.drive(at, car.v, at + car.lag, car.speed, hold, dt)
 		if not car.model then
 			spawnCar(car)
 		end
