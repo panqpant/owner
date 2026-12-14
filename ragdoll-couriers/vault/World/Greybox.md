@@ -225,12 +225,37 @@ All 11 non-Downtown districts have building art. 453 buildings, 70 meshes, about
 
 ## Owner's punch list, first drive in the new world (13 Dec 2026)
 
-Noted, not fixed yet:
-- **Roads:** some are broken, and some are dead ends that don't work.
+Not fixed yet:
+- **Roads:** some are broken, and some are dead ends that don't work. Worklist below.
 - **Empty and green space:** needs a huge overhaul. The map is far too boring.
-- **Traffic:** too many cars, and they shove you about. The owner called it unplayable.
-- **Station stairs:** the bug is still there.
 - **River:** looks awful.
 
 Also still to do:
 - **Minimap:** a placeholder (`Minimap.client.luau`), to be redone once the maps are finished.
+
+### Fixed, 14 Dec 2026
+- **Traffic:** 152 vehicles down to 66 (`SPACING` in `world_streets.py`). Each car looks ahead from its own nose, waits
+  for riders at any speed for as long as it takes, and doesn't drag what it touches. Measured: parked in a live lane for
+  45 s, the bike moved 0.05 studs.
+- **Station stairs:** the steps had no collision and ran down the middle of the road. Each station now has a bridge to
+  the pavement and a railed, solid flight. A walker went up and down all three.
+- **Pavements weren't solid:** only the asphalt was, so people sank 2-4 studs and fell through bridge pavements. Road
+  meshes are now solid except `a` (asphalt, which has slabs) and `d` (paint).
+
+### The world is baked into the place
+`workspace.World` is saved in the place; Play never builds it. After a map change, in Edit mode: clear the terrain, clone
+`ServerStorage.Map.WorldBuilder` into `ServerStorage.Map`, require the clone, call `build()`, destroy the clone, save.
+Studio doesn't answer for a minute or two while it builds. Client and shared script changes only need a Rojo sync and a save.
+
+### Roads worklist (checked 14 Dec 2026, 144 roads)
+35 of 282 road ends stop short of any other road's edge (plan studs, gap to the nearest road). Some are meant to be
+closes, but then they need a proper turning end.
+- **Old Town (15):** Cooper Alley, Bell Lane, Chapel Row (both ends), Cheapside, Church Street, Dyer Lane, Friars Lane,
+  Southgate, Tanner Lane, Weaver Lane, Westgate (both ends), High Street, High Street east. Gaps of 6 to 27.
+- **Downtown:** Lantern Street (75), Wharf Street (53), South Quay (both ends, 20 and 24), Market Avenue (8), South Street (1).
+- **Port City:** Harbour Quay (115 and 40), Dock Quay (97 and 20), Net Lane (32), Net Lane east (16).
+- **Others:** Ranch Road (122), Cliff Lane (85), Harbour Street in Gullhaven (82), Park Gate Road (57), Rowan Close (51),
+  Sandy Lane (47), Hazel Close (23), Pine Row (22).
+
+68 of 14,336 lane points have a verge or pavement standing over the asphalt. The worst is Upper Lane in Pinecrest (up to 3.9
+studs, around world 11612, 55, -368). Others: the ridge road, Mill Race Road, Fir Lane, Gasworks Lane, Slag Lane.
