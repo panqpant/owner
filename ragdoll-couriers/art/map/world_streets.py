@@ -31,7 +31,7 @@ LAYOUT = os.path.join(ROOT, "src", "map", "Layout.luau")
 DRIVE = {"motorway", "avenue", "street", "quay", "lane", "cobble"}
 PAVED = {"avenue", "street", "lane", "cobble"}  # town roads with kerbed pavements
 KINDS = [("Traffic_Car", 0.62, 22), ("Traffic_Taxi", 0.2, 23), ("Traffic_Van", 0.12, 20), ("Traffic_Bus", 0.06, 17)]
-SPACING = 500  # studs of loop per vehicle (170 packed the streets: owner said far too many)
+SPACING = 1100  # studs of loop per vehicle; loops share streets (500 was still far too many for the owner)
 PAVE = 0.4  # pavement top above the road
 
 

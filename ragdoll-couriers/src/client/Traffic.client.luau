@@ -235,25 +235,25 @@ end
 
 -- Traffic gives way: a car stops for a rider or another car close ahead in its lane, then drives up
 -- to CATCH_UP faster until it's back on its shared position, so players stay nearly in sync.
--- At crossings a car only waits for a lower-numbered car (or one straight ahead, same way): no deadlocks.
-local LOOK_AHEAD, LANE_HALF, CATCH_UP, MAX_LAG = 11, 3.5, 0.3, 240
+-- At crossings a car only waits for a lower-numbered car (or one straight ahead, same way), and for MAX_LAG studs
+-- at most: no deadlocks. It waits for a rider as long as it takes (giving up meant ploughing through them).
+local CAR_GAP, RIDER_GAP, RIDER_SIDE, CATCH_UP, MAX_LAG = 4, 10, 3, 0.3, 240
 local drawn: { Car } = {}
 
 local function blocked(car: Car, riders: { Vector3 }): boolean
 	local pos, look = car.pos :: Vector3, car.look :: Vector3
-	local function inPath(p: Vector3): boolean
-		local d = (p - pos) * Vector3.new(1, 0, 1)
-		local along = d:Dot(look)
-		return along > 1 and along < LOOK_AHEAD and (d - look * along).Magnitude < LANE_HALF
-	end
-	for _, r in riders do
-		if inPath(r) then
+	local size = Traffic.sizes[car.asset]
+	local nose, side = size.Z / 2, size.X / 2
+	for _, r in riders do -- in front of it or alongside
+		if WalkMath.inPath(pos, look, r, -nose, nose + RIDER_GAP, side + RIDER_SIDE) then
 			return true
 		end
 	end
 	for _, other in drawn do
-		if other ~= car and other.pos and inPath(other.pos) then
-			if (other.look :: Vector3):Dot(look) > 0.9 or other.index < car.index then
+		local reach = nose + Traffic.sizes[other.asset].Z / 2 + CAR_GAP
+		if other ~= car and WalkMath.inPath(pos, look, other.pos :: Vector3, 1, reach, side) then
+			local sameWay = (other.look :: Vector3):Dot(look) > 0.9
+			if sameWay or other.index < car.index and car.lag < MAX_LAG then
 				return true
 			end
 		end
@@ -295,8 +295,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local riders = {}
 	for _, p in Players:GetPlayers() do
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		-- cars wait for slow or stopped riders; a rider tearing about can still get clipped (it's a ragdoll game)
-		if root and root.AssemblyLinearVelocity.Magnitude < 12 then
+		if root then
 			table.insert(riders, root.Position)
 		end
 	end
@@ -320,7 +319,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		local crushed = car.crushedUntil ~= nil
-		local stopped = crushed or not jammed and car.lag < MAX_LAG and blocked(car, riders) -- a jammed car isn't moving anyway
+		local stopped = crushed or not jammed and blocked(car, riders) -- a jammed car isn't moving anyway
 		car.lag = if stopped then car.lag + car.speed * dt else math.max(0, car.lag - car.speed * CATCH_UP * dt)
 		if not car.model then
 			spawnCar(car)
@@ -336,7 +335,6 @@ RunService.Heartbeat:Connect(function(dt)
 				pos = Vector3.new(pos.X, ((front or back) :: Vector3).Y, pos.Z)
 			end
 		end
-		local velocity = if stopped or jammed then Vector3.zero else look * car.speed
 		for k, p in car.parts do
 			table.insert(moveParts, p)
 			local rest = car.rest[k]
@@ -344,7 +342,6 @@ RunService.Heartbeat:Connect(function(dt)
 				rest = CFrame.new(rest.Position * Vector3.new(1, CRUSH_HEIGHT, 1)) * rest.Rotation
 			end
 			table.insert(moveCFrames, CFrame.lookAt(pos, pos + look) * rest)
-			p.AssemblyLinearVelocity = velocity -- so a hit shoves you along with it
 		end
 	end
 

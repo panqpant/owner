@@ -34,4 +34,15 @@ near(WalkMath.jamTime(200, 30, 150, 180), 140, "second jam: earlier jam banked i
 s = WalkMath.pingPong(0, 0, 1, 5, 9)
 near(s, 0, "zero length")
 
+-- a bus (nose 15.5 from its middle) sees a rider ahead of it and beside it, not behind, a lane over or on a bridge
+local function seen(x: number, y: number, z: number): boolean
+	local pos, look, p = { X = 0, Y = 0, Z = 0 }, { X = 0, Y = 0, Z = 1 }, { X = x, Y = y, Z = z }
+	return WalkMath.inPath(pos :: any, look :: any, p :: any, -15.5, 25.5, 7.5)
+end
+assert(seen(0, 2, 20), "ahead of the nose")
+assert(seen(6, 2, 0), "alongside")
+assert(not seen(0, 2, -17), "behind")
+assert(not seen(16, 2, 10), "next lane")
+assert(not seen(0, 30, 10), "on the bridge above")
+
 print("walkmath ok")

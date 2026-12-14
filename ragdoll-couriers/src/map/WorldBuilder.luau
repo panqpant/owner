@@ -1,7 +1,7 @@
 --!strict
 -- Greybox of the 6,000-stud world from art/map/world_export.py (World/Plan + World/Terrain1-6).
--- Studio command bar, never in the live game:
---     require(game.ServerStorage.Map.WorldBuilder:Clone()).build()
+-- Baked into the place once, in Studio's Edit mode, then saved (Play and live servers never build it):
+--     local c = game.ServerStorage.Map.WorldBuilder:Clone() c.Parent = game.ServerStorage.Map require(c).build() c:Destroy()
 -- Terrain is written as voxels; roads, buildings, plazas and landmarks are plain anchored parts under workspace.World.
 
 local HttpService = game:GetService("HttpService")
@@ -404,6 +404,11 @@ function WorldBuilder.build(offset: Vector3?)
 		require(folder:FindFirstChild("RoadMeshes") :: ModuleScript) :: { [string]: Vector3 },
 		roadArt
 	)
+	-- the slabs only cover the asphalt ("a" meshes; "d" is paint): the pavements, verges and barriers are solid
+	-- themselves, or people sink 2-4 studs to the ground below and fall through bridge pavements
+	for _, m in roadArt:GetChildren() do
+		(m :: BasePart).CanCollide = m.Name:match("_([ad])$") == nil
+	end
 	if roadCount > 0 then
 		for _, d in roads:GetDescendants() do
 			if d:IsA("BasePart") and not d:IsA("MeshPart") then
@@ -685,7 +690,15 @@ function WorldBuilder.build(offset: Vector3?)
 		for _, b in blockers do
 			local p = b.CFrame:PointToObjectSpace(at)
 			local s = b.Size / 2
-			if math.abs(p.X) < s.X and math.abs(p.Z) < s.Z and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
+			local look = b.CFrame.LookVector
+			if math.abs(look.Y) > 0.3 then -- stairs: nothing under, over or right beside them (trees grew up through)
+				local flat = Vector3.new(look.X, 0, look.Z)
+				local d = (at - b.Position) * Vector3.new(1, 0, 1)
+				local along = d:Dot(flat.Unit)
+				if math.abs(along) < s.Z * flat.Magnitude + 2 and (d - flat.Unit * along).Magnitude < s.X + 2.5 then
+					return true
+				end
+			elseif math.abs(p.X) < s.X and math.abs(p.Z) < s.Z and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
 				return true
 			end
 		end

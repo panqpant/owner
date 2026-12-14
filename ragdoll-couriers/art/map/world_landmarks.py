@@ -250,6 +250,57 @@ def subway(kit, l, plan):
     kit.box((px, y + 8.6, pz), (2.6, 0.9, 0.7), (ux, 0, uz), "white", collide=False)
 
 
+STAIR_W, STAIR_RUNS = 4, (1.5, 1.25, 1.0)  # station stairs: width, and run per stud of rise (34 degrees; steeper on tight blocks)
+
+
+def station_stairs(p, f, half_w, index, stair_run):
+    """Where a station's way down goes: off the platform's outer edge (platform middle p, running along f, half_w
+    to its edge), over a bridge to the pavement and down along it. Returns the best (bridge start, stair top, stair
+    foot, side, direction) with the whole flight clear of every road, junction and building, or None. The old
+    stairs ran down the middle of the road."""
+    from world_streets import in_quad
+
+    cx, deck, cz = p
+    fx, fz = f
+    best = None
+
+    def blocked(x, z, y):
+        for a in (-1.9, 0, 1.9):
+            for b in (-1.9, 0, 1.9):
+                px, pz = x + a, z + b
+                if index.covering(px, pz, None, 0.2) or UNDER_JUNCTION[0](px, pz, y, 0.5):
+                    return True
+                if any(in_quad(px, pz, bl["c"], 0.2) for bl in PLAN_BUILDINGS):
+                    return True
+        return False
+
+    for nx, nz in ((-fz, fx), (fz, -fx)):
+        # the pavement's middle, square out from the beam: past the last of the asphalt
+        for out in range(half_w + 2, 60):
+            if not index.covering(cx + nx * out, cz + nz * out, None, 2.4):
+                break
+        for o in (-20, -8, 8, 20):  # between the canopy posts
+            for d in (1, -1):
+                tx, tz = cx + nx * out + fx * (o + d * 2), cz + nz * out + fz * (o + d * 2)
+                foot_y = None
+                for _ in range(3):  # the street slopes: settle the length on the pavement's height at the foot
+                    run = (deck - (foot_y if foot_y is not None else deck - 30)) * stair_run
+                    ex, ez = tx + fx * d * run, tz + fz * d * run
+                    near = index.covering(ex, ez, None, 5.0)
+                    if not near:
+                        foot_y = None
+                        break
+                    foot_y = min(near.values())[1] + 0.4
+                if foot_y is None:
+                    continue
+                n = int(run // 3) + 1
+                if any(blocked(tx + (ex - tx) * k / n, tz + (ez - tz) * k / n, foot_y) for k in range(-1, n + 2)):
+                    continue
+                if best is None or out + abs(o) * 0.1 < best[0]:
+                    best = (out + abs(o) * 0.1, (o, out), (tx, deck, tz), (ex, foot_y, ez), (nx, nz), d)
+    return best and best[1:]
+
+
 def monorail(kit, stations, roads, index, sheet):
     """A loop through the stations, along avenue and street centrelines 30 up, a pillar every ~40 studs where it
     won't stand in a junction. The beam's top is ridable."""
@@ -324,6 +375,27 @@ def monorail(kit, stations, roads, index, sheet):
     for l in TOWERS:
         d = min(math.hypot(p[0] - l["p"][0], p[2] - l["p"][2]) for p in line)
         print(f"monorail passes {d:.0f} studs from the centre of {l['n']} (radius {l['r']})")
+    # each station's platform and its way down, found first so no pillar stands in the stairs
+    stops, flights = [], []
+    for s in stations:
+        sx, _, sz = s["p"]
+        order = sorted(range(len(line)), key=lambda k: math.hypot(line[k][0] - sx, line[k][2] - sz))
+        for stair_run, i in ((r, i) for r in STAIR_RUNS for i in order[:40]):  # the nearest point along the beam whose stairs have somewhere to land
+            p, q = line[i - 2], line[(i + 2) % len(line)]
+            ln = math.hypot(q[0] - p[0], q[2] - p[2]) or 1
+            fx, fz = (q[0] - p[0]) / ln, (q[2] - p[2]) / ln
+            way = station_stairs((line[i][0], line[i][1], line[i][2]), (fx, fz), 13, index, stair_run)
+            if way:
+                break
+        assert way, f"{s['n']}: nowhere for the stairs to land"
+        (_, _), top, foot, _, _ = way
+        print(f"{s['n']}: stairs land at {foot[0]:.0f},{foot[2]:.0f}, moved {math.hypot(line[i][0] - sx, line[i][2] - sz):.0f} from the plan's point, {stair_run} run per rise")
+        stops.append((line[i], (fx, fz), way))
+        flights.append((top, foot))
+
+    def in_stairs(x, z):
+        return any(math.hypot(x - a[0] - (b[0] - a[0]) * t / 20, z - a[2] - (b[2] - a[2]) * t / 20) < 6 for a, b in flights for t in range(-2, 23))
+
     length = 0.0
     for i in range(len(line)):
         p, q = line[i], line[(i + 1) % len(line)]
@@ -346,7 +418,7 @@ def monorail(kit, stations, roads, index, sheet):
             feet = []
             for s in (1, -1):
                 fx_, fz_ = rx + lx * s * (road.hw + 2.5), rz + lz * s * (road.hw + 2.5)
-                if index.covering(fx_, fz_, road, 1.0) or UNDER_JUNCTION[0](fx_, fz_, ry, 2.0) or UNDER_JUNCTION[0](p[0], p[2], ry, 4.0):
+                if index.covering(fx_, fz_, road, 1.0) or UNDER_JUNCTION[0](fx_, fz_, ry, 2.0) or UNDER_JUNCTION[0](p[0], p[2], ry, 4.0) or in_stairs(fx_, fz_):
                     continue
                 feet.append((fx_, fz_))
             if not feet:
@@ -360,29 +432,65 @@ def monorail(kit, stations, roads, index, sheet):
             span = math.dist(ends[0], ends[1])
             mx, mz = (ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2
             kit.box((mx, p[1] - 3.6, mz), (3, 1.6, span + 2.6), (lx, 0, lz), "concrete", collide=False)
-    # stations: a platform beside the beam at the point nearest each stop, a canopy, stairs down to the street
-    for s in stations:
-        sx, _, sz = s["p"]
-        i = min(range(len(line)), key=lambda k: math.hypot(line[k][0] - sx, line[k][2] - sz))
-        p, q = line[i - 2], line[(i + 2) % len(line)]
-        f = (q[0] - p[0], 0, q[2] - p[2])
-        ln = math.hypot(f[0], f[2]) or 1
-        fx, fz = f[0] / ln, f[2] / ln
-        side = 1 if (sx - line[i][0]) * -fz + (sz - line[i][2]) * fx > 0 else -1
-        nx, nz = -fz * side, fx * side
-        cx, cy, cz = line[i][0] + nx * 7.5, line[i][1] - 1, line[i][2] + nz * 7.5
+    # stations: a platform beside the beam, a canopy, a bridge to the pavement and stairs down along it
+    for (lx0, ly0, lz0), (fx, fz), ((o, out), top, foot, (nx, nz), d) in stops:
+        cx, cy, cz = lx0 + nx * 7.5, ly0 - 1, lz0 + nz * 7.5
+        deck = cy + 1
         kit.box((cx, cy, cz), (10, 2, 44), (fx, 0, fz), "lightgrey")
-        kit.box((cx + nx * 4.6, cy + 2, cz + nz * 4.6), (0.6, 2.4, 44), (fx, 0, fz), "steel", collide=False)
-        for o in (-16, 0, 16):
-            kit.cyl((cx + fx * o + nx * 3.5, cy + 5, cz + fz * o + nz * 3.5), 0.5, 8, "steel")
-        kit.box((cx, cy + 9.2, cz), (12, 0.6, 46), (fx, 0, fz), "pumpkin", collide=False)
-        # stairs down from the platform's far end
-        ground_y = min(rr.pts[k][1] for rr, k in index.near(cx, cz, 2))
-        steps = int((cy - ground_y) / 1.2)
+
+        def rail(a, b):
+            """A railing between two deck points: bars and posts, solid so you can't slip off."""
+            run = math.dist(a, b)
+            g = tuple((b[c] - a[c]) / run for c in range(3))
+            mid = tuple((a[c] + b[c]) / 2 for c in range(3))
+            for h in (1.5, 2.9):
+                kit.box((mid[0], mid[1] + h, mid[2]), (0.3, 0.3, run), g, "steel", collide=False)
+            n = max(1, round(run / 5))
+            for k in range(n + 1):
+                q = tuple(a[c] + (b[c] - a[c]) * k / n for c in range(3))
+                kit.box((q[0], q[1] + 1.45, q[2]), (0.4, 2.9, 0.4), (fx, 0, fz), "steel", collide=False)
+            kit.boxes.append([round(v, 3) for v in (mid[0], mid[1] + 1.6, mid[2], 0.4, 3.2, run, *g)])
+
+        def at(u, w, h=0.0):
+            """u along the platform from its middle, w out from the beam, h over the deck."""
+            return (lx0 + fx * u + nx * w, deck + h, lz0 + fz * u + nz * w)
+
+        half = STAIR_W / 2
+        for a, b in ((-22, o - half), (o + half, 22)):  # the outer edge, open at the bridge
+            if b - a > 0.5:
+                rail(at(a, 12.1), at(b, 12.1))
+        for u in (-21.8, 21.8):
+            rail(at(u, 3.2), at(u, 12.1))
+        for u in (-16, 0, 16):
+            q = at(u, 11, 4)
+            kit.cyl(q, 0.5, 8, "steel")
+        kit.box(at(0, 7.5, 8.2), (12, 0.6, 46), (fx, 0, fz), "pumpkin", collide=False)
+        kit.box(at(0, 8, 9.4), (10, 2, 0.4), (nx, 0, nz), "navy", collide=False)
+        # the bridge: from the platform's edge to the pavement's middle, a post under its end
+        b_len = out + half - 12.5
+        kit.box(at(o, 12.5 + b_len / 2, -0.4), (STAIR_W, 0.8, b_len), (nx, 0, nz), "lightgrey")
+        rail(at(o - d * half, 12.1), at(o - d * half, out + half))
+        rail(at(o - d * half, out + half), at(o + d * half, out + half))
+        if out - half > 12.6:
+            rail(at(o + d * half, 12.1), at(o + d * half, out - half))
+        q = at(o, out)
+        kit.box((q[0], (deck - 0.8 + foot[1]) / 2, q[2]), (1.6, deck - 0.8 - foot[1], 1.6), (fx, 0, fz), "concrete")
+        # the stairs: treads over a solid sloping slab, which is what you walk (or ride) on
+        run, drop = math.hypot(foot[0] - top[0], foot[2] - top[2]), deck - foot[1]
+        steps = round(drop)
+        g = tuple((foot[c] - top[c]) for c in range(3))
+        slope = math.hypot(run, drop)
+        up = (run / slope, drop / slope)  # the slab's normal: (up, along the way down)
+        mid = [(top[c] + foot[c]) / 2 for c in range(3)]
+        thick = 0.8
+        kit.box((mid[0] - fx * d * up[1] * (thick / 2 + 0.5), mid[1] - up[0] * (thick / 2 + 0.5), mid[2] - fz * d * up[1] * (thick / 2 + 0.5)),
+                (STAIR_W - 0.4, thick, slope), g, "concrete", collide=False)
+        kit.boxes.append([round(v, 3) for v in (mid[0] - fx * d * up[1] * thick / 2, mid[1] - up[0] * thick / 2, mid[2] - fz * d * up[1] * thick / 2, STAIR_W, thick, slope, *(v / slope for v in g))])
         for k in range(steps):
-            t = k * 1.6
-            kit.box((cx + nx * 3 + fx * (24 + t), cy - 0.6 - k * 1.2, cz + nz * 3 + fz * (24 + t)), (4, 0.5, 1.8), (fx, 0, fz), "concrete", collide=False)
-        kit.box((cx + nx * 0.5, cy + 9.8, cz + nz * 0.5), (10, 2, 0.4), (nx, 0, nz), "navy", collide=False)
+            t = (k + 0.5) / steps
+            kit.box((top[0] + g[0] * t, top[1] + g[1] * t - 0.1, top[2] + g[2] * t), (STAIR_W, 0.5, run / steps + 0.3), (fx, 0, fz), "lightgrey", collide=False)
+        for w in (-half, half):
+            rail((top[0] + nx * w, top[1], top[2] + nz * w), (foot[0] + nx * w, foot[1], foot[2] + nz * w))
     return length, len(line)
 
 

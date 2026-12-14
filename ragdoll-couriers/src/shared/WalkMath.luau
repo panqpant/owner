@@ -46,6 +46,14 @@ function WalkMath.at(path: Path, s: number): (Vector3, Vector3)
 	return pts[1], Vector3.zAxis
 end
 
+-- Is p in the strip a vehicle at pos heading look (flat, unit) covers: from `back` to `front` studs ahead of its
+-- middle, `side` either way, on its level (not up on a bridge or a roof)?
+function WalkMath.inPath(pos: Vector3, look: Vector3, p: Vector3, back: number, front: number, side: number): boolean
+	local dx, dz = p.X - pos.X, p.Z - pos.Z
+	local along, across = dx * look.X + dz * look.Z, math.abs(dx * look.Z - dz * look.X)
+	return math.abs(p.Y - pos.Y) < 12 and along > back and along < front and across < side
+end
+
 -- Pacing end to end: where someone who set off from s0 heading dir (+1 or -1) is after `elapsed`.
 -- Returns the distance along the path and the direction they're now heading.
 function WalkMath.pingPong(length: number, s0: number, dir: number, speed: number, elapsed: number): (number, number)
