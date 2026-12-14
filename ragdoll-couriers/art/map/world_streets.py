@@ -22,6 +22,8 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.modules.setdefault("lib", types.ModuleType("lib"))  # world_roads' geometry helpers don't need Blender
+from shapely.geometry import Point, Polygon  # noqa: E402
+
 import world_roads  # noqa: E402
 from world_roads import Index, Road, load_plan, load_terrain, runs  # noqa: E402
 
@@ -379,6 +381,10 @@ def runs_of(cells):
     return out
 
 
+def _pairs(flat):
+    return list(zip(flat[0::2], flat[1::2]))
+
+
 def pave_and_parks(plan, mine, roads, index, spots, ground, rng, props):
     """Plan cells (terrain index j * n + i + 1) to pave: near buildings and roads. The district's other grass is park:
     trees, bushes and the odd bench and flower bed on it."""
@@ -408,7 +414,7 @@ def pave_and_parks(plan, mine, roads, index, spots, ground, rng, props):
         g, _ = ground(x, z)
         pick = rng.random()
         asset, r = ("Street_Tree", 4.5) if pick < 0.6 else ("Street_Bush", 3.0) if pick < 0.85 else ("Street_Bench", 3.0) if pick < 0.93 else ("Street_FlowerBed", 3.5)
-        if spots.free(x, z, None, r + 2):
+        if spots.free(x, z, None, r + 2, pad=r, y=g):
             props.append({"a": asset, "p": [round(x, 2), round(g, 2), round(z, 2)], "r": rng.choice((0, 90, 180, 270))})
             spots.take(x, z, r)
     return paved
@@ -422,7 +428,14 @@ def main():
     index = Index(roads)
     found = world_roads.junctions(roads, index, plan["squares"])
     CUTS.update(found[0])
-    UNDER_JUNCTION[0] = found[4]
+    under_junction = found[4]
+    squares = [(Polygon(_pairs(s["p"]), [_pairs(h) for h in s["holes"]]), s["y"]) for s in plan["squares"]]
+
+    def on_asphalt(x, z, y, pad=0.0):
+        # under_junction goes by a junction's average height, which misses the ends of a sloping one: squares also go by their own
+        return under_junction(x, z, y, pad) or any(abs(y - sy) < 8 and poly.distance(Point(x, z)) <= pad for poly, sy in squares)
+
+    UNDER_JUNCTION[0] = on_asphalt
     spots = Spots(roads, index, plan["buildings"], ground)
     rng = random.Random("streets")
     props, walks, car_loops, paved = [], [], [], []

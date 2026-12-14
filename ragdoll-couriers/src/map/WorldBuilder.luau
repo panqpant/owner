@@ -212,7 +212,10 @@ function WorldBuilder.build(offset: Vector3?)
 	end
 	assert(k == n * n, `terrain has {k} cells, expected {n * n}`)
 	-- street life (art/map/world_streets.py): paved cells, kit props; the clients drive and walk the rest
-	local streets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WorldStreets"))
+	-- a clone: in Edit mode require() keeps the first copy it read until Studio restarts, so a re-bake used old streets
+	local streets = require(
+		(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WorldStreets") :: ModuleScript):Clone()
+	)
 	local paved = {}
 	for _, run in streets.paved do
 		for c = run[1], run[1] + run[2] - 1 do

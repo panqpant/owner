@@ -252,10 +252,12 @@ Also still to do:
 
 ### The world is baked into the place
 `workspace.World` is saved in the place; Play never builds it. After a map change, in Edit mode: clear the terrain, clone
-`ServerStorage.Map.WorldBuilder` into `ServerStorage.Map`, require the clone, call `build()`, destroy the clone, save.
-Studio doesn't answer for a minute or two while it builds. Client and shared script changes only need a Rojo sync and a save.
+the whole `ServerStorage.Map` (`require` caches each module until Studio restarts, so a clone of WorldBuilder alone bakes
+stale data), require the clone's WorldBuilder, call `build()`, destroy the clone, save. Studio doesn't answer for a minute
+or two while it builds. After importing meshes, wait until their PreciseConvexDecomposition is worked out before baking:
+baked too soon, the world's copies keep solid box shapes over the roads. Client and shared script changes only need a Rojo sync and a save.
 
-### Road ends and squares (built 14 Dec 2026; **not yet imported, baked or seen in game**)
+### Road ends and squares (14 Dec 2026; imported, baked and driven in Play)
 Was 35 loose road ends, now 0 of 284 (`tools/roadcheck/ends.py`). The tables are at the top of `world_export.py`:
 - **Squares** (`SQUARES`): Clock Square and Market Place ring their landmarks; Church Close and Well Square. Cobbled.
 - **Turning circles** (`CLOSES`): 15 ends, from Wharf Street to Sandy Lane.
@@ -266,10 +268,14 @@ Squares are mesh layer `s`, solid in itself, with kerbs on `h`. The church, the 
 
 `tools/roadcheck/lanes.py` (Blender) looks straight down at every lane. The old "68 covered lane points" was wrong: rays
 slipped through seams between triangles. No asphalt is covered, before or after. The real fault was Upper Lane: the collision
-Roblox made for its verge bulged 4.7 studs over the road. That mesh is now cut in four (`QUARTERED`); re-measure after the bake.
+Roblox made for its verge bulged 4.7 studs over the road. That mesh is now cut in four (`QUARTERED`) and the bump is gone. After the
+bake, 45 of 77,865 lane points are under a verge or pavement, worst 0.96 studs (was 92, worst 4.7).
 
 **Still there:** about 1.3% of lane points have the junction surface 0.8-1.7 studs off the invisible driving slabs (worst:
 South Quay, Chalet Lane), so tyres can sink or float a little. It was the same before this change.
 
-**To import:** `world_roads.fbx`, `world_landmarks_downtown.fbx`, `world_landmarks_old_town.fbx`, `world_landmarks_port_city.fbx`.
-Don't re-bake before they're in: the plan in Studio is already the new one.
+**Importing:** `DELTA=1` with `world_roads.py` exports only the meshes that changed. Studio's Import Queue showed a green
+tick for a 101-mesh file but put nothing in the place; split into three files it worked. **Not checked:** whether the new
+meshes load on a live server (the import warned it couldn't grant the experience access).
+
+**Streets:** run `world_streets.py downtown`. Without the argument it fills all 12 districts and triples the traffic.
