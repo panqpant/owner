@@ -1,0 +1,18 @@
+{
+ "triangles": 5744,
+ "parts": {
+  "World_old_town_lm_0": {
+   "triangles": 5744,
+   "centre": [
+    2337.312,
+    56.35,
+    2573.771
+   ]
+  }
+ },
+ "size_studs": [
+  226.08,
+  99.7,
+  237.73
+ ]
+}

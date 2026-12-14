@@ -420,7 +420,7 @@ def main():
     ground = load_terrain(plan)
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
     index = Index(roads)
-    found = world_roads.junctions(roads, index)
+    found = world_roads.junctions(roads, index, plan["squares"])
     CUTS.update(found[0])
     UNDER_JUNCTION[0] = found[4]
     spots = Spots(roads, index, plan["buildings"], ground)

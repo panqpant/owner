@@ -255,15 +255,21 @@ Also still to do:
 `ServerStorage.Map.WorldBuilder` into `ServerStorage.Map`, require the clone, call `build()`, destroy the clone, save.
 Studio doesn't answer for a minute or two while it builds. Client and shared script changes only need a Rojo sync and a save.
 
-### Roads worklist (checked 14 Dec 2026, 144 roads)
-35 of 282 road ends stop short of any other road's edge (plan studs, gap to the nearest road). Some are meant to be
-closes, but then they need a proper turning end.
-- **Old Town (15):** Cooper Alley, Bell Lane, Chapel Row (both ends), Cheapside, Church Street, Dyer Lane, Friars Lane,
-  Southgate, Tanner Lane, Weaver Lane, Westgate (both ends), High Street, High Street east. Gaps of 6 to 27.
-- **Downtown:** Lantern Street (75), Wharf Street (53), South Quay (both ends, 20 and 24), Market Avenue (8), South Street (1).
-- **Port City:** Harbour Quay (115 and 40), Dock Quay (97 and 20), Net Lane (32), Net Lane east (16).
-- **Others:** Ranch Road (122), Cliff Lane (85), Harbour Street in Gullhaven (82), Park Gate Road (57), Rowan Close (51),
-  Sandy Lane (47), Hazel Close (23), Pine Row (22).
+### Road ends and squares (built 14 Dec 2026; **not yet imported, baked or seen in game**)
+Was 35 loose road ends, now 0 of 284 (`tools/roadcheck/ends.py`). The tables are at the top of `world_export.py`:
+- **Squares** (`SQUARES`): Clock Square and Market Place ring their landmarks; Church Close and Well Square. Cobbled.
+- **Turning circles** (`CLOSES`): 15 ends, from Wharf Street to Sandy Lane.
+- **Joined up** (`JOINS`): South Street to North Quay, Pine Row to Sawmill Lane, Net Lane and Chandler Street to Harbour Quay.
+- **Trimmed or dropped** (`TRIMS`, `DROPS`): Market Avenue, a scrap of Dock Quay, and Net Lane east (it ran along the quay's edge).
 
-68 of 14,336 lane points have a verge or pavement standing over the asphalt. The worst is Upper Lane in Pinecrest (up to 3.9
-studs, around world 11612, 55, -368). Others: the ridge road, Mill Race Road, Fir Lane, Gasworks Lane, Slag Lane.
+Squares are mesh layer `s`, solid in itself, with kerbs on `h`. The church, the hub decks and the Harbour hub's garage moved to fit.
+
+`tools/roadcheck/lanes.py` (Blender) looks straight down at every lane. The old "68 covered lane points" was wrong: rays
+slipped through seams between triangles. No asphalt is covered, before or after. The real fault was Upper Lane: the collision
+Roblox made for its verge bulged 4.7 studs over the road. That mesh is now cut in four (`QUARTERED`); re-measure after the bake.
+
+**Still there:** about 1.3% of lane points have the junction surface 0.8-1.7 studs off the invisible driving slabs (worst:
+South Quay, Chalet Lane), so tyres can sink or float a little. It was the same before this change.
+
+**To import:** `world_roads.fbx`, `world_landmarks_downtown.fbx`, `world_landmarks_old_town.fbx`, `world_landmarks_port_city.fbx`.
+Don't re-bake before they're in: the plan in Studio is already the new one.

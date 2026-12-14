@@ -192,14 +192,20 @@ def runs(ks, keep):
     return out
 
 
+# verge meshes cut in four: as one, Roblox's collision for it bulged 4.7 studs up over Upper Lane, between the hillside roads
+QUARTERED = {(9, 5, "c")}
+
+
 class Chunks:
     def __init__(self):
         self.meshes = {}
 
     def mesh(self, x, z, layer):
         key = (int(x // CHUNK), int(z // CHUNK), layer)
+        if key in QUARTERED:
+            key = (*key[:2], f"{layer}{int(x % CHUNK * 2 // CHUNK)}{int(z % CHUNK * 2 // CHUNK)}")
         if key not in self.meshes:
-            self.meshes[key] = lib.Mesh(f"WorldRoad_{key[0]}_{key[1]}_{layer}")
+            self.meshes[key] = lib.Mesh("WorldRoad_{}_{}_{}".format(*key))
         return self.meshes[key]
 
     def strip(self, road, run, layer, left_fn, right_fn, colour, thickness):
@@ -229,6 +235,7 @@ class Chunks:
 
 
 PADS = []  # build()'s junctions (shape, town, edge points), for main()
+TURNING = {}  # road idx: [s of an end with a turning circle]: no stop line or crossing there
 CORES = {}  # road idx: [(s at a junction's middle, half-length where the kerbs meet)]: no markings there
 FILLET = 8.0  # studs of curve at each kerb corner
 TUCK = 0.25  # a lesser road under a greater one sits this far below (far enough not to flicker at a distance)
@@ -322,7 +329,7 @@ def relax(tris, held, passes=300):
     return [[(p[0], y[key(p)], p[2]) for p in t] for t in tris]
 
 
-def junctions(roads, index):
+def junctions(roads, index, squares=()):
     """Where a road meets a greater one at the same level, the greater road stays whole and the lesser one stops
     exactly at its edge: the cut samples, plus an end cap from the last kept sample to where each edge meets the
     greater road. Returns ({road.idx: set of cut samples}, [(outline points, colour)], greater(r, road))."""
@@ -435,6 +442,7 @@ def junctions(roads, index):
 
     cuts, polys, corners, groups, pads = {}, [], [], [], []
     CORES.clear()
+    TURNING.clear()
     for nd in nodes:
         by_road = {}
         for x, y, z, road, s_ in nd:
@@ -531,6 +539,43 @@ def junctions(roads, index):
         groups.append({"shape": shape, "roads": {a["road"] for a in arms}, "cut": [(a["road"].idx, a["cut"]) for a in arms],
                        "corners": corner_list, "y": sum(a["c"][1] for a in arms) / m, "known": known,
                        "strips": strips, "fillets": fillets, "soft": soft})
+    # squares and turning circles (world_export's SQUARES and CLOSES): their own outline, and the roads that end in them
+    # stop at its edge
+    for sq in squares:
+        ring = lambda p: list(zip(p[0::2], p[1::2]))  # noqa: E731
+        poly = Polygon(ring(sq["p"]), [ring(h) for h in sq["holes"]])
+        shape, known, strips, cut_here, ys = poly, {}, [], [], []
+        for road in roads:
+            n = len(road.pts)
+            for order in (range(n), range(n - 1, -1, -1)):
+                order = list(order)
+                if road.closed or poly.distance(Point(road.pts[order[0]][0], road.pts[order[0]][2])) > 1:
+                    continue
+                inside = 0  # samples from the end whose whole width isn't clear of the square yet
+                for m, k in enumerate(order):
+                    edge = [(p[0], p[2]) for p in road.off([k], road.hw) + road.off([k], -road.hw)]
+                    if poly.distance(LineString(edge)) < 0.5:
+                        inside = m + 1
+                    elif m > inside + 3:
+                        break
+                assert inside < n, ("a road swallowed by its square", road.name, sq["n"])
+                ks = order[: inside + 1]  # up to and including the mouth, the first sample that stays a road
+                left, right = road.off(ks, road.hw), road.off(ks, -road.hw)
+                strip = region_of([(q[0], q[2]) for q in left + right[::-1]])
+                for q in (left[-1], right[-1]):
+                    known[(round(q[0], 3), round(q[2], 3))] = q[1]
+                strips.append((road, strip))
+                cut_here.append((road.idx, set(ks[:-1])))
+                ys.append(road.pts[ks[-1]][1])
+                shape = unary_union([shape, strip])
+                s_end = road.cum[order[0]]
+                CORES.setdefault(road.idx, []).append((s_end, abs(road.cum[ks[-1]] - s_end) + 1.0))
+                if ":" in sq["n"]:  # a close is named after its road
+                    TURNING.setdefault(road.idx, []).append(s_end)
+        assert strips, ("no road runs into", sq["n"])
+        groups.append({"shape": shape, "roads": {r for r, _ in strips}, "cut": cut_here, "corners": [], "y": sum(ys) / len(ys),
+                       "known": known, "strips": strips, "fillets": [poly], "soft": set(), "square": True,
+                       "surface": None if ":" in sq["n"] else "stone"})  # the old town's squares are cobbled
     # meetings whose surfaces touch become one piece (a corner of one would otherwise lie on the other)
     merged = True
     while merged:
@@ -548,6 +593,8 @@ def junctions(roads, index):
                     gi["strips"] += gj["strips"]
                     gi["fillets"] += gj["fillets"]
                     gi["soft"] |= gj["soft"]
+                    gi["square"] = gi.get("square") or gj.get("square")
+                    gi["surface"] = gi.get("surface") or gj.get("surface")
                     del groups[j]
                     merged = True
                     break
@@ -626,11 +673,11 @@ def junctions(roads, index):
             for ring in [part.exterior, *part.interiors]:
                 rings.append([(x, vh.get((round(x, 3), round(z, 3))) or height(x, z), z) for x, z in list(ring.coords)[:-1]])
             pads.append((part, g["y"]))
-        polys.append((tris, rings, SURFACE.get(top.kind, "asphalt")))
+        polys.append((tris, rings, g.get("surface") or SURFACE.get(top.kind, "asphalt"), g.get("square")))
         for idx, c in g["cut"]:
             cuts.setdefault(idx, set()).update(c)
         # kerb and pavement (or shoulder) all round the junction's edge; build() cuts the road surfaces out of it
-        corners.append((shape, any(r.town and r.kind != "trail" for r in g["roads"]), [p for ring in rings for p in ring]))
+        corners.append((shape, any(r.town and r.kind != "trail" for r in g["roads"]), [p for ring in rings for p in ring], g.get("square")))
     tree = STRtree([p for p, _ in pads])
 
     def under_junction(x, z, y, pad=0.0):
@@ -649,13 +696,14 @@ def build(plan, ground):
     index = Index(roads)
     ch = Chunks()
     stats = {"bridged": 0, "tucked": 0}
-    cuts, polys, corners, is_greater, under_junction = junctions(roads, index)
+    cuts, polys, corners, is_greater, under_junction = junctions(roads, index, plan["squares"])
     PADS[:] = corners  # for main(): WorldBuilder clears the terrain over each junction
-    for tris, rings, colour in polys:
+    for tris, rings, colour, square in polys:
         cx = sum(p[0] for p in rings[0]) / len(rings[0])
         cz = sum(p[2] for p in rings[0]) / len(rings[0])
-        ch.mesh(cx, cz, "a").sheet([[to_blender(p) for p in t] for t in tris], [[to_blender(p) for p in r] for r in rings], colour, 1.0)
-    jtris = [t for tris, _, _ in polys for t in tris]  # every junction surface triangle, for markings in the arms
+        # a square is wider than its roads' collision slabs: layer "s" is solid itself (WorldBuilder: all but "a" and "d")
+        ch.mesh(cx, cz, "s" if square else "a").sheet([[to_blender(p) for p in t] for t in tris], [[to_blender(p) for p in r] for r in rings], colour, 1.0)
+    jtris = [t for tris, _, _, _ in polys for t in tris]  # every junction surface triangle, for markings in the arms
     jtree = STRtree([Polygon([(p[0], p[2]) for p in t]).buffer(0.01) for t in jtris])
     # every road surface in plan, with its level: pavements and shoulders are cut exactly around them
     surfaces, tris_of = [], {}
@@ -684,7 +732,7 @@ def build(plan, ground):
                 q = region_of([(p[0], p[2]) for p in r.off([k], r.hw) + r.off([k + 1], r.hw) + r.off([k + 1], -r.hw) + r.off([k], -r.hw)])
                 if q.area > 0.01:
                     surfaces.append((q, (r.pts[k][1] + r.pts[k + 1][1]) / 2, r.idx))
-    for tris, _, _ in polys:
+    for tris, _, _, _ in polys:
         for t in tris:
             q = region_of([(p[0], p[2]) for p in t])
             if q.area > 0.01:
@@ -750,14 +798,15 @@ def build(plan, ground):
 
         return at
 
-    for shape, town, pts in corners:
+    for shape, town, pts, square in corners:
+        edge = "h" if square else "f"  # on their own layer: Downtown's "f" chunk was over the triangle limit
         c = shape.centroid
         y = sum(p[1] for p in pts) / len(pts)
         if town:  # kerb then pavement round the whole edge, as along the arms (each band minus the roads and laid bands)
-            band(shape.buffer(0.6, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.5, shape), "lightgrey", 0.5)
-            band(shape.buffer(5.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, 0.4, shape), "concrete", 1.6)
+            band(shape.buffer(0.6, quad_segs=4), y, None, c.x, c.y, edge, edge_height(pts, 0.5, shape), "lightgrey", 0.5)
+            band(shape.buffer(5.0, quad_segs=4), y, None, c.x, c.y, edge, edge_height(pts, 0.4, shape), "concrete", 1.6)
         else:
-            band(shape.buffer(3.0, quad_segs=4), y, None, c.x, c.y, "f", edge_height(pts, -0.05, shape), "stone", 1.0)
+            band(shape.buffer(3.0, quad_segs=4), y, None, c.x, c.y, edge, edge_height(pts, -0.05, shape), "stone", 1.0)
     stats["junctions"] = len(polys)
 
     def edge_bands(road, side, cut, water, layers):
@@ -893,6 +942,8 @@ def build(plan, ground):
             for k in ks[1:]:
                 if clear[k] == clear[k - 1]:
                     continue
+                if any(abs(road.cum[k] - s) < 60 for s in TURNING.get(road.idx, ())):
+                    continue
                 span = list(range(k + 1, k + 4)) if clear[k] else list(range(k - 4, k - 1))
                 if span[0] < 0 or span[-1] >= n or not all(clear[j] for j in span):
                     continue
@@ -911,6 +962,8 @@ def build(plan, ground):
         if road.kind not in ("motorway", "trail"):
             for k in ks[1:]:
                 if clear[k] == clear[k - 1]:
+                    continue
+                if any(abs(road.cum[k] - s) < 60 for s in TURNING.get(road.idx, ())):
                     continue
                 into = 1 if clear[k - 1] else -1  # +1: the junction lies ahead, in +k
                 first = k - 1 if into == 1 else k  # the last clear sample before the junction
@@ -1151,7 +1204,7 @@ def main():
     # terrain to clear over each junction and its pavement/shoulder ring (the road corridors only cover the
     # centrelines): 4-stud rows (the voxel size) of x0, x1, z, y, the junction's surface height along that row
     rows = []
-    for shape, _, pts in PADS:
+    for shape, _, pts, _ in PADS:
         area = shape.buffer(8.0)
         x0, z0, x1, z1 = area.bounds
         for zi in range(int(z0 // 4), int(z1 // 4) + 1):

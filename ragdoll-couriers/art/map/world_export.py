@@ -115,14 +115,15 @@ def base_terrain(sheets):
     return H, F, mat, sea, wet
 
 
-def clear_of_roads(plazas, roads):
+def clear_of_roads(plazas, roads, squares):
     """Plazas, parks and yards were hand-drawn before the roads were re-curved (Ridge Hub's slab ran 15 studs onto
     High Street): cut each clear of every road and its pavement. A cut one goes out as triangles, since WorldBuilder
     fans each polygon from its first corner and a cut shape may be concave."""
     from shapely import LineString, Polygon, constrained_delaunay_triangles
     from shapely.ops import unary_union
 
-    lanes = unary_union([LineString(list(zip(r["p"][0::3], r["p"][2::3]))).buffer(r["w"] / 2 + 5.5) for r in roads if len(r["p"]) >= 6])
+    lanes = unary_union([LineString(list(zip(r["p"][0::3], r["p"][2::3]))).buffer(r["w"] / 2 + 5.5) for r in roads if len(r["p"]) >= 6]
+                        + [Polygon(list(zip(s["p"][0::2], s["p"][1::2]))).buffer(5.5) for s in squares])
     out, cut = [], 0
     for q in plazas:
         poly = Polygon(list(zip(q["p"][0::2], q["p"][1::2])))
@@ -483,6 +484,143 @@ def carve(H, graded, wet, sea):
     return H
 
 
+# ---------------------------------------------------------------- road ends
+# Every road end that met nothing (tools/roadcheck/ends.py lists them). Done after grading and by hand, so the rest of
+# the map keeps its heights. Ends are (road name, 0 start | 1 end), points in studs.
+TRIMS = [  # a stub poking past its last junction: cut back to the road it crosses
+    ("downtown: Market Avenue", 1, "downtown: Hub Boulevard"),
+]
+JOINS = [  # carried on, through these points, onto the middle of that road
+    ("downtown: South Street", 1, [], "downtown: North Quay"),
+    ("pinecrest: Pine Row", 1, [(4665, 2510), (4655, 2519)], "pinecrest: Sawmill Lane"),
+    ("port_city: Net Lane", 1, [(1917, 3440), (1920, 3452)], "port_city: Harbour Quay"),
+    ("port_city: Chandler Street", 1, [], "port_city: Harbour Quay"),
+]
+DROPS = [  # a road with an end here: a 40-stud scrap of quay off Dock Road, and a stub laid along the quay's edge
+    ("port_city: Dock Quay", (2327, 3502)), ("port_city: Net Lane east", (2092, 3411)),
+]
+# open squares the lanes run into: name, middle, reach, island (round a landmark: half width, half length, facing)
+SQUARES = [
+    ("Clock Square", (2439, 2550), 36, (10.4, 10.4, (-0.884, -0.467))),
+    ("Market Place", (2259.5, 2673.5), 40, (14, 18, (0.829, 0.559))),
+    ("Church Close", (2269, 2504), 22, None),
+    ("Well Square", (2402, 2700), 22, None),
+]
+CLOSES = [  # a turning circle at the end: road, end, radius, studs its middle sits back from the end
+    ("downtown: Wharf Street", 1, 22, 14), ("downtown: Lantern Street", 1, 24),
+    ("downtown: South Quay", 0, 21, 24), ("downtown: South Quay", 1, 21, 12),
+    ("port_city: Harbour Quay", 0, 21), ("port_city: Harbour Quay", 1, 24), ("port_city: Dock Quay", 1, 24),
+    ("port_city: Dock Road", 1, 30),
+    ("suburbs: Rowan Close", 1, 22), ("suburbs: Hazel Close", 1, 22), ("dust_creek: Ranch Road", 1, 24),
+    ("gullhaven: Harbour Street", 1, 25), ("gullhaven: Cliff Lane", 1, 18),
+    ("beach: Park Gate Road", 1, 24), ("beach: Sandy Lane", 1, 22),
+]
+
+
+def finish_ends(graded):
+    """Apply TRIMS, JOINS and DROPS to the graded roads. Returns the squares and closes: [{name, at, r, y, island}]."""
+    from shapely import LineString, Point
+
+    for name, at in DROPS:
+        hit = [r for r in graded if r["name"] == name and any(math.dist((q[0], q[2]), at) < 3 for q in (r["line"][0], r["line"][-1]))]
+        assert len(hit) == 1, (name, len(hit))
+        graded.remove(hit[0])
+
+    def flat(r):
+        return LineString([(x, z) for x, _, z in r["line"]])
+
+    def pick(name, end, near=None):  # quays come in several runs under one name: the one whose end is loose
+        hits = [r for r in graded if r["name"] == name]
+        if len(hits) > 1:
+            q = lambda r: r["line"][-1 if end else 0]  # noqa: E731
+            hits = [max(hits, key=lambda r: min(flat(o).distance(Point(q(r)[0], q(r)[2])) for o in graded if o is not r))]
+        assert hits, name
+        return hits[0]
+
+    def level(r, x, z):  # the height of road r's middle nearest this point, and that middle
+        ln = r["line"]
+        best = None
+        for a, b in zip(ln, ln[1:]):
+            dx, dz = b[0] - a[0], b[2] - a[2]
+            t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz or 1e-9)))
+            q = tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+            d = math.dist((q[0], q[2]), (x, z))
+            if best is None or d < best[0]:
+                best = (d, q)
+        return best[1]
+
+    for name, end, onto in TRIMS:
+        r, o = pick(name, end), pick(onto, 0)
+        ln = r["line"][::-1] if end else r["line"]  # the loose end first
+        k = next(i for i in range(len(ln) - 1) if LineString([(q[0], q[2]) for q in ln[i : i + 2]]).crosses(flat(o)))
+        c = LineString([(q[0], q[2]) for q in ln[k : k + 2]]).intersection(flat(o))
+        ln = [level(o, c.x, c.y)] + ln[k + 1 :]
+        r["line"] = ln[::-1] if end else ln
+    for name, end, via, onto in JOINS:
+        r, o = pick(name, end), pick(onto, 0)
+        ln = r["line"] if end else r["line"][::-1]
+        last = via[-1] if via else (ln[-1][0], ln[-1][2])
+        goal = level(o, *last)
+        pts = [(ln[-1][0], ln[-1][2]), *via, (goal[0], goal[2])]
+        total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+        run, y0 = 0.0, ln[-1][1]
+        assert abs(goal[1] - y0) < 0.16 * total, (name, "too steep to join", y0, goal[1], total)
+        for a, b in zip(pts, pts[1:]):
+            run += math.dist(a, b)
+            ln = ln + [(b[0], y0 + (goal[1] - y0) * run / total, b[1])]
+        r["line"] = ln if end else ln[::-1]
+    out = []
+    for name, at, reach, island in SQUARES:
+        ys = [q[1] for r in graded for q in (r["line"][0], r["line"][-1]) if math.dist((q[0], q[2]), at) < reach + 6]
+        assert len(ys) > 2, name
+        out.append(dict(name=name, at=at, r=reach, y=sum(ys) / len(ys), island=island))
+    for name, end, radius, *back in CLOSES:
+        r = pick(name, end)
+        line = flat(r)
+        c = line.interpolate(line.length - sum(back) if end else sum(back))
+        q = level(r, c.x, c.y)
+        out.append(dict(name=name, at=(q[0], q[2]), r=radius, y=q[1], island=None))
+    return out
+
+
+def outline_squares(squares, roads, buildings):
+    """Each square's or close's surface as an outline: its circle and the mouths of the roads ending in it, kept a
+    pavement's width off every building, corners eased, its island cut out."""
+    from shapely import LineString, Point, Polygon
+    from shapely.ops import unary_union
+
+    walls = [Polygon(list(zip(b["c"][0::2], b["c"][1::2]))) for b in buildings]
+    out = []
+    for s in squares:
+        disc = Point(s["at"]).buffer(s["r"], quad_segs=10)
+        near = unary_union([w for w in walls if w.distance(disc) < 8])
+        mouths = []
+        for r in roads:
+            pts = list(zip(r["p"][0::3], r["p"][2::3]))
+            for e in (pts, pts[::-1]):
+                if Point(e[0]).distance(disc) < 6:
+                    line = LineString(e)
+                    mouths.append(LineString([line.interpolate(d) for d in range(0, 13, 2)] if line.length > 12 else e).buffer(r["w"] / 2, cap_style=2))
+                    mouths.append(LineString([e[0], s["at"]]).buffer(r["w"] / 2 - 1) if e[0] != tuple(s["at"]) else disc.buffer(-s["r"] / 2))
+        assert mouths, s["name"]
+        shape = unary_union([disc, *mouths]).difference(near.buffer(5.5, join_style=2))
+        shape = shape.buffer(-3).buffer(3)  # no slivers between a wall and a lane
+        shape = unary_union([shape, *mouths[0::2]]).buffer(4).buffer(-4)  # ease the corners between lanes
+        if shape.geom_type != "Polygon":
+            shape = max(shape.geoms, key=lambda g: g.area)
+        shape = Polygon(shape.exterior)
+        if s["island"]:
+            hw, hl, (fx, fz) = s["island"]
+            rx, rz = -fz, fx
+            cx, cz = s["at"]
+            shape = shape.difference(Polygon([(cx + rx * a + fx * b, cz + rz * a + fz * b) for a, b in ((hw, hl), (hw, -hl), (-hw, -hl), (-hw, hl))]).buffer(1.5, quad_segs=3))
+            assert shape.geom_type == "Polygon" and len(shape.interiors) == 1, (s["name"], "the island touches the edge")
+        shape = shape.simplify(0.15)
+        out.append(dict(n=s["name"], y=round(s["y"], 1), p=[round(v, 1) for q in shape.exterior.coords[:-1] for v in q],
+                        holes=[[round(v, 1) for q in h.coords[:-1] for v in q] for h in shape.interiors]))
+    return out
+
+
 # ---------------------------------------------------------------- export
 def encode_rows(H, mat):
     rows = []
@@ -503,7 +641,8 @@ def main():
     roads = untangle(collect_roads(sheets, gens))
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
-    H = carve(H, graded, wet, sea)
+    squares = finish_ends(graded)
+    H = carve(H, graded + [dict(width=2 * s["r"], line=[(s["at"][0], s["y"], s["at"][1])] * 2) for s in squares], wet, sea)
     # steep faces show rock: snow or grass on a steep bank renders as a sheer icy or green wall
     gz_, gx_ = np.gradient(H, CELL)
     steep = np.hypot(gx_, gz_) > 0.55
@@ -586,7 +725,8 @@ def main():
             r["line"] = ln[far:-1] + ln[:far] + [ln[far]]
     out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q]) for r in graded]
 
-    plazas = clear_of_roads(plazas, out_roads)
+    squares = outline_squares(squares, out_roads, buildings)
+    plazas = clear_of_roads(plazas, out_roads, squares)
 
     os.makedirs(OUT, exist_ok=True)
     rows = encode_rows(H, mat)
@@ -596,7 +736,7 @@ def main():
         chunk = rows[part * per:(part + 1) * per]
         with open(f"{OUT}/Terrain{part + 1}.luau", "w", encoding="utf-8") as f:
             f.write(header + "return {\n" + "".join(f'\t"{r}",\n' for r in chunk) + "}\n")
-    plan = dict(extent=EXTENT, cell=CELL, n=N, rowsPerModule=per, floor=FLOOR_STUDS, roads=out_roads,
+    plan = dict(extent=EXTENT, cell=CELL, n=N, rowsPerModule=per, floor=FLOOR_STUDS, roads=out_roads, squares=squares,
                 buildings=buildings, plazas=plazas, landmarks=landmarks, hubs=hubs)
     with open(f"{OUT}/Plan.luau", "w", encoding="utf-8") as f:
         f.write(header + "return [==[" + json.dumps(plan, separators=(",", ":")) + "]==]\n")

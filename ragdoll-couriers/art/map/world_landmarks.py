@@ -511,7 +511,7 @@ def main():
     TOWERS = [l for l in plan["landmarks"] if l["k"] in ("tower", "spiral")]
     roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
     index = Index(roads)
-    UNDER_JUNCTION[0] = world_roads.junctions(roads, index)[4]
+    UNDER_JUNCTION[0] = world_roads.junctions(roads, index, plan["squares"])[4]
     CLEAR[0] = (index, plan["buildings"])
     lib.reset()
     built = pieces()

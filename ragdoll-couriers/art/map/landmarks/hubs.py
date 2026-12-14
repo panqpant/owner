@@ -43,7 +43,8 @@ def _block(ctx, x, z):
     name, tris = min(hubs.items(), key=lambda kv: unary_union(kv[1]).distance(Point(x, z)))
     block = unary_union(tris)
     near = [r for r in ctx.roads if _line(r).distance(block) < 40]
-    paved = unary_union([_line(r).buffer(r.hw + (EDGE if r.town and r.kind != "trail" else 3.0)) for r in near])
+    paved = unary_union([_line(r).buffer(r.hw + (EDGE if r.town and r.kind != "trail" else 3.0)) for r in near]
+                        + [Polygon(list(zip(s["p"][0::2], s["p"][1::2]))).buffer(EDGE) for s in ctx.plan["squares"]])
     deck = block.buffer(12, join_style=2).difference(paved)  # out over any verge to the pavement's edge
     if deck.geom_type != "Polygon":
         deck = max(deck.geoms, key=lambda g: g.intersection(block).area)
