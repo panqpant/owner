@@ -1406,7 +1406,7 @@ function Garage.new(ctx: Ctx)
 		while true do
 			task.wait(0.5)
 			for _, bay in CollectionService:GetTagged("GarageBaySpot") do -- every Wobble Works bay
-				local prompt = bay:FindFirstChildOfClass("ProximityPrompt")
+				local prompt = bay:FindFirstChildWhichIsA("ProximityPrompt", true)
 				if prompt then
 					prompt.Enabled = not open and ctx.getJob() == nil
 				end

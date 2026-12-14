@@ -1,5 +1,5 @@
 -- A basic minimap of the big world: its roads (WorldMap, from art/map/world_minimap.py) drawn as lines, north up,
--- with the hubs and an arrow for you. Small in the top-right corner following you; EXPAND shows every road; X
+-- with the hubs and an arrow for you. Small at the left edge following you; EXPAND shows every road; X
 -- hides it (MAP or the M key brings it back).
 
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local centre = world:GetAttribute("Centre") :: Vector3
 local extent = (centre.X - origin.X) * 2 -- the world is square, origin at its corner
 local map = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldMap"))
 local SMALL, SMALL_ZOOM = 200, 0.6 -- the corner map's size (virtual px) and pixels per stud
+local LEFT_Y = 285 -- its top on PC: under the HUD's last line (CHAIN), above the chat
 local WIDTH = { motorway = 6, avenue = 4, street = 3, quay = 3, cobble = 3, lane = 2, alley = 2, trail = 2 }
 
 local gui = make("ScreenGui", {
@@ -116,15 +117,14 @@ local function layout()
 		)
 	else
 		panel.Size = UDim2.fromOffset(SMALL, SMALL)
-		-- bottom-left (the player list takes the top-right); on touch the thumbstick has that, so top-right
-		panel.Position = if Ui.touch
-			then UDim2.fromOffset(screenW - SMALL - 16, 56)
-			else UDim2.fromOffset(16, screenH - SMALL - 16)
+		-- left, between the HUD and Roblox's chat window, which swallows clicks even when empty (over the map it left
+		-- half the buttons dead); on touch the thumbstick has the left, so top-right
+		panel.Position = if Ui.touch then UDim2.fromOffset(screenW - SMALL - 16, 56) else UDim2.fromOffset(16, LEFT_Y)
 		canvas.Size = UDim2.fromOffset(extent * SMALL_ZOOM, extent * SMALL_ZOOM)
 	end
 	expandHolder.Position = UDim2.new(1, -128, 1, -40)
 	closeHolder.Position = UDim2.new(1, -42, 1, -40)
-	openHolder.Position = if Ui.touch then UDim2.fromOffset(screenW - 86, 56) else UDim2.fromOffset(16, screenH - 52);
+	openHolder.Position = if Ui.touch then UDim2.fromOffset(screenW - 86, 56) else UDim2.fromOffset(16, LEFT_Y);
 	(expandFace:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = if big then "SMALL" else "EXPAND"
 	gui.DisplayOrder = if big then 5 else 0 -- the big map over the HUD
 end
@@ -155,6 +155,12 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	if not typing and input.KeyCode == Enum.KeyCode.M then
 		setOpen(not panel.Visible)
 	end
+end)
+
+-- the tuning garage switches the HUD off while you're inside: the map goes with it
+local hud = player.PlayerGui:WaitForChild("CourierHud") :: ScreenGui
+hud:GetPropertyChangedSignal("Enabled"):Connect(function()
+	gui.Enabled = hud.Enabled
 end)
 
 RunService.RenderStepped:Connect(function()

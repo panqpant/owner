@@ -1591,9 +1591,14 @@ end
 -- Every bay is a part tagged GarageBaySpot, facing the garage door: the old Hub garage's (below) and one per
 -- Wobble Works in the big world (WorldBuilder makes those when it builds, so tagged parts are picked up as they come).
 local function addBayPrompt(bay: Instance)
-	if not bay:IsA("BasePart") or bay:FindFirstChildOfClass("ProximityPrompt") then
+	if not bay:IsA("BasePart") or bay:FindFirstChild("AtDoor") then
 		return
 	end
+	-- on the door ahead of the bay: on the bay itself it went behind the camera once you pulled right up
+	local atDoor = Instance.new("Attachment")
+	atDoor.Name = "AtDoor"
+	atDoor.Position = Vector3.new(0, 7, -18)
+	atDoor.Parent = bay
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Tune up"
 	prompt.ObjectText = Config.Tuning.name
@@ -1602,7 +1607,7 @@ local function addBayPrompt(bay: Instance)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 30
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = bay
+	prompt.Parent = atDoor
 	prompt.Triggered:Connect(function(player: Player)
 		enterGarage(player, bay)
 	end)

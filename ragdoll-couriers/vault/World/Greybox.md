@@ -232,6 +232,14 @@ Not fixed yet:
 
 Also still to do:
 - **Minimap:** a placeholder (`Minimap.client.luau`), to be redone once the maps are finished.
+  It sits at the left edge, between the HUD and Roblox's chat window: that window swallows clicks even when empty,
+  so over it half the map's buttons were dead. It hides with the HUD in the tuning garage.
+- **Stopped cars twitching: fixed.** Each car keeps its own distance and speed (`WalkMath.drive`); before, a stopped
+  one subtracted frame time from the shared clock and the two never agreed.
+- **Tested in Play (14 Dec):** a full delivery, Hubtown to a Downtown office (851 studs, paid, parcel at 100%; W held
+  and the steering scripted), and the Hubtown garage bay in and out. The bay's prompt now sits on the door: on the
+  bay it was behind the camera once you pulled up. Harbour's and Ridge's bays share the code but weren't driven.
+- Studio's `screen_capture` leaves out always-on-top BillboardGuis (prompts, markers): check those by script.
 
 ### Fixed, 14 Dec 2026
 - **Traffic:** 152 vehicles down to 66 (`SPACING` in `world_streets.py`). Each car looks ahead from its own nose, waits
