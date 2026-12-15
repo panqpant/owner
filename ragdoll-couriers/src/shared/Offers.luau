@@ -21,6 +21,30 @@ function Offers.fits(size: Vector3, box: Vector3): boolean
 	return a[1] <= b[1] and a[2] <= b[2] and a[3] <= b[3]
 end
 
+-- Where a parcel rides, from the middle of the cargo box: at its slot, turned (upright if it can be) so it fits, and
+-- moved in from the walls. Loaded through a wall, it pushed the vehicle round for the whole trip.
+function Offers.stow(size: Vector3, box: Vector3, slot: Vector3): CFrame
+	local quarter = math.pi / 2
+	for _, turn in
+		{
+			CFrame.identity,
+			CFrame.Angles(0, quarter, 0),
+			CFrame.Angles(quarter, 0, 0),
+			CFrame.Angles(0, 0, quarter),
+			CFrame.Angles(0, quarter, 0) * CFrame.Angles(quarter, 0, 0),
+			CFrame.Angles(0, quarter, 0) * CFrame.Angles(0, 0, quarter),
+		}
+	do
+		local t = turn:VectorToWorldSpace(size)
+		local x, y, z = box.X - math.abs(t.X), box.Y - math.abs(t.Y), box.Z - math.abs(t.Z)
+		if math.min(x, y, z) > -1e-3 then
+			x, y, z = math.max(x, 0) / 2, math.max(y, 0) / 2, math.max(z, 0) / 2
+			return CFrame.new(math.clamp(slot.X, -x, x), math.clamp(slot.Y, -y, y), math.clamp(slot.Z, -z, z)) * turn
+		end
+	end
+	return CFrame.new(slot)
+end
+
 -- Can this vehicle carry this item: does it fit the box, and does the vehicle handle its tags?
 function Offers.canCarry(item: any, vehicle: string): boolean
 	local spec = Offers.vehicles[vehicle]

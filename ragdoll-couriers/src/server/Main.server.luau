@@ -159,6 +159,11 @@ local function attachParcel(state: State)
 		return
 	end
 	local anchor = vehicle:FindFirstChild("ParcelAnchor", true) :: Attachment -- on the body, or on a trailer
+	local spec = VehicleSpecs[vehicle.PrimaryPart:GetAttribute("Vehicle") or "Scooter"]
+	local floor = vehicle:FindFirstChild("BoxFloor") :: BasePart
+	anchor.WorldCFrame = floor.CFrame
+		* CFrame.new(0, (floor.Size.Y + spec.boxInner.Y) / 2, 0)
+		* Offers.stow(parcel.Size, spec.boxInner, spec.anchors[1] - spec.boxCentre)
 	parcel.CFrame = anchor.WorldCFrame
 	parcel.AssemblyLinearVelocity = vehicle.PrimaryPart.AssemblyLinearVelocity
 	local ap = parcel:FindFirstChild("AlignPosition") :: AlignPosition
@@ -254,12 +259,14 @@ local function makeParcel(player: Player, state: State, itemId: number)
 	local profile = Data.get(player)
 	ap.MaxForce = p:GetMass() * workspace.Gravity * 8 * Handling.hold(profile and profile.upgrades)
 	ap.Responsiveness = 25
+	ap.ReactionForceEnabled = true -- it pulls back on the vehicle: without this a wedged parcel pushed it round forever
 	ap.Enabled = false
 	ap.Parent = p
 	local ao = Instance.new("AlignOrientation")
 	ao.Attachment0 = a0
 	ao.MaxTorque = p:GetMass() * 400
 	ao.Responsiveness = 20
+	ao.ReactionTorqueEnabled = true
 	ao.Enabled = false
 	ao.Parent = p
 	state.parcel = p

@@ -9,7 +9,8 @@ end
 local Config = load("src/shared/Config.luau")
 local Items = require("../src/shared/Items")
 Items.spec = require("../src/shared/ItemSpec")
-local Offers = require("../src/shared/Offers")
+env.CFrame = roblox.CFrame
+local Offers = load("src/shared/Offers.luau")
 Offers.config, Offers.items = Config, Items
 Offers.sizes = load("src/shared/ParcelSpecs.luau")
 Offers.vehicles = load("src/shared/VehicleSpecs.luau")
@@ -26,6 +27,19 @@ end
 
 assert(Offers.fits(V(2, 1, 1), V(1, 1, 2)), "rotated fit")
 assert(not Offers.fits(V(3, 1, 1), V(2, 2, 2)), "too long")
+
+-- every parcel a vehicle can carry is stowed clear of the walls and floor
+for name, spec in Offers.vehicles do
+	for id, size in Offers.sizes do
+		if Offers.fits(size, spec.boxInner) then
+			local at = Offers.stow(size, spec.boxInner, spec.anchors[1] - spec.boxCentre)
+			local t, p, b = at:VectorToWorldSpace(size), at.Position, spec.boxInner
+			for _, a in { "X", "Y", "Z" } do
+				assert(math.abs(p[a]) + math.abs(t[a]) / 2 <= b[a] / 2 + 0.01, `{id} pokes out of the {name}'s box ({a})`)
+			end
+		end
+	end
+end
 
 -- who carries what
 local function needs(base, finish)

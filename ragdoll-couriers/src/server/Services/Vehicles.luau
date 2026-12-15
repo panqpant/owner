@@ -111,6 +111,9 @@ local function build(
 	body.Anchored = false
 	body.CustomPhysicalProperties = PhysicalProperties.new(if spec.capacity >= 4 then 3 else 1.5, 0.3, 0.2) -- vans and trucks are heavy
 	model.PrimaryPart = body
+	-- the body leads the assembly, not the rider: the client makes a seated rider massless, the server doesn't, so on
+	-- a light vehicle (the Moped) each picked a different root and the server never saw it move
+	body.RootPriority = 1
 	at = root * CFrame.new(-spec.bodyCentre) -- `at` is the vehicle root from here on
 
 	local function attach(p: BasePart)
