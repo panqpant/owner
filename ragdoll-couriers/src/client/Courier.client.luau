@@ -863,7 +863,11 @@ local function findWater()
 			table.insert(waterParts, p)
 		end
 	end
-	waterParams.FilterDescendantsInstances = waterParts
+	-- the big world's water is terrain: boats cast at the terrain too and keep only water hits (isWater)
+	waterParams.FilterDescendantsInstances = { workspace.Terrain, table.unpack(waterParts) }
+end
+local function isWater(hit: RaycastResult): boolean
+	return hit.Instance.Name == "Water" or hit.Material == Enum.Material.Water
 end
 
 -- Flying (Config.Flight). Up and down from the keyboard, a gamepad's shoulder buttons or the UP/DOWN buttons.
@@ -1004,6 +1008,7 @@ RunService.PreSimulation:Connect(function(dt)
 		findWater()
 	end
 	rayParams.FilterDescendantsInstances = ignore
+	rayParams.IgnoreWater = medium ~= "both" -- cars sink in terrain rivers; the hovercraft rides on them
 	local params = if medium == "water" then waterParams else rayParams
 	if flight and fly.hinted ~= flight.kind then -- once per session for each kind of aircraft
 		fly.hinted = flight.kind
@@ -1053,6 +1058,9 @@ RunService.PreSimulation:Connect(function(dt)
 		local a = body:FindFirstChild("Ray" .. i) :: Attachment
 		local origin = a.WorldPosition
 		local hit = workspace:Raycast(origin + up * lift, -up * (rh + 0.6 + lift), params)
+		if hit and medium == "water" and not isWater(hit) then
+			hit = nil -- beached on terrain: a boat only stands on water
+		end
 		if hit and lift > 0 then
 			hit = {
 				Instance = hit.Instance,
@@ -1075,7 +1083,7 @@ RunService.PreSimulation:Connect(function(dt)
 	for n, h in hits do
 		local origin, hit = h.origin, h.hit
 		-- on water the rest height swings with the waves, a little out of step at each corner: it rocks
-		local rest = if hit.Instance.Name == "Water"
+		local rest = if isWater(hit)
 			then rh * (1 + Config.Waves.amp * math.sin(os.clock() * Config.Waves.rate + n * 1.9))
 			else rh
 		local compression = rest - hit.Distance
