@@ -160,6 +160,8 @@ Nothing is "done" until all of these are true:
 
 **Build the world (one step: the whole Hubtown 2.0 region)**
 8. **The world.** Everything in "The world" section above, as one piece of work built in this order:
+   **How it keeps players (21 Dec 2026): [[Retention Plan]]**, with its two measured targets (boring road under 3%,
+   empty land under 8%).
    **Layout draft 3 (8 Dec 2026): [[World Map]]**, which puts every region in this step at 6,000 studs.
    1. **Generator v2:** the 6,000-stud region layout, Smooth Terrain mountains from a heightmap, rivers and the lake,
       the road network on terrain (switchbacks, highway ring and interchange, bridges, tunnels, alleys, trails), and
