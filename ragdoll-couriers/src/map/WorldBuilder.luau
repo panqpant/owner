@@ -1014,6 +1014,147 @@ function WorldBuilder.build(offset: Vector3?)
 		a:SetAttribute("District", "Countryside")
 		a:SetAttribute("Building", st.n)
 	end
+	-- boat docks (vault: Riding): a water body is 4-connected water cells (sea 6, river and lake 7). An address within
+	-- DOCK_REACH of a body big enough to sail gets a dock, open water DOCK_CLEAR from any shore, and a wooden jetty
+	-- out towards it; addresses near one dock share it. Services/World reads Dock and Body, and the WaterBodies map.
+	local DOCK_REACH, DOCK_CLEAR, SAIL_CELLS = 110, 12, 1500
+	local body, sizes, nBodies = table.create(n * n, 0), {}, 0
+	for start = 1, n * n do
+		if body[start] == 0 and (M[start] == 6 or M[start] == 7) then
+			nBodies += 1
+			local stack, count = { start }, 0
+			body[start] = nBodies
+			while #stack > 0 do
+				local c = table.remove(stack)
+				count += 1
+				local i = (c - 1) % n
+				for _, d in { if i > 0 then -1 else 0, if i < n - 1 then 1 else 0, -n, n } do
+					local e = c + d
+					if d ~= 0 and e >= 1 and e <= n * n and body[e] == 0 and (M[e] == 6 or M[e] == 7) then
+						body[e] = nBodies
+						table.insert(stack, e)
+					end
+				end
+			end
+			sizes[nBodies] = count
+		end
+	end
+	local sail, bodyOf = {}, {} -- the bodies big enough to sail, numbered 1.. in the map below
+	for b, count in sizes do
+		if count >= SAIL_CELLS and #sail < #ALPHA then
+			table.insert(sail, b)
+			bodyOf[b] = #sail
+		end
+	end
+	local r = math.ceil(DOCK_CLEAR / cell)
+	local function clear(i: number, j: number, b: number): boolean
+		for dj = -r, r do
+			for di = -r, r do
+				local ii, jj = i + di, j + dj
+				if ii < 0 or jj < 0 or ii >= n or jj >= n or body[jj * n + ii + 1] ~= b then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function surface(c: number): number
+		return if M[c] == 6 then 0 else H[c] + 8
+	end
+	local jetties = Instance.new("Folder")
+	jetties.Name = "Jetties"
+	jetties.Parent = world
+	local docksMade, nDocks = {}, 0
+	for _, a in addresses:GetChildren() do
+		local at = a.Position - origin
+		local ai, aj = math.round(at.X / cell), math.round(at.Z / cell)
+		local reach = math.ceil(DOCK_REACH / cell)
+		local best, bestD = nil, math.huge
+		for dj = -reach, reach do
+			for di = -reach, reach do
+				local i, j = ai + di, aj + dj
+				local d = math.sqrt(di * di + dj * dj) * cell
+				if d < bestD and i >= 0 and j >= 0 and i < n and j < n then
+					local b = body[j * n + i + 1]
+					if b ~= 0 and bodyOf[b] and clear(i, j, b) then
+						best, bestD = j * n + i + 1, d
+					end
+				end
+			end
+		end
+		if not best then
+			continue
+		end
+		local bi, bj = (best - 1) % n, (best - 1) // n
+		local water = Vector3.new(bi * cell, surface(best), bj * cell)
+		local shared
+		for _, dk in docksMade do
+			if dk.body == body[best] and (dk.at - water).Magnitude < 45 then
+				shared = dk
+				break
+			end
+		end
+		if not shared then
+			-- the jetty: from the last dry cell on the line to the address, out to 8 studs short of the dock
+			local toShore = Vector3.new(at.X - water.X, 0, at.Z - water.Z).Unit
+			local shore = water
+			for s = 0, DOCK_REACH, 4 do
+				local p = water + toShore * s
+				local c = cellAt(p.X, p.Z)
+				if body[c] ~= body[best] then
+					shore = p
+					break
+				end
+			end
+			local y = water.Y + 1.6
+			local from = Vector3.new(shore.X, y, shore.Z) + toShore * 3 -- onto the bank a little
+			local to = Vector3.new(water.X, y, water.Z) + toShore * 8
+			local length = (to - from).Magnitude
+			if length > 4 then
+				local jetty = Instance.new("Model")
+				jetty.Name = "Jetty"
+				local frame = CFrame.lookAt(origin + (from + to) / 2, origin + to)
+				local deck = part("Deck", Vector3.new(8, 0.8, length), frame, "9a6a3f", jetty)
+				deck.Material = Enum.Material.WoodPlanks
+				for z = -length / 2 + 1, length / 2 - 1, 6 do
+					for _, x in { -3.6, 3.6 } do
+						local post =
+							part("Post", Vector3.new(0.9, 7, 0.9), frame * CFrame.new(x, -3, z), "6b4426", jetty)
+						post.Material = Enum.Material.Wood
+					end
+				end
+				local tip = frame * CFrame.new(0, 0, -length / 2)
+				for _, x in { -3.6, 3.6 } do -- bollards at the boat end
+					part("Bollard", Vector3.new(0.8, 1.4, 0.8), tip * CFrame.new(x, 1.1, 0.8), "2b2b33", jetty)
+				end
+				jetty.PrimaryPart = deck
+				jetty.Parent = jetties
+			end
+			shared = { at = water, body = body[best] }
+			table.insert(docksMade, shared)
+		end
+		a:SetAttribute("Dock", origin + shared.at)
+		a:SetAttribute("Body", bodyOf[shared.body])
+		nDocks += 1
+	end
+	-- the sailable bodies on a 4-cell grid, one character each (ALPHA's b-th for body b, "." for none), for
+	-- Services/World.bodyAt
+	local rows = {}
+	for j = 0, n - 1, 4 do
+		local row = table.create(math.ceil(n / 4))
+		for i = 0, n - 1, 4 do
+			local b = bodyOf[body[j * n + i + 1]]
+			table.insert(row, if b then string.sub(ALPHA, b, b) else ".")
+		end
+		table.insert(rows, table.concat(row))
+	end
+	local map = Instance.new("StringValue")
+	map.Name = "WaterBodies"
+	map.Value = table.concat(rows, "\n")
+	map:SetAttribute("Step", cell * 4)
+	map.Parent = world
+	print(`World docks: {nDocks} addresses at {#docksMade} jetties, on {#sail} sailable waters of {nBodies}`)
+
 	local hubtown = hubAt[1]
 	for _, h in plan.hubs do
 		if h.n == "Hubtown Hub" then

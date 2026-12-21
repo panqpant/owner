@@ -360,7 +360,7 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 					fromPos,
 					open,
 					if profile.deliveries == 0 and k == 1 and not special then World.firstRamp else nil,
-					if afloat then World.docks elseif roped then World.rooftops else nil
+					if afloat then World.docksFor(fromPos) elseif roped then World.rooftops else nil
 				)
 				offer.address = address
 				offer.district = address:GetAttribute("District") :: string?
@@ -523,8 +523,8 @@ local function launchSpot(name: string, at: CFrame): CFrame
 		return at
 	end
 	local wet = World.overWater(at.Position)
-	if medium == "water" and not wet and World.slipway then
-		return World.slipway :: CFrame
+	if medium == "water" and not wet and (World.slipway or World.nearestDock(at.Position)) then
+		return (World.slipway or World.nearestDock(at.Position)) :: CFrame
 	elseif medium ~= "water" and wet then
 		return (citySpawn :: BasePart).CFrame * CFrame.new(0, 3, 0)
 	end

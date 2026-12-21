@@ -228,7 +228,8 @@ wetRay.FilterType = Enum.RaycastFilterType.Exclude
 wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel }
 local function overWater(at: Vector3): boolean
 	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -90, 0), wetRay)
-	return hit ~= nil and hit.Instance.Name == "Water"
+	-- the old city's water is parts named Water; the big world's is terrain
+	return hit ~= nil and (hit.Instance.Name == "Water" or hit.Material == Enum.Material.Water)
 end
 
 -- The tuning garage's bay (vault: Tuning Garage): a spot in front of the Hub garage's door, facing it, from where
@@ -261,6 +262,49 @@ local slipway: CFrame? = if oldCity and cityOrigin
 -- A boat's drop circle goes on that water. Measured in Studio: 8 addresses, all along the quay.
 local docks: { [BasePart]: Vector3 } = {}
 local rooftops: { [BasePart]: Vector3 } = {}
+-- The big world bakes its docks (WorldBuilder: the Dock and Body attributes, one jetty per dock) and a map of which
+-- sailable water each spot is on, so a boat only gets jobs on the water it's floating on.
+local docksOn: { [number]: { [BasePart]: Vector3 } } = {}
+local bodyMap = city and city:FindFirstChild("WaterBodies") :: StringValue?
+local bodyRows = if bodyMap then string.split(bodyMap.Value, "\n") else {}
+local ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function bodyAt(at: Vector3): number?
+	if not (bodyMap and cityOrigin) then
+		return nil
+	end
+	local step = bodyMap:GetAttribute("Step") :: number
+	local gi, gj = math.round((at.X - cityOrigin.X) / step), math.round((at.Z - cityOrigin.Z) / step)
+	for _, o in { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } } do
+		local row = bodyRows[gj + o[2] + 1]
+		local ch = row and string.sub(row, gi + o[1] + 1, gi + o[1] + 1)
+		local b = ch and ch ~= "" and string.find(ALPHA, ch, 1, true)
+		if b then
+			return b
+		end
+	end
+	return nil
+end
+-- the docks a boat here can sail to (all of them when it's on no mapped water)
+local function docksFor(at: Vector3): { [BasePart]: Vector3 }
+	local b = bodyAt(at)
+	return if b and docksOn[b] then docksOn[b] else docks
+end
+-- where a boat is put in: on the nearest dock's water, facing away from its jetty
+local function nearestDock(at: Vector3): CFrame?
+	local best, bestD = nil, math.huge
+	for a, p in docks do
+		local d = ((p - at) * Vector3.new(1, 0, 1)).Magnitude
+		if d < bestD then
+			best, bestD = a, d
+		end
+	end
+	if not best then
+		return nil
+	end
+	local p = docks[best] + Vector3.new(0, 2, 0)
+	local out = (docks[best] - best.Position) * Vector3.new(1, 0, 1)
+	return CFrame.lookAt(p, p + (if out.Magnitude > 1 then out.Unit else Vector3.xAxis))
+end
 -- The top surface under a spot, if it's level and dry with room for the crate: rays 4 studs around it agree.
 local function flatTop(p: Vector3): Vector3?
 	local down = Vector3.new(0, -800, 0)
@@ -279,7 +323,7 @@ end
 if cityMode then
 	local addressFolder = (city :: Instance):FindFirstChild("Addresses")
 	wetRay.FilterDescendantsInstances = { vehiclesFolder, parcelsFolder, zonesModel, addressFolder :: Instance }
-	for _, a in cityAddresses do
+	for _, a in if oldCity then cityAddresses else {} do
 		for _, r in { 16, 28, 40, 55, 70, 85, 100 } do
 			for k = 0, 15 do
 				local t = k * math.pi / 8
@@ -293,6 +337,14 @@ if cityMode then
 			if docks[a] then
 				break
 			end
+		end
+	end
+	for _, a in cityAddresses do
+		local dock, b = a:GetAttribute("Dock"), a:GetAttribute("Body")
+		if typeof(dock) == "Vector3" and typeof(b) == "number" then
+			docks[a] = dock
+			docksOn[b] = docksOn[b] or {}
+			docksOn[b][a] = dock
 		end
 	end
 	-- Helicopter addresses (Config.RopeDrop): the middle of a flat roof near the address, well above its street.
@@ -462,6 +514,8 @@ return {
 	overWater = overWater,
 	slipway = slipway,
 	docks = docks,
+	docksFor = docksFor,
+	nearestDock = nearestDock,
 	rooftops = rooftops,
 	garageBay = garageBay,
 }

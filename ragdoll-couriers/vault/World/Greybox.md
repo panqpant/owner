@@ -363,3 +363,17 @@ areas to make the map feel bigger".
   block stops 0.9 under it).
 - **Delta exports:** DELTA=1 only exports meshes changed since the *last run*. After several runs, mark the touched
   chunks stale in `art/export/world_roads.hashes.json` and run once more, or Studio misses the earlier changes.
+
+## Boat docks in the big world (21 Dec 2026)
+- Boats had **no work in the new world**: Services/World looked for old-city water parts west of the quay, and the
+  slipway was old-city only. Now WorldBuilder bakes the docks: water bodies are 4-connected sea (6) and river/lake
+  (7) cells; bodies of 1,500+ cells are sailable (2 of 12). Every address within 110 studs of sailable water gets a
+  dock, open water with 12 studs clear all round; addresses within 45 of a dock share it. Each dock gets a wooden
+  jetty (planks, posts, bollards) from the bank out towards it, in `World.Jetties`.
+- First bake: **85 addresses at 50 jetties** (Hub 31, Suburbs 26, Downtown 25, Countryside 2, Docks 1).
+- The address carries `Dock` (where the boat's drop circle goes) and `Body`; `World.WaterBodies` (a StringValue,
+  one character per 32 studs) says which water a spot is on, so a boat's jobs are on its own water
+  (`World.docksFor`). A boat chosen on land is put in at the nearest dock (`World.nearestDock`): 385 studs from the
+  Hub spawn.
+- Not ridden yet. Port City's quays get almost none (1): the harbour water near its doors is too narrow for 12 studs'
+  clearance, or the doors are over 110 studs back.
