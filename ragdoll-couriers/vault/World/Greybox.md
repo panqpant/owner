@@ -375,5 +375,5 @@ areas to make the map feel bigger".
   one character per 32 studs) says which water a spot is on, so a boat's jobs are on its own water
   (`World.docksFor`). A boat chosen on land is put in at the nearest dock (`World.nearestDock`): 385 studs from the
   Hub spawn.
-- Not ridden yet. Port City's quays get almost none (1): the harbour water near its doors is too narrow for 12 studs'
-  clearance, or the doors are over 110 studs back.
+- Not ridden yet. "Docks 1" isn't a harbour gap: only 4 addresses are in the Docks district at all, because Port
+  City's harbour doors are within 400 studs of a hub and count as Hub (31 docks).
