@@ -21,7 +21,7 @@ local MATERIALS = {
 	[7] = Enum.Material.Ground, -- riverbed, water 8 above it
 	[8] = Enum.Material.Limestone, -- meadow: the open land's lighter green
 	[9] = Enum.Material.Mud, -- meadow: the deeper green
-	[10] = Enum.Material.Pebble, -- river shore out of town
+	[10] = Enum.Material.Salt, -- river shore out of town (Pebble is not a terrain material)
 	[11] = Enum.Material.Slate, -- quay stone along the river in town
 }
 local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
@@ -35,7 +35,7 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
 	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
 	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
-	[Enum.Material.Pebble] = "c9bfae", -- river shore
+	[Enum.Material.Salt] = "c9bfae", -- river shore
 	[Enum.Material.Slate] = "a8a29a", -- quay stone, as the quay roads' walls
 }
 local ROAD_LOOK = {

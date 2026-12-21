@@ -294,7 +294,7 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
   `workspace.World.Scenery` with the street props' loop (now scaled per prop).
 
 ### River banks (21 Dec 2026; pipeline only, not yet baked)
-- Terrain codes 10 (pebble shore, Pebble c9bfae) and 11 (quay stone, Slate a8a29a).
+- Terrain codes 10 (pebble shore, Salt c9bfae: Pebble is not a terrain material) and 11 (quay stone, Slate a8a29a).
 - Out of town, the first cell from the water is a pebble shore and the bank rises gently over 3 cells (never
   within 60 studs of a road, so road verges keep their ground). Lowland stretches clear of roads widen and narrow
   with noise. Mountain streams and the lake are left as they were.
