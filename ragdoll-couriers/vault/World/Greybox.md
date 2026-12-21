@@ -309,10 +309,12 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
   cartoon override would flatten them.
 - `world_export.landscape()`: about 155 farm fields (Voronoi, ~150 studs) in big swathes of flat lowland, 26+ studs
   clear of roads and anything built: wheat, ploughed earth with green shoots, green rows, pasture, orchards and
-  flower strips, each with a hedgerow strip on its edges. Fields roll gently (relief at 35%). Golden dry grass
+  flower strips, each with a hedgerow strip on its edges. Stripes are 16 studs (2 cells): at 8 the voxel colour
+  blending smudged them. Green rows sit on brown soil: two greens read as one in Studio's light. Fields roll gently (relief at 35%). Golden dry grass
   (sandstone) on high sun-facing slopes, buttercup flecks in some meadows, 16 ponds in open hollows.
   Writes `art/export/world_fields.npz` (field ids, crops, angles, ponds) for the scenery.
 - `world_scenery.py`: 22 farmsteads (a house facing the nearest lane, a barn beside it), orchards on a grid, field
-  edges as hedges (with the odd hedgerow tree), fences or open, reeds and trees round ponds, 45 rock tors on crests,
-  scrub along forest edges. About 11,150 props, about 4.3M triangles across the whole map, streamed.
+  edges as hedges scaled 1.4 on every border cell (1.0 left gaps: dashes) with the odd hedgerow tree, or open; reeds
+  and trees round ponds, 45 rock tors on crests, scrub along forest edges. White fences were tried and dropped: they
+  read as litter. About 11,000 props, about 3.3M triangles across the whole map, streamed.
 - Plan.luau (roads, bridges) unchanged.

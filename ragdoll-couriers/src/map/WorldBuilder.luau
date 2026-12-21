@@ -38,8 +38,8 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
 	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
 	[Enum.Material.Salt] = "a89c86", -- river shore: pebble grey-brown (paler read as white)
-	[Enum.Material.Basalt] = "dcb446", -- wheat gold
-	[Enum.Material.CrackedLava] = "8b5e3c", -- ploughed earth
+	[Enum.Material.Basalt] = "e3ac2e", -- wheat gold (paler washed out in Studio's light)
+	[Enum.Material.CrackedLava] = "9a5c38", -- ploughed earth
 	[Enum.Material.Slate] = "a8a29a", -- quay stone, as the quay roads' walls
 }
 local ROAD_LOOK = {

@@ -20,7 +20,7 @@ LAYOUT = os.path.join(ROOT, "src", "map", "Layout.luau")
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 GRID = 4  # studs per occupancy pixel
 STEP = 12  # studs between tree candidates (jittered)
-CAPS = {"Mountain_Pine": 7000, "Street_Tree": 3200, "Street_Hedge": 4500, "Street_Fence": 1800, "Street_Bush": 1800}
+CAPS = {"Mountain_Pine": 7000, "Street_Tree": 3200, "Street_Hedge": 6000, "Street_Bush": 1800}
 FIELDS = os.path.join(ROOT, "art", "export", "world_fields.npz")  # world_export.landscape: fields, crops, ponds
 HOUSES = ("House_A", "House_B", "House_C", "House_D", "House_E")  # whole map; about 3.3M triangles at most, streamed
 
@@ -140,7 +140,7 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
             continue  # one side of each shared edge only; field-to-wild edges are always drawn
         key = (a, b)
         if key not in style:
-            style[key] = rng.choices(("hedge", "fence", "open"), (0.55, 0.25, 0.2))[0] if b else rng.choices(("hedge", "fence"), (0.7, 0.3))[0]
+            style[key] = rng.choices(("hedge", "open"), (0.75, 0.25))[0] if b else "hedge"  # white fences read as litter
         if style[key] == "open":
             continue
         x, z = i * cell, j * cell
@@ -152,12 +152,9 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
         yaw = math.degrees(math.atan2(-tz, tx)) if (tx or tz) else 0
         if not free(x, z, 3):
             continue
-        if style[key] == "hedge":
-            put("Street_Hedge", x, z, 1.0, r=round(yaw) % 360, sink=0.15)
-            if rng.random() < 0.08:
-                put("Street_Tree", x + rng.uniform(-2, 2), z + rng.uniform(-2, 2), 1.2 + 0.6 * rng.random())
-        else:
-            put("Street_Fence", x, z, 1.0, r=round(yaw + 90) % 360, sink=0.1)
+        put("Street_Hedge", x, z, 1.4, r=round(yaw) % 360, sink=0.25)  # 14 long on 8-stud cells: overlapping, no gaps
+        if rng.random() < 0.08:
+            put("Street_Tree", x + rng.uniform(-2, 2), z + rng.uniform(-2, 2), 1.2 + 0.6 * rng.random())
         take(x, z, 3)
 
     # the fields are closed to the meadow trees and rocks from here on

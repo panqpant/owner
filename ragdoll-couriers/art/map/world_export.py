@@ -783,13 +783,13 @@ def landscape(H, mat, sea, wet, roads, footprints, landmarks):
     for f, c in crop.items():
         cells = (ids == f) & ~border
         t = math.radians(angle[f])
-        stripe = (np.floor((ii * math.cos(t) + jj * math.sin(t)) * CELL / 10) % 2) == 0
+        stripe = (np.floor((ii * math.cos(t) + jj * math.sin(t)) * CELL / 16) % 2) == 0  # 2 cells: 1 blurs to a smudge
         if c == "wheat":
             mat = np.where(cells, MAT["wheat"], mat)
         elif c == "earth":
-            mat = np.where(cells, np.where(stripe, MAT["earth"], MAT["deep"]), mat)  # furrows with green shoots
-        elif c == "rows":
-            mat = np.where(cells, np.where(stripe, MAT["meadow"], MAT["deep"]), mat)
+            mat = np.where(cells, MAT["earth"], mat)
+        elif c == "rows":  # green rows on brown soil: two greens read as one in Studio's light
+            mat = np.where(cells, np.where(stripe, MAT["deep"], MAT["earth"]), mat)
         elif c == "orchard":
             mat = np.where(cells, MAT["meadow"], mat)
         elif c == "flowers":
