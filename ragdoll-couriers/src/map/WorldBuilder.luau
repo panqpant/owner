@@ -580,6 +580,10 @@ function WorldBuilder.build(offset: Vector3?)
 		-- top at cf; deep, and the ground cleared 5 under it: distant terrain is drawn up to ~2 studs proud of its
 		-- cells and swallowed thin slabs like it swallowed the roads
 		part(name, Vector3.new(width, 6, length), cf * CFrame.new(0, -3, 0), "b9a98a", model)
+		-- bank the ground up to just under the edges, so on uneven land the slab isn't a ramp with bare sides
+		local at = cf.Position - origin
+		local ground = MATERIALS[M[cellAt(at.X, at.Z)]] or Enum.Material.Grass
+		terrain:FillBlock(cf * CFrame.new(0, -4.8, 0), Vector3.new(width + 8, 8, math.max(length - 6, 1)), ground) -- 3 short of each end: none spills onto the road
 		terrain:FillBlock(cf * CFrame.new(0, 1.5, 0), Vector3.new(width, 13, length), Enum.Material.Air)
 	end
 	for _, st in sceneryData.sites or {} do
