@@ -36,7 +36,7 @@ STEP = 4.0
 RANK = {"motorway": 0, "avenue": 1, "street": 2, "quay": 2, "cobble": 3, "lane": 3, "alley": 4, "trail": 5}
 SURFACE = {"cobble": "stone", "trail": "tan"}  # quays are asphalt: pale concrete read as pavement with cars on it
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "sand", 8: "grass", 9: "grass", 10: "stone", 11: "stone"}  # riverbanks: sand, not mud
+VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "sand", 8: "grass", 9: "grass", 10: "stone", 11: "stone", 12: "grass", 13: "grass"}  # riverbanks: sand, not mud
 LIMIT = 19000  # Roblox imports up to 20k triangles per mesh
 
 

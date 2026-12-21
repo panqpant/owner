@@ -34,7 +34,7 @@ FLOOR_STUDS = 10
 OUT = "src/map/World"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 MAT = {"grass": 0, "leafy": 1, "sand": 2, "sandstone": 3, "rock": 4, "snow": 5, "seabed": 6, "riverbed": 7,
-       "meadow": 8, "deep": 9, "pebble": 10, "quay": 11}  # 10, 11: river banks out of town and in it  # 8, 9: the open land's lighter and deeper greens (landscape())
+       "meadow": 8, "deep": 9, "pebble": 10, "quay": 11, "wheat": 12, "earth": 13}  # 12, 13: farm fields  # 10, 11: river banks out of town and in it  # 8, 9: the open land's lighter and deeper greens (landscape())
 ORDER = ["motorway", "avenue", "street", "quay", "lane", "cobble", "alley", "trail"]  # grading priority
 
 
@@ -683,34 +683,141 @@ RELIEF = ((600, 24), (200, 7))  # (wavelength, amplitude) studs: rolling meadows
 NEAR, FAR = 70, 160  # studs from anything made where the relief starts, and where it's full
 
 
-def landscape(H, mat, sea, wet, roads, footprints, landmarks):
-    """The open land: rolling relief and patches of lighter and deeper green (vault/Plans/Landscape Plan.md).
-    Nothing within NEAR studs of a road, building, plaza, set piece or water moves or changes colour, so the road
-    meshes, verges and everything placed stay where they are."""
+FIELD = 150  # studs between farm field centres
+CROPS = (("wheat", 0.22), ("earth", 0.16), ("rows", 0.2), ("pasture", 0.24), ("orchard", 0.11), ("flowers", 0.07))
+FIELDS_OUT = "art/export/world_fields.npz"  # field ids, crops and ponds for world_scenery.py
+
+
+def clearance(roads, footprints, landmarks, wet, sea, pad):
+    """True on cells at least `pad` studs from every road, building, plaza, set piece and the water."""
     occ = Image.new("L", (N, N), 0)
     d = ImageDraw.Draw(occ)
     for r in roads:
         p = r["p"]
-        d.line([(p[i] / CELL, p[i + 2] / CELL) for i in range(0, len(p), 3)], fill=255, width=max(1, round((r["w"] + 2 * NEAR) / CELL)))
+        d.line([(p[i] / CELL, p[i + 2] / CELL) for i in range(0, len(p), 3)], fill=255, width=max(1, round((r["w"] + 2 * pad) / CELL)))
     for c in footprints:
         pts = [(c[i] / CELL, c[i + 1] / CELL) for i in range(0, len(c), 2)]
         d.polygon(pts, fill=255)
-        d.line(pts + pts[:1], fill=255, width=round(2 * NEAR / CELL))
+        d.line(pts + pts[:1], fill=255, width=round(2 * pad / CELL))
     for l in landmarks:
         x, _, z = l["p"]
-        rr = (l["r"] + NEAR) / CELL
+        rr = (l["r"] + pad) / CELL
         d.ellipse([x / CELL - rr, z / CELL - rr, x / CELL + rr, z / CELL + rr], fill=255)
-    near_water = blur((wet | sea).astype(float), NEAR / CELL / 2) > 0.02
-    free = ((np.asarray(occ) == 0) & ~near_water & ~sea & ~wet).astype(float)
+    near_water = blur((wet | sea).astype(float), pad / CELL / 2) > 0.02
+    return (np.asarray(occ) == 0) & ~near_water & ~sea & ~wet
+
+
+def farm_fields(ok, rng):
+    """Voronoi fields on a jittered grid, kept where most of a field is farmable. Returns (field id per cell, 0 = none;
+    crop name per id; stripe angle per id)."""
+    k = FIELD / CELL
+    g = int(N / k) + 2
+    sx = (np.arange(g)[None, :] + 0.15 + 0.7 * rng.random((g, g))) * k
+    sz = (np.arange(g)[:, None] + 0.15 + 0.7 * rng.random((g, g))) * k
+    jj, ii = np.mgrid[0:N, 0:N]
+    ci, cj = (ii / k).astype(int), (jj / k).astype(int)
+    best, owner = np.full((N, N), 1e9), np.zeros((N, N), int)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            a, b = np.clip(cj + dj, 0, g - 1), np.clip(ci + di, 0, g - 1)
+            dd = (sx[a, b] - ii) ** 2 + (sz[a, b] - jj) ** 2
+            closer = dd < best
+            best, owner = np.where(closer, dd, best), np.where(closer, a * g + b + 1, owner)
+    share = np.bincount(owner[ok], minlength=g * g + 1) / np.maximum(np.bincount(owner.ravel(), minlength=g * g + 1), 1)
+    ids = np.where(ok & (share[owner] > 0.55), owner, 0)
+    names, weights = zip(*CROPS)
+    crop = {int(f): str(rng.choice(names, p=np.array(weights) / sum(weights))) for f in np.unique(ids) if f}
+    angle = {f: float(rng.choice((0, 45, 90, 135)) + rng.uniform(-12, 12)) for f in crop}
+    return ids, crop, angle
+
+
+def ponds_in(H, free, mat, rng, count=16):
+    """Small ponds in open hollows: one water level, a pebble-and-grass shore."""
+    out = []
+    jj, ii = np.mgrid[0:N, 0:N]
+    cand = np.argwhere((free >= 0.99) & np.isin(mat, (0, 8, 9)))
+    rng.shuffle(cand)
+    for j, i in cand:
+        if len(out) >= count:
+            break
+        x, z = i * CELL, j * CELL
+        if any(math.dist((x, z), (p[0], p[1])) < 450 for p in out):
+            continue
+        r = rng.uniform(26, 50)
+        if not free[max(0, j - 10) : j + 11, max(0, i - 10) : i + 11].min() >= 0.99:
+            continue
+        ang = np.arctan2(jj - j, ii - i)
+        edge = r * (1 + 0.22 * np.sin(3 * ang + rng.uniform(0, 6)) + 0.12 * np.sin(5 * ang + rng.uniform(0, 6)))
+        dist = np.hypot(ii - i, jj - j) * CELL
+        inside, ring = dist < edge, (dist >= edge) & (dist < edge + 2 * CELL)
+        level = float(H[ring].min()) - 0.5
+        if level < 4:
+            continue
+        out.append((x, z, r, level, inside, ring))
+    return out
+
+
+def landscape(H, mat, sea, wet, roads, footprints, landmarks):
+    """The open land (vault/Plans/Landscape Plan.md): rolling relief, meadow greens, farm fields with hedgerow strips,
+    golden dry grass on sunny slopes, wildflowers, and ponds. Nothing within NEAR studs of a road, building, plaza,
+    set piece or water moves, and fields keep FARM_PAD clear of them, so road meshes, verges and everything placed stay
+    where they are."""
+    rng = np.random.default_rng(91)
+    free = clearance(roads, footprints, landmarks, wet, sea, NEAR).astype(float)
     free = np.clip(blur(free, (FAR - NEAR) / CELL / 3) * 2 - 1, 0, 1) * free  # 0 at NEAR, 1 by about FAR
+    gz, gx = np.gradient(H, CELL)
+    flat = np.hypot(gx, gz) < 0.07
+    farm_ok = clearance(roads, footprints, landmarks, wet, sea, 26) & flat & (H < 80) & (mat == 0)
+    farm_ok &= smooth_noise(900, 80) > 0.1  # farm country and wild country, in big swathes
+    ids, crop, angle = farm_fields(farm_ok, rng)
+    farm = ids > 0
+    soft = blur(farm.astype(float), 2)
     green = np.isin(mat, (0, 1))
     relief = sum(a * smooth_noise(wl, 40 + k) for k, (wl, a) in enumerate(RELIEF))
-    H = np.where(green, H + relief * free, H)
+    H = np.where(green, H + relief * free * (1 - 0.65 * soft), H)  # fields roll gently, not like the open hills
     H = np.where(free > 0, np.maximum(H, 1.5), H)  # only where the relief moved it: road cuttings stay as carved
+
+    # fields: a hedgerow strip on every boundary, crops inside
+    border = farm & ((ids != np.roll(ids, 1, 0)) | (ids != np.roll(ids, 1, 1)) | (ids != np.roll(ids, -1, 0)) | (ids != np.roll(ids, -1, 1)))
+    jj, ii = np.mgrid[0:N, 0:N]
+    for f, c in crop.items():
+        cells = (ids == f) & ~border
+        t = math.radians(angle[f])
+        stripe = (np.floor((ii * math.cos(t) + jj * math.sin(t)) * CELL / 10) % 2) == 0
+        if c == "wheat":
+            mat = np.where(cells, MAT["wheat"], mat)
+        elif c == "earth":
+            mat = np.where(cells, np.where(stripe, MAT["earth"], MAT["deep"]), mat)  # furrows with green shoots
+        elif c == "rows":
+            mat = np.where(cells, np.where(stripe, MAT["meadow"], MAT["deep"]), mat)
+        elif c == "orchard":
+            mat = np.where(cells, MAT["meadow"], mat)
+        elif c == "flowers":
+            mat = np.where(cells, np.where(stripe, MAT["wheat"], MAT["meadow"]), mat)
+    mat = np.where(border, MAT["deep"], mat)
+
     patch = smooth_noise(300, 50) + relief / 40  # crests are a little lighter
-    open_grass = (mat == 0) & (free > 0.3)
+    open_grass = (mat == 0) & (free > 0.3) & ~farm
     mat = np.where(open_grass & (patch > 0.3), MAT["meadow"], mat)
     mat = np.where(open_grass & (patch < -0.35), MAT["deep"], mat)
+    # golden dry grass on the high, sun-facing slopes
+    gz, gx = np.gradient(H, CELL)
+    sunny = (gz < -0.04) & (H > 40) & (smooth_noise(350, 52) > -0.1)
+    mat = np.where(np.isin(mat, (0, 8, 9)) & (free > 0.5) & ~farm & sunny, MAT["sandstone"], mat)
+    # wildflowers: buttercup flecks in some meadows
+    fleck = (smooth_noise(260, 53) > 0.35) & (rng.random((N, N)) < 0.22)
+    mat = np.where(np.isin(mat, (0, 8)) & (free > 0.5) & ~farm & fleck, MAT["wheat"], mat)
+
+    ponds = ponds_in(H, free * ~farm, mat, rng)
+    for x, z, r, level, inside, ring in ponds:
+        H = np.where(inside, level - 8, H)
+        mat = np.where(inside, MAT["riverbed"], mat)
+        H = np.where(ring, np.clip(H, level + 0.8, level + 3), H)
+        mat = np.where(ring & (rng.random((N, N)) < 0.5), MAT["pebble"], np.where(ring, MAT["grass"], mat))
+    np.savez_compressed(FIELDS_OUT, ids=ids.astype(np.uint16), crop_ids=np.array(list(crop), int),
+                        crop_names=np.array(list(crop.values())), angles=np.array([angle[f] for f in crop]),
+                        ponds=np.array([(x, z, r, level) for x, z, r, level, _, _ in ponds]))
+    print(f"landscape: {len(crop)} fields ({', '.join(f'{n} {list(crop.values()).count(n)}' for n, _ in CROPS)}), {len(ponds)} ponds")
     return H, mat
 
 

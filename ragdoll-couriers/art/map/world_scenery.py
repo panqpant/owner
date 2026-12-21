@@ -20,7 +20,9 @@ LAYOUT = os.path.join(ROOT, "src", "map", "Layout.luau")
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 GRID = 4  # studs per occupancy pixel
 STEP = 12  # studs between tree candidates (jittered)
-CAPS = {"Mountain_Pine": 7000, "Street_Tree": 2500}  # whole map; about 3.3M triangles at most, streamed
+CAPS = {"Mountain_Pine": 7000, "Street_Tree": 3200, "Street_Hedge": 4500, "Street_Fence": 1800, "Street_Bush": 1800}
+FIELDS = os.path.join(ROOT, "art", "export", "world_fields.npz")  # world_export.landscape: fields, crops, ponds
+HOUSES = ("House_A", "House_B", "House_C", "House_D", "House_E")  # whole map; about 3.3M triangles at most, streamed
 
 
 def load():
@@ -65,6 +67,133 @@ def noise(n, wavelength, extent, seed):
     return np.asarray(Image.fromarray(a, "F").resize((n, n), Image.BICUBIC)) * 2 - 1
 
 
+def blur(a, sigma):
+    r = int(sigma * 3)
+    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * sigma * sigma))
+    k /= k.sum()
+    pad = np.pad(a, r, mode="edge")
+    rows = np.array([np.convolve(row, k, mode="valid") for row in pad])
+    return np.array([np.convolve(col, k, mode="valid") for col in rows.T]).T
+
+
+def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
+    """Farmsteads by the lanes, orchards in rows, hedgerows and fences along the field edges, reeds round the ponds,
+    rock tors on the crests and scrub along the forest edges. Fields are then closed to the meadow trees."""
+    data = np.load(FIELDS)
+    ids = data["ids"].astype(int)
+    crop = dict(zip(data["crop_ids"].tolist(), data["crop_names"].tolist()))
+    angle = dict(zip(data["crop_ids"].tolist(), data["angles"].tolist()))
+    n = ids.shape[0]
+    jj, ii = np.mgrid[0:n, 0:n]
+    cx = {f: float(ii[ids == f].mean()) * cell for f in crop}
+    cz = {f: float(jj[ids == f].mean()) * cell for f in crop}
+
+    # farmsteads: a house facing the nearest lane, a barn beside it
+    lanes = np.array([(r["p"][k], r["p"][k + 2]) for r in plan["roads"] if r["k"] in ("street", "lane", "trail", "avenue")
+                      for k in range(0, len(r["p"]), 3)])
+    farms = 0
+    for f in sorted(crop, key=lambda _: rng.random()):
+        if farms >= 22 or crop[f] == "orchard":
+            continue
+        cells = np.argwhere(ids == f)
+        d2 = ((lanes[None, :, 0] - cells[:, 1, None] * cell) ** 2 + (lanes[None, :, 1] - cells[:, 0, None] * cell) ** 2).min(1)
+        k = int(np.argmin(np.where(d2 > 34**2, d2, 1e12)))
+        if d2[k] > 110**2:
+            continue
+        x, z = cells[k][1] * cell, cells[k][0] * cell
+        lx, lz = lanes[((lanes[:, 0] - x) ** 2 + (lanes[:, 1] - z) ** 2).argmin()]
+        fx, fz = (lx - x) / math.hypot(lx - x, lz - z), (lz - z) / math.hypot(lx - x, lz - z)
+        bx, bz = x - fz * 28, z + fx * 28  # the barn alongside, set back from the lane
+        if not (free(x, z, 14) and free(bx, bz, 12)) or slope[cells[k][0], cells[k][1]] > 0.08:
+            continue
+        put(rng.choice(HOUSES), x, z, 1.0, r=round(math.degrees(math.atan2(-fx, -fz))) % 360, sink=0.2)
+        put("Mountain_Cabin", bx, bz, 1.15, r=round(math.degrees(math.atan2(-fz, fx))) % 360, sink=0.2)
+        take(x, z, 14)
+        take(bx, bz, 12)
+        farms += 1
+
+    border = (ids > 0) & ((ids != np.roll(ids, 1, 0)) | (ids != np.roll(ids, 1, 1)) | (ids != np.roll(ids, -1, 0)) | (ids != np.roll(ids, -1, 1)))
+    # orchards: trees on a grid square to the field's rows
+    for f, c in crop.items():
+        if c != "orchard":
+            continue
+        t = math.radians(angle[f])
+        nodes = set()
+        for j, i in np.argwhere((ids == f) & ~border):
+            x, z = i * cell, j * cell
+            u, v = round((x * math.cos(t) + z * math.sin(t)) / 18), round((-x * math.sin(t) + z * math.cos(t)) / 18)
+            nodes.add((u, v))
+        for u, v in nodes:
+            x, z = (u * math.cos(t) - v * math.sin(t)) * 18, (u * math.sin(t) + v * math.cos(t)) * 18
+            i, j = round(x / cell), round(z / cell)
+            if 0 <= i < n and 0 <= j < n and ids[j, i] == f and not border[j, i] and free(x, z, 3):
+                put("Street_Tree", x, z, 0.8 + 0.25 * rng.random())
+                take(x, z, 3)
+
+    # field edges: each pair of fields gets a hedge, a fence or nothing; the edge runs square to the line between them
+    style = {}
+    for j, i in np.argwhere(border):
+        a = ids[j, i]
+        b = next((ids[j + dj, i + di] for dj, di in ((0, 1), (1, 0), (0, -1), (-1, 0)) if 0 <= j + dj < n and 0 <= i + di < n
+                  and ids[j + dj, i + di] != a), None)
+        if b is None or (b and b < a):
+            continue  # one side of each shared edge only; field-to-wild edges are always drawn
+        key = (a, b)
+        if key not in style:
+            style[key] = rng.choices(("hedge", "fence", "open"), (0.55, 0.25, 0.2))[0] if b else rng.choices(("hedge", "fence"), (0.7, 0.3))[0]
+        if style[key] == "open":
+            continue
+        x, z = i * cell, j * cell
+        dx, dz = (cx[b] - cx[a], cz[b] - cz[a]) if b else (gx[j, i] + 1e-6, gz[j, i])
+        if b == 0:
+            near = [(dj, di) for dj in (-1, 0, 1) for di in (-1, 0, 1) if 0 <= j + dj < n and 0 <= i + di < n and ids[j + dj, i + di] == 0]
+            dx, dz = sum(di for _, di in near), sum(dj for dj, _ in near)
+        tx, tz = -dz, dx
+        yaw = math.degrees(math.atan2(-tz, tx)) if (tx or tz) else 0
+        if not free(x, z, 3):
+            continue
+        if style[key] == "hedge":
+            put("Street_Hedge", x, z, 1.0, r=round(yaw) % 360, sink=0.15)
+            if rng.random() < 0.08:
+                put("Street_Tree", x + rng.uniform(-2, 2), z + rng.uniform(-2, 2), 1.2 + 0.6 * rng.random())
+        else:
+            put("Street_Fence", x, z, 1.0, r=round(yaw + 90) % 360, sink=0.1)
+        take(x, z, 3)
+
+    # the fields are closed to the meadow trees and rocks from here on
+    for j, i in np.argwhere(ids > 0):
+        take(i * cell, j * cell, cell / 2)
+
+    # ponds: reeds (bushes) and a tree or two round the rim
+    for x, z, r, level in data["ponds"].tolist():
+        for k in range(int(2 * math.pi * (r + 6) / 9)):
+            a = k * 9 / (r + 6)
+            px, pz = x + math.cos(a) * (r + 5), z + math.sin(a) * (r + 5)
+            if rng.random() < 0.45 and free(px, pz, 2):
+                put("Street_Bush", px, pz, 0.9 + 0.5 * rng.random(), sink=0.3)
+                take(px, pz, 2)
+        for _ in range(2):
+            a = rng.uniform(0, 2 * math.pi)
+            px, pz = x + math.cos(a) * (r + 16), z + math.sin(a) * (r + 16)
+            if free(px, pz, 4):
+                put("Street_Tree", px, pz, 1.3 + 0.5 * rng.random())
+                take(px, pz, 4)
+
+    # tors: a knot of big rocks on a crest
+    crest = (H - blur(H, 4)) > 3.5
+    tors = []
+    for j, i in sorted(map(tuple, np.argwhere(crest & np.isin(M, (0, 3, 8, 9)) & (slope < 0.45))), key=lambda _: rng.random()):
+        x, z = i * cell, j * cell
+        if len(tors) >= 45 or not free(x, z, 14) or any(math.dist((x, z), t) < 300 for t in tors):
+            continue
+        for _ in range(rng.randint(3, 6)):
+            px, pz = x + rng.uniform(-11, 11), z + rng.uniform(-11, 11)
+            put(rng.choice(("Mountain_RockLarge", "Mountain_RockLarge", "Mountain_Boulder")), px, pz, 0.6 + 0.9 * rng.random(), sink=0.25)
+        take(x, z, 16)
+        tors.append((x, z))
+    print(f"farms {farms}, field edges {len(style)}, tors {len(tors)}, ponds {len(data['ponds'])}")
+
+
 def main():
     plan, H, M = load()
     n, cell, extent = plan["n"], plan["cell"], plan["extent"]
@@ -97,10 +226,12 @@ def main():
         if count.get(asset, 0) >= CAPS.get(asset, 10**9):
             return
         count[asset] = count.get(asset, 0) + 1
-        props.append(dict(a=asset, p=[round(x, 2), round(height(x, z) - sink * s, 2), round(z, 2)],
-                          r=r if r is not None else rng.randrange(360), s=round(s, 2)))
+        props.append(dict(a=asset, p=[round(float(x), 2), round(float(height(x, z) - sink * s), 2), round(float(z), 2)],
+                          r=int(r) if r is not None else rng.randrange(360), s=round(float(s), 2)))
 
-    # huts first: a few, alone, on level meadow in view of a road but not on it
+    farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell)
+
+    # huts: a few, alone, on level meadow in view of a road but not on it
     huts = []
     cands = [(rng.uniform(0, extent), rng.uniform(0, extent)) for _ in range(40000)]
     for x, z in cands:
@@ -144,6 +275,10 @@ def main():
                     quay_lamps.append((x, z))
                 continue
             if s_ > 0.6 or m in (2, 3, 5, 6, 7):
+                continue
+            if m == 1 and not (M[max(0, j - 1) : j + 2, max(0, i - 1) : i + 2] == 1).all() and rng.random() < 0.3 and free(x, z, 3):
+                put("Street_Bush", x, z, 0.9 + 0.6 * rng.random(), sink=0.3)  # scrub along the forest edge
+                take(x, z, 3)
                 continue
             if m == 1:  # the forest areas: dense, with clearings
                 p = 0.0 if clearing[j, i] < -0.1 else 0.4 * min(1, (clearing[j, i] + 0.1) * 2.5)  # belts with open glades, not a wall

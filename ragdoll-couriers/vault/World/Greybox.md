@@ -302,3 +302,17 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
 - Scenery: stones on the shore, the odd tree on the bank, lamps and benches on free quay stone.
 - Checked: Plan.luau (every road and bridge) is byte-identical, nothing under a building, plaza or set piece moved,
   and the largest change near anything built is a 3-stud lower riverbank at Port City.
+
+### Diverse landscape (21 Dec 2026)
+- Terrain codes 12 (Basalt, wheat gold dcb446: wheat fields and wildflower flecks) and 13 (CrackedLava, ploughed
+  earth 8b5e3c). Only Basalt and CrackedLava were free: every other spare material is used by parts, and the
+  cartoon override would flatten them.
+- `world_export.landscape()`: about 155 farm fields (Voronoi, ~150 studs) in big swathes of flat lowland, 26+ studs
+  clear of roads and anything built: wheat, ploughed earth with green shoots, green rows, pasture, orchards and
+  flower strips, each with a hedgerow strip on its edges. Fields roll gently (relief at 35%). Golden dry grass
+  (sandstone) on high sun-facing slopes, buttercup flecks in some meadows, 16 ponds in open hollows.
+  Writes `art/export/world_fields.npz` (field ids, crops, angles, ponds) for the scenery.
+- `world_scenery.py`: 22 farmsteads (a house facing the nearest lane, a barn beside it), orchards on a grid, field
+  edges as hedges (with the odd hedgerow tree), fences or open, reeds and trees round ponds, 45 rock tors on crests,
+  scrub along forest edges. About 11,150 props, about 4.3M triangles across the whole map, streamed.
+- Plan.luau (roads, bridges) unchanged.
