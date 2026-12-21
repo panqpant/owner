@@ -447,6 +447,119 @@ def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets, table=S
     return out
 
 
+def alps(plan, M, gx, gz, slope, rng, free, take, put, cell, skip):
+    """Little scenes on the empty mountain slopes and the desert (kit: art/assets/alps.py), so no big stretch of either is
+    bare: snowy groves, rock spires, slalom runs, igloos, hay huts with cows, cairns, cacti and rock arches. One wherever
+    nothing stands within 48 studs, 118 apart; giant spires far from the roads make the skyline. `skip`: (x, z, r) of set
+    pieces, which stand on the land without being in the occupancy."""
+    roads = np.array([(r["p"][i], r["p"][i + 2]) for r in plan["roads"] for i in range(0, len(r["p"]), 3)])
+    homes = np.array([(np.mean(b["c"][0::2]), np.mean(b["c"][1::2])) for b in plan["buildings"]])
+    n, extent = plan["n"], plan["extent"]
+    done, tally = [], collections.Counter()
+
+    def ring(k, lo, hi):
+        """k offsets round a middle, spread out."""
+        a0 = rng.uniform(0, math.tau)
+        return [(math.cos(a0 + q * math.tau / k + rng.uniform(-0.3, 0.3)) * (d := rng.uniform(lo, hi)), math.sin(a0 + q * math.tau / k) * d) for q in range(k)]
+
+    def one(asset, x, z, s, r=None, sink=0.4, room=2):
+        if 0 < x < extent and 0 < z < extent and M[int(z / cell), int(x / cell)] not in (6, 7) and free(x, z, room):
+            put(asset, x, z, s, r=r, sink=sink)
+            take(x, z, room)
+
+    def grove(x, z, tree="Alp_SnowPine"):
+        for dx, dz in [(0, 0)] + ring(5, 9, 17) + ring(7, 20, 32):
+            one(tree, x + dx, z + dz, rng.uniform(0.9, 1.9) * (1 if tree == "Alp_SnowPine" else 1.2))
+        one("Mountain_RockLarge", x + 13, z - 6, rng.uniform(0.8, 1.4))
+
+    def spires(x, z):
+        one(rng.choice(("Alp_SpireA", "Alp_SpireB")), x, z, rng.uniform(0.55, 0.95), sink=1, room=14)
+        for dx, dz in ring(5, 24, 36):
+            one("Alp_SnowPine", x + dx, z + dz, rng.uniform(0.8, 1.6))
+
+    def slalom(x, z):
+        j, i = int(z / cell), int(x / cell)
+        dx, dz = -gx[j, i], -gz[j, i]  # straight down the slope
+        ln = math.hypot(dx, dz) or 1
+        dx, dz = dx / ln, dz / ln
+        yaw = round(math.degrees(math.atan2(-dx, -dz))) % 360
+        for k in range(8):
+            side = 9 * (-1) ** k
+            one("Alp_GateRed" if k % 2 else "Alp_GateBlue", x + dx * (k * 17 - 60) - dz * side, z + dz * (k * 17 - 60) + dx * side, 1.2, r=yaw, sink=0.2)
+        for k in (-1, 1):
+            one("Alp_Snowman", x + dx * 84 - dz * 12 * k, z + dz * 84 + dx * 12 * k, 1.2, r=(yaw + 180) % 360, sink=0.2)
+
+    def igloos(x, z):
+        for q, (dx, dz) in enumerate(ring(3, 13, 17)):
+            one("Alp_Igloo", x + dx, z + dz, 1.1, r=round(math.degrees(math.atan2(dx, dz))) % 360, sink=0.5, room=5)  # doors to the middle
+        one("Alp_Snowman", x, z, 1.3, sink=0.2)
+        for dx, dz in ring(4, 28, 36):
+            one("Alp_SnowPine", x + dx, z + dz, rng.uniform(0.8, 1.5))
+
+    def crystals(x, z):
+        for dx, dz in [(0, 0)] + ring(4, 10, 20):
+            one("Alp_Ice", x + dx, z + dz, 1.5 if dx == 0 else rng.uniform(0.5, 1.0))
+
+    def pasture(x, z):
+        one("Alp_HayHut", x, z, 1.1, room=7)
+        for dx, dz in ring(4, 15, 30):
+            one("Alp_Cow", x + dx, z + dz, 1.0, sink=0.1)
+        for dx, dz in ring(3, 18, 34):
+            one("Alp_Flowers", x + dx, z + dz, 1.2, sink=0.1)
+
+    def cairns(x, z):
+        one("Alp_Cairn", x, z, 1.8, sink=0.2)
+        for dx, dz in ring(5, 12, 26):
+            one(rng.choice(("Mountain_RockLarge", "Mountain_RockSmall", "Mountain_Boulder")), x + dx, z + dz, rng.uniform(0.8, 1.7))
+        for dx, dz in ring(3, 24, 34):
+            one("Mountain_Pine", x + dx, z + dz, rng.uniform(1.4, 2.4))
+
+    def cacti(x, z):
+        for dx, dz in [(0, 0)] + ring(rng.randint(2, 5), 12, 32):
+            one("Alp_Cactus", x + dx, z + dz, rng.uniform(0.7, 1.9), sink=0.2)
+        one("Mountain_RockLarge", x + 8, z + 7, rng.uniform(0.9, 1.5))
+
+    def boulders(x, z):
+        for dx, dz in [(0, 0)] + ring(5, 9, 28):
+            one(rng.choice(("Mountain_RockLarge", "Mountain_Boulder")), x + dx, z + dz, rng.uniform(1.0, 3.2) if dx == 0 else rng.uniform(0.6, 1.6), room=4)
+        one("Alp_Cactus", x + 10, z - 9, rng.uniform(0.8, 1.4), sink=0.2)
+
+    def arch(x, z):
+        one("Alp_Arch", x, z, rng.uniform(1.0, 1.7), sink=0.8, room=10)
+        for dx, dz in ring(4, 30, 40):
+            one("Alp_Cactus", x + dx, z + dz, rng.uniform(0.7, 1.3), sink=0.2)
+
+    # what suits each ground, commonest first: (scene, share, steepest slope)
+    SNOW = ((grove, 5, 0.6), (spires, 4, 0.8), (slalom, 3, 0.45), (igloos, 4, 0.22), (crystals, 2, 0.6))
+    KINDS = {5: SNOW, 4: ((cairns, 3, 0.6), (spires, 3, 0.9), (grove, 2, 0.6)), 3: ((cacti, 5, 0.5), (boulders, 3, 0.6), (arch, 1.4, 0.25)),
+             **{k: ((pasture, 3, 0.2), (cairns, 1, 0.6), (lambda x, z: grove(x, z, "Mountain_Pine"), 2, 0.6)) for k in (0, 1, 8, 9)}}
+    spots = [(x + rng.uniform(-8, 8), z + rng.uniform(-8, 8)) for x in range(40, extent - 30, 24) for z in range(40, extent - 30, 24)]
+    rng.shuffle(spots)
+    for x, z in spots:
+        j, i = int(z / cell), int(x / cell)
+        m = int(M[j, i])
+        if m not in KINDS or (m not in (3, 4, 5) and not (x > 2900 and z < 2400)):  # farmland has its own scenery
+            continue
+        if not free(x, z, 48) or any(math.dist((x, z), q[:2]) < q[2] + 40 for q in skip):
+            continue
+        if any(math.dist((x, z), q) < 118 for q in done):
+            continue
+        kinds = [k for k in KINDS[m] if slope[j, i] <= k[2]]
+        if not kinds:
+            continue
+        far = np.min(np.hypot(roads[:, 0] - x, roads[:, 1] - z))
+        if m in (4, 5) and far > 210 and np.min(np.hypot(homes[:, 0] - x, homes[:, 1] - z)) > 260 and rng.random() < 0.55:
+            put(rng.choice(("Alp_SpireA", "Alp_SpireB")), x, z, rng.uniform(1.5, 2.6), sink=3)  # the skyline
+            take(x, z, 30)
+            tally["giant"] += 1
+        else:
+            kind = rng.choices([k[0] for k in kinds], [k[1] for k in kinds])[0]
+            kind(x, z)
+            tally[kind.__name__.replace("<lambda>", "pines")] += 1
+        done.append((x, z))
+    print("alps:", dict(tally))
+
+
 def main():
     plan, H, M = load()
     n, cell, extent = plan["n"], plan["cell"], plan["extent"]
@@ -485,6 +598,8 @@ def main():
     with open(LAYOUT, encoding="utf-8") as f:
         text = f.read()
     assets = json.loads(text[text.index("[==[") + 4 : text.index("]==]")])["assets"]
+    with open(os.path.join(ROOT, "art", "export", "alps.json")) as f:
+        assets.update(json.load(f)["parts"])
     sites = rural_sites(plan, H, M, slope, rng, free, take, put, height, assets)
     seen = [(l["p"][0], l["p"][2]) for l in plan["landmarks"]] + [tuple(s_["at"]) for s_ in sites]
     seen += [(float(np.mean(b["c"][0::2])), float(np.mean(b["c"][1::2]))) for b in plan["buildings"] if b.get("door")]
@@ -570,6 +685,18 @@ def main():
             elif m in (0, 8, 9) and rng.random() < 0.0012 and free(x, z, 6):
                 put("Mountain_Boulder", x, z, 0.9 + 0.8 * rng.random(), sink=0.3)
                 take(x, z, 5)
+
+    skip = [(l["p"][0], l["p"][2], l["r"]) for l in plan["landmarks"]]
+    for name in ("Peaks", "Attractions", "Airfield"):  # set pieces off the plan: their collision boxes
+        with open(os.path.join(WORLD, f"{name}Landmarks.luau"), encoding="utf-8") as f:
+            block = re.search(r"boxes = \{(.*?)\n\t\}", f.read(), re.S).group(1)
+        for b in re.findall(r"\{([-\d., e]+)\}", block):
+            v = [float(q) for q in b.split(",")]
+            for t in range(max(1, int(v[5] // 40))):  # along a long one, not a circle round all of it
+                o = (t + 0.5) * 40 - v[5] / 2 if v[5] >= 40 else 0
+                skip.append((v[0] + v[6] * o, v[2] + v[8] * o, v[3] / 2 + 20))
+    # its own random, and last: nothing already placed moves
+    alps(plan, M, gx, gz, slope, random.Random(37), free, take, put, cell, skip)
 
     centres = {a: assets[a]["centre"] for a in count}
     with open(OUT, "w", encoding="utf-8") as f:

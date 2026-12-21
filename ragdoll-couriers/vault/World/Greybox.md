@@ -231,7 +231,7 @@ Not fixed yet:
 - **River:** looks awful.
 
 Also still to do:
-- **Minimap:** a placeholder (`Minimap.client.luau`), to be redone once the maps are finished.
+- **Minimap:** redone 21 Dec, see "The map screen" below.
   It sits at the left edge, between the HUD and Roblox's chat window: that window swallows clicks even when empty,
   so over it half the map's buttons were dead. It hides with the HUD in the tuning garage.
 - **Stopped cars twitching: fixed.** Each car keeps its own distance and speed (`WalkMath.drive`); before, a stopped
@@ -469,3 +469,19 @@ areas to make the map feel bigger".
   sit well away from the model.
 - **Jumps:** the big world had no ramps at all. `WorldSecrets.ramps` puts 13 on straight, quiet roads.
 - Empty land: Dust Creek 35% -> 31%, business park 20% -> 14%, Snowpeak 51% -> 48%, Pinecrest 37% -> 36%.
+
+## Mountain and desert fill (21 Dec 2026)
+- `art/assets/alps.py` -> `alps.fbx`: 14 kit models (`Alp_*`) filed in ServerStorage.CityAssets with pivots at the feet, turned
+  180. The spires and the arch use precise collision; gates, flowers and snowmen don't collide.
+- `world_scenery.alps` sets little scenes wherever nothing stands within 48 studs on snow, rock and desert: snowy groves,
+  rock spires (giant ones far from the roads make the skyline), slaloms down the slope, igloos, hay huts with cows, cacti,
+  boulders, ride-through arches. Own random seed and placed last, so nothing older moved.
+- Empty land 22% -> **5%**: Snowpeak 48% -> 3%, Pinecrest 36% -> 1%, Dust Creek 31% -> 1%.
+
+## The map screen (21 Dec 2026)
+- `art/map/world_map_image.py` draws the whole world from the game's own data (4,096 px: hill shading, water, fields, roads,
+  every building, trees, set pieces). It's uploaded as one overview and 16 tiles: ids in `src/shared/MapImages.luau`. **Re-run it
+  and re-upload after changing the world**, and `world_minimap.py` for the labels.
+- `Minimap.client.luau`: the corner map follows you; press it or M (Y on a pad) for the whole map: drag, scroll or pinch.
+  Pins: delivery (kept at the edge when off the map), garages, towns with their unlock level, time trials, sights, other
+  couriers. No route line along the roads yet (Master Plan step 9).

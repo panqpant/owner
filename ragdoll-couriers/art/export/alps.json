@@ -1,0 +1,122 @@
+{
+ "triangles": 7084,
+ "parts": {
+  "Alp_SnowPine": {
+   "triangles": 244,
+   "centre": [
+    0.0,
+    5.628,
+    -0.0
+   ]
+  },
+  "Alp_SpireA": {
+   "triangles": 1148,
+   "centre": [
+    -0.905,
+    30.076,
+    1.282
+   ]
+  },
+  "Alp_SpireB": {
+   "triangles": 900,
+   "centre": [
+    0.167,
+    27.042,
+    2.457
+   ]
+  },
+  "Alp_Igloo": {
+   "triangles": 496,
+   "centre": [
+    0.0,
+    0.0,
+    -1.225
+   ]
+  },
+  "Alp_Snowman": {
+   "triangles": 596,
+   "centre": [
+    0.0,
+    3.4,
+    -0.0
+   ]
+  },
+  "Alp_GateRed": {
+   "triangles": 64,
+   "centre": [
+    0.0,
+    3.0,
+    -0.0
+   ]
+  },
+  "Alp_GateBlue": {
+   "triangles": 64,
+   "centre": [
+    0.0,
+    3.0,
+    -0.0
+   ]
+  },
+  "Alp_HayHut": {
+   "triangles": 564,
+   "centre": [
+    0.0,
+    4.736,
+    -0.0
+   ]
+  },
+  "Alp_Cow": {
+   "triangles": 728,
+   "centre": [
+    -0.068,
+    2.609,
+    -0.605
+   ]
+  },
+  "Alp_Cairn": {
+   "triangles": 196,
+   "centre": [
+    1.759,
+    5.578,
+    0.158
+   ]
+  },
+  "Alp_Flowers": {
+   "triangles": 840,
+   "centre": [
+    -0.244,
+    0.739,
+    0.076
+   ]
+  },
+  "Alp_Ice": {
+   "triangles": 128,
+   "centre": [
+    -0.016,
+    5.803,
+    -0.164
+   ]
+  },
+  "Alp_Cactus": {
+   "triangles": 600,
+   "centre": [
+    0.154,
+    5.225,
+    -0.0
+   ]
+  },
+  "Alp_Arch": {
+   "triangles": 516,
+   "centre": [
+    -0.068,
+    10.361,
+    -0.571
+   ]
+  }
+ },
+ "size_studs": [
+  52.67,
+  67.75,
+  53.63
+ ]
+}

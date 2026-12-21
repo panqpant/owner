@@ -1,5 +1,5 @@
 import re,sys
-src=open(sys.argv[1]).read()
+src=open(sys.argv[1], encoding="utf-8").read()
 src=re.sub(r'--\[\[.*?\]\]','',src,flags=re.S); src=re.sub(r'--[^\n]*','',src)
 src=re.sub(r'`[^`]*`',lambda m: ' '.join(re.findall(r'\{([^}]*)\}',m.group(0))),src)
 src=re.sub(r'"[^"\n]*"','""',src)
