@@ -37,6 +37,14 @@ for l in plan["landmarks"]:
     x, _, z = l["p"]
     r = l["r"] / (cell * S)
     d.ellipse([px(x, z)[0] - r, px(x, z)[1] - r, px(x, z)[0] + r, px(x, z)[1] + r], fill=255)
+import glob, math  # set pieces' collision boxes (World/*Landmarks.luau): {x, y, z, width, height, length, facing x, y, z}
+for f in glob.glob(f"{W}/*Landmarks.luau"):
+    boxes = re.search(r"boxes = \{(.*?)\n\t\}", open(f, encoding="utf-8").read(), re.S)
+    for b in re.findall(r"\{([-\d., e]+)\}", boxes.group(1)) if boxes else []:
+        x, _, z, w, _, ln, fx, _, fz = map(float, b.split(","))
+        n = math.hypot(fx, fz) or 1
+        fx, fz = fx / n, fz / n
+        d.polygon([px(x + fx * ln / 2 * sa - fz * w / 2 * sb, z + fz * ln / 2 * sa + fx * w / 2 * sb) for sa, sb in ((1, 1), (1, -1), (-1, -1), (-1, 1))], fill=255)
 made = np.asarray(img) > 0
 try:  # street props (only the districts in WorldStreets)
     ws = open("src/shared/WorldStreets.luau", encoding="utf-8").read()

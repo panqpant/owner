@@ -410,3 +410,34 @@ areas to make the map feel bigger".
 - Boring road 7% → 5% (switchbacks 23 s → 8 s, dam road 16 s → 7 s). Island road (31 s) and Gullhaven (14 s) are
   next, for roadside stops. Empty land is still Snowpeak 51% / Pinecrest 36%: the pieces are point features, so the
   fill is a later job.
+
+## Dust Creek Airfield (21 Dec 2026)
+- `art/map/landmarks/airfield.py`, its own **airfield** pack (`World_airfield_lm_0`, `World/AirfieldLandmarks.luau`).
+  Site: a scan of the empty-land survey for the flattest 720 x 70 strip in Dust Creek, which gave centre (4610, 4250),
+  heading 150°, 5 studs of fall. The runway's west end points at the south motorway (planes come in over it). The
+  quarry road runs parallel 265 studs north, and the apron sits between them.
+- What it has:
+  - **Runway:** 680 x 40, with threshold bars, aiming points, centreline, edge and threshold lights, and approach
+    lights out toward the motorway.
+  - **Taxiway** with a hold line, and a concrete **apron** with lead-in lines and a drive down to the quarry road
+    (entrance board "DUST CREEK AIRFIELD").
+  - **Buildings:** two Quonset hangars, Dust Creek Air Cargo, and Dust Creek Tower (glass cab, gallery, beacon).
+  - **Dressing:** fuel tanks, a windsock, two parked planes.
+  - **Dust Creek Drop Zone:** a painted target on its own pad.
+- **5 Countryside addresses:** Hangar 1, Hangar 2, Air Cargo, Tower, Drop Zone (668 in all). Pack doors now carry
+  their district (5th field; Mountain when left out).
+- **New pack field `fill`:** ground banked up under paving in the ground's own material (WorldBuilder runs it before
+  `carve`). Paving copies `gravel()`:
+  - a 6-deep slab;
+  - ground banked to just under its edges (8 wider);
+  - cleared 5 under the footprint;
+  - cut back 6 wider from just over the top.
+
+  The first try (1.2-thick slabs on ground levelled just under them) vanished: terrain is drawn ~2 studs proud of
+  its voxels.
+- **Capture gotcha:** after a rebake, `screen_capture` far from Studio's own camera shows the old terrain mesh (the
+  runway looked buried by sand that wasn't there). Set `workspace.CurrentCamera.CFrame` near the spot, wait about 15 s,
+  then capture.
+- Surveys: `empty_land.py` now counts every pack's collision boxes. Dust Creek empty 50% → 36%; boring road stays 5%.
+- Not done: the plane doesn't start at the runway (it still starts where you are), and there are no airdrop targets
+  away from the airfield yet.

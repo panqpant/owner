@@ -39,20 +39,26 @@ class Frame(Site):
         return self.ctx.ground(x, z) - TOP
 
     def earth(self, a0, a1, b0, b1, margin=8):
-        """Level a rectangle at the paving: ground filled up under it, cut back above it (a little wider)."""
+        """Level a rectangle for a 6-deep slab, as WorldBuilder's gravel() does: terrain is drawn up to ~2 studs proud
+        of its cells, so the ground is banked up to just under the edges (margin wider), cleared 5 under the footprint,
+        and cut back from just over the top 6 wider each side (a slope's voxels round back up over the edges)."""
         a, b = (a0 + a1) / 2, (b0 + b1) / 2
         su, sv = a1 - a0, b1 - b0
         u0, u1 = self.u
-        self.kit.fill.append([round(v, 3) for v in (*self.P(a, b, -10.5), sv + 2 * margin, 20, su + 2 * margin, u0, 0, u1)])
-        self.kit.carve.append([round(v, 3) for v in (*self.P(a, b, 14.5), sv + margin, 30, su + margin, u0, 0, u1)])
+        self.kit.fill.append([round(v, 3) for v in (*self.P(a, b, -10.8), sv + margin, 20, su + margin, u0, 0, u1)])
+        self.kit.carve.append([round(v, 3) for v in (*self.P(a, b, 10), sv, 30, su, u0, 0, u1)])
+        self.kit.carve.append([round(v, 3) for v in (*self.P(a, b, 16), sv + 12, 30, su + 12, u0, 0, u1)])
+
+    def slab(self, a, b, su, sv, colour):
+        self.box(a, b, -3, su, sv, 6, colour)
 
     def paint(self, a, b, su, sv, colour="white", h=0.05):
         self.box(a, b, h, su, sv, 0.1, colour, collide=False)
 
 
 def runway(s):
-    s.earth(-HALF - 10, HALF + 10, -RW / 2, RW / 2)
-    s.box(0, 0, -0.6, 2 * HALF, RW, 1.2, "asphalt")
+    s.earth(-HALF - 3, HALF + 3, -RW / 2 - 3, RW / 2 + 3)
+    s.slab(0, 0, 2 * HALF + 6, RW + 6, "asphalt")  # 3 wider each way than the markings: the lights stand on it
     for sg in (-1, 1):
         s.paint(0, sg * (RW / 2 - 1), 2 * HALF - 4, 0.8)  # edge lines
         end = sg * (HALF - 6)
@@ -78,13 +84,13 @@ def runway(s):
 
 def taxiway_and_apron(s):
     a0, a1, b0, b1 = APRON
-    s.earth(TAXI_A - 9, TAXI_A + 9, RW / 2, b0, margin=6)
-    s.box(TAXI_A, (RW / 2 + b0) / 2, -0.6, 18, b0 - RW / 2, 1.2, "asphalt")
+    s.earth(TAXI_A - 9, TAXI_A + 9, RW / 2 + 3, b0)
+    s.slab(TAXI_A, (RW / 2 + 3 + b0) / 2, 18, b0 - RW / 2 - 3, "asphalt")
     s.paint(TAXI_A, (RW / 2 + b0) / 2 + 1, 0.8, b0 - RW / 2 - 2, "yellow")
     for o in (30, 33):  # hold short line
         s.paint(TAXI_A, o, 16, 0.6, "yellow")
     s.earth(a0, a1, b0, b1)
-    s.box((a0 + a1) / 2, (b0 + b1) / 2, -0.6, a1 - a0, b1 - b0, 1.2, "concrete")
+    s.slab((a0 + a1) / 2, (b0 + b1) / 2, a1 - a0, b1 - b0, "concrete")
     # lead-in lines from the taxiway to the stands
     s.paint(TAXI_A, b0 + 15, 0.8, 30, "yellow")
     s.paint((TAXI_A + 30) / 2 - 15, b0 + 30, TAXI_A + 30 + 30 - 1, 0.8, "yellow")
@@ -112,9 +118,10 @@ def drive(s, ctx):
     h1 = ry - TOP
     ln = math.hypot(b1 - b0, h1)
     fx, fz = vx * (b1 - b0) / ln, vz * (b1 - b0) / ln
-    mid = s.P(DRIVE_A, (b0 + b1) / 2, h1 / 2 - 1.5)
-    s.kit.box(mid, (24, 3, ln), (fx, h1 / ln, fz), "concrete")
-    s.kit.fill.append([round(v, 3) for v in (*s.P(DRIVE_A, (b0 + b1) / 2, min(0, h1) - 11.5), 30, 20, b1 - b0, vx, 0, vz)])
+    mid = s.P(DRIVE_A, (b0 + b1) / 2, h1 / 2 - 3)
+    s.kit.box(mid, (24, 6, ln), (fx, h1 / ln, fz), "concrete")
+    s.kit.fill.append([round(v, 3) for v in (*s.P(DRIVE_A, (b0 + b1) / 2, min(0, h1) - 10.8), 32, 20, b1 - b0, vx, 0, vz)])
+    s.kit.carve.append([round(v, 3) for v in (*s.P(DRIVE_A, (b0 + b1) / 2, min(0, h1) + 10), 24, 30, b1 - b0, vx, 0, vz)])
     # the entrance board beside the drive's mouth, facing the road
     a, b = DRIVE_A + 22, b1 - 4
     g = s.g(a, b)
@@ -214,8 +221,8 @@ def extras(s):
 def drop_zone(s):
     """A painted target south of the runway on its own levelled pad: an address for airdrops (and anyone else)."""
     a, b = 40, -150
-    s.earth(a - 32, a + 32, b - 32, b + 32, margin=4)
-    s.box(a, b, -0.6, 64, 64, 1.2, "sand")
+    s.earth(a - 32, a + 32, b - 32, b + 32)
+    s.slab(a, b, 64, 64, "sand")
     for k, (r, c) in enumerate(((28, "white"), (22, "red"), (16, "white"), (10, "red"), (4, "white"))):
         s.cyl(a, b, 0.05 + k * 0.05, r, 0.1, c, seg=32)
     x, y, z = s.P(a, b, 0.4)
