@@ -47,6 +47,15 @@ try:  # street props (only the districts in WorldStreets)
 except FileNotFoundError:
     pass
 
+# the open land's scenery and rural sites (art/map/world_scenery.py)
+sc = open(f"{W}/Scenery.luau", encoding="utf-8").read()
+for key in ("props", "sites"):
+    for o in json.loads(re.search(key + r" = H:JSONDecode\(\[==\[(.*?)\]==\]\)", sc, re.S).group(1)):
+        x, z = (o["p"][0], o["p"][2]) if key == "props" else o["at"]
+        i, j = int(x / (cell * S)), int(z / (cell * S))
+        if 0 <= i < made.shape[1] and 0 <= j < made.shape[0]:
+            made[j, i] = True
+
 from PIL import ImageFilter
 k = 2 * round(REACH / (cell * S)) + 1  # square reach: close enough for a survey
 far = np.asarray(Image.fromarray((made * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k))) == 0
