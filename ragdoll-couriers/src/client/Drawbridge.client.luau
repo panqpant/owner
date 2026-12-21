@@ -31,8 +31,10 @@ local function state(t: number): (number, number, boolean)
 	return 0, math.pi / 2 * smooth((t - 147) / 3), false
 end
 
-local rel: { [Model]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
-local shown: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- strong keys: a weak table can lose an instance's entry while the instance lives, and the offset taken again from
+-- a raised leaf then counts that pose as closed (the leaves stuck open and the barriers swung out over the water)
+local rel: { [Model]: CFrame } = {}
+local shown: { [Model]: number } = {}
 
 RunService.RenderStepped:Connect(function()
 	local world = workspace:FindFirstChild("World")

@@ -673,7 +673,8 @@ function WorldBuilder.build(offset: Vector3?)
 					local ax, az, bx, bz = p[i * 3 - 2], p[i * 3], p[i * 3 + 1], p[i * 3 + 3]
 					local dx, dz = bx - ax, bz - az
 					local t = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-6), 0, 1)
-					if math.hypot(x - (ax + dx * t), z - (az + dz * t)) < r.w / 2 + pad then
+					local ex, ez = x - (ax + dx * t), z - (az + dz * t)
+					if ex * ex + ez * ez < (r.w / 2 + pad) ^ 2 then
 						return true
 					end
 				end
