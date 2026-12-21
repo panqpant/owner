@@ -391,3 +391,22 @@ areas to make the map feel bigger".
 - Own random seed (23), so the rest of the scenery didn't move. 659 addresses in all.
 - Boring road 19% → 7% (ridge road's 46 s gap → 10 s; forest road, snow trails, pine trail off the list).
   Empty land barely moved (Snowpeak 51%, Pinecrest 36%): stops line the roads; the open slopes need the set pieces.
+
+## Mountain set pieces (21 Dec 2026)
+- `art/map/landmarks/peaks.py` builds 4 Blender set pieces as the **peaks** pack (`World_peaks_lm_*` meshes,
+  `World/PeaksLandmarks.luau`; 2 meshes, 8,660 tris, 55 collision boxes):
+  - **Stillwater Dam**: a 200-stud concrete wall closing the lake, crest road, gated spillway with a water chute,
+    plunge pool, valve tower and footbridge. Its control house by the dam road is the delivery door.
+  - **Deepdelve Mine**: steel headframe with sheave wheels over the shaft, a brick winding house with a stack,
+    a track and ore carts, on a pad inside the switchbacks.
+  - **Tarn Falls**: a stream out of the snow tarn that drops over the rock band into a pool, plus a ranger hut.
+  - **Highpoint Lookout**: a fire lookout tower on the summit, plus a hut.
+- New pack field `doors = {{x, y, z, "name"}}`: WorldBuilder turns each into a Neon pad and a Mountain address
+  (`Piece1..4`); 663 addresses in all. The boring-road survey counts them too.
+- Gotchas: a carve has to start about 5 studs behind a mesh face, because a part-filled 4-stud voxel straddling
+  the face pokes through (green grass showed over the east half of the dam). A pad cut into a hillside needs its own
+  carve box (snow buried the mine's door). WorldBuilder now also clears scenery (pines) inside the peaks pieces'
+  boxes, because a pine grew on the dam's crest.
+- Boring road 7% → 5% (switchbacks 23 s → 8 s, dam road 16 s → 7 s). Island road (31 s) and Gullhaven (14 s) are
+  next, for roadside stops. Empty land is still Snowpeak 51% / Pinecrest 36%: the pieces are point features, so the
+  fill is a later job.

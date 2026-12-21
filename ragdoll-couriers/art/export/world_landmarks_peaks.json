@@ -1,0 +1,26 @@
+{
+ "triangles": 8660,
+ "parts": {
+  "World_peaks_lm_0": {
+   "triangles": 7500,
+   "centre": [
+    4311.703,
+    232.393,
+    1564.832
+   ]
+  },
+  "World_peaks_lm_1": {
+   "triangles": 1160,
+   "centre": [
+    4794.115,
+    382.7,
+    1226.421
+   ]
+  }
+ },
+ "size_studs": [
+  1350.04,
+  363.22,
+  848.76
+ ]
+}

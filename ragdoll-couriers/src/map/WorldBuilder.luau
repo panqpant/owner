@@ -79,6 +79,7 @@ local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all
 	"dust_creek",
 	"beach",
 	"snowpeak",
+	"peaks", -- the mountain set pieces (landmarks/peaks.py): dam, mine head, falls, lookout
 }
 local SHEET_DISTRICT = { -- plan sheets onto Config.Districts (level unlocks) until the districts are redone
 	downtown = "Downtown",
@@ -805,6 +806,8 @@ function WorldBuilder.build(offset: Vector3?)
 	end
 	-- set pieces (art/map/world_landmarks.py): meshes, invisible collision boxes, and the blocks they replace hidden
 	local blockers: { BasePart } = {} -- every set piece's collision boxes
+	local peakBlockers: { BasePart } = {} -- the mountain set pieces' (they stand among the scenery's trees)
+	local pieceDoors = {} -- set pieces' doors (landmarks/peaks.py): Mountain addresses, made with the others below
 	for _, district in DISTRICTS do
 		local title = string.gsub(district, "(%a)(%w*)_?", function(a: string, rest: string)
 			return a:upper() .. rest
@@ -830,6 +833,9 @@ function WorldBuilder.build(offset: Vector3?)
 			)
 			hit.Transparency = 1
 			table.insert(blockers, hit)
+			if district == "peaks" then
+				table.insert(peakBlockers, hit)
+			end
 		end
 		local hidden = {}
 		for _, name in set.replaces do
@@ -897,6 +903,9 @@ function WorldBuilder.build(offset: Vector3?)
 			model:PivotTo(CFrame.lookAt(at, at + Vector3.new(v[4], 0, v[5])) * base:ToObjectSpace(model:GetPivot()))
 			model.Parent = pieces
 		end
+		for _, d in set.doors or {} do
+			table.insert(pieceDoors, d)
+		end
 		for _, c in set.carve or {} do -- terrain above hub decks
 			local at = origin + Vector3.new(c[1], c[2], c[3])
 			workspace.Terrain:FillBlock(
@@ -922,8 +931,8 @@ function WorldBuilder.build(offset: Vector3?)
 	-- street props (trees, lamps, benches) standing inside a set piece: the plan's props don't know where set
 	-- pieces end up (Wobble Works' forecourt landed on park trees)
 	local cleared = 0
-	local function inside(at: Vector3): boolean
-		for _, b in blockers do
+	local function inside(at: Vector3, list: { BasePart }?): boolean
+		for _, b in list or blockers do
 			local p = b.CFrame:PointToObjectSpace(at)
 			local s = b.Size / 2
 			local look = b.CFrame.LookVector
@@ -963,6 +972,14 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 	end
 	print(`World set pieces: {cleared} street props cleared from inside them`)
+	local trees = 0
+	for _, model in scenery:GetChildren() do -- scenery inside the mountain set pieces (a pine grew on the dam's crest)
+		if inside(model:GetPivot().Position, peakBlockers) then
+			model:Destroy()
+			trees += 1
+		end
+	end
+	print(`World set pieces: {trees} scenery props cleared from the mountain set pieces`)
 	for _, h in plan.hubs do
 		local m = part(
 			h.n,
@@ -1019,6 +1036,21 @@ function WorldBuilder.build(offset: Vector3?)
 		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
 		a:SetAttribute("District", st.d or "Countryside") -- mountain stops: "Mountain"
 		a:SetAttribute("Building", st.n)
+	end
+	for k, d in pieceDoors do -- the mountain set pieces' doors
+		local pad = part(
+			"Door",
+			Vector3.new(5, 0.4, 5),
+			CFrame.new(origin + Vector3.new(d[1], d[2] + 0.2, d[3])),
+			"ff8a1f",
+			marks
+		)
+		pad.Material = Enum.Material.Neon
+		pad.CanCollide = false
+		local a = part("Piece" .. k, Vector3.new(4, 1, 4), pad.CFrame + Vector3.new(0, 0.5, 0), "00ff00", addresses)
+		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
+		a:SetAttribute("District", "Mountain")
+		a:SetAttribute("Building", d[4])
 	end
 	-- boat docks (vault: Riding): a water body is 4-connected water cells (sea 6, river and lake 7). An address within
 	-- DOCK_REACH of a body big enough to sail gets a dock, open water DOCK_CLEAR from any shore, and a wooden jetty

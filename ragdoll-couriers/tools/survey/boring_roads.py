@@ -18,6 +18,10 @@ sites = json.loads(re.search(r"sites = H:JSONDecode\(\[==\[(.*?)\]==\]\)", sc, r
 pts = [(l["p"][0], l["p"][-1]) if "p" in l else (l["at"][0], l["at"][-1]) for l in plan["landmarks"]]
 pts += [(np.mean(b["c"][0::2]), np.mean(b["c"][1::2])) for b in plan["buildings"] if b.get("door")]
 pts += [tuple(s["at"]) for s in sites]
+import glob  # set pieces' own delivery doors (the mountain pieces): doors = { {x, y, z, "name"}, ... }
+for f in glob.glob(f"{W}/*Landmarks.luau"):
+    d = re.search(r"doors = \{(.*?)\n\t\}", open(f, encoding="utf-8").read(), re.S)
+    pts += [(float(x), float(z)) for x, z in re.findall(r"\{([-\d.]+), [-\d.]+, ([-\d.]+),", d.group(1))] if d else []
 P = np.array(pts, float)
 
 def gaps(line):

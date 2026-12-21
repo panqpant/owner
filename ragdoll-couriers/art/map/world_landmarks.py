@@ -230,6 +230,9 @@ def water(x, z):
     return 0.0 if m == 6 else (h + 8 if m == 7 else None)
 
 
+EXTRA = []  # set pieces that aren't plan landmarks, each with its own sheet "s" (landmarks/peaks.py)
+
+
 def pieces():
     """Landmark builders by plan landmark name, from art/map/landmarks/*.py (each module: PIECES = {name: fn}).
     fn(kit, l, ctx): l the plan landmark ({n, k, p, r}); ctx has plan, roads, index, grid_dir, clear_spot, ground,
@@ -242,6 +245,7 @@ def pieces():
     out = {}
     for m in pkgutil.iter_modules(pkg.__path__):
         mod = importlib.import_module(f"landmarks.{m.name}")
+        EXTRA.extend(getattr(mod, "EXTRA", []))
         for name, fn in getattr(mod, "PIECES", {}).items():
             assert name not in out, f"{name} built twice ({m.name})"
             out[name] = fn
@@ -578,6 +582,7 @@ def main():
         kit = Kit(s)
         ctx.sheet = s
         mine = [l for l in plan["landmarks"] if sheet_of(l) == s and (only is None or l["n"] == only)]
+        mine += [l for l in EXTRA if l["s"] == s and (only is None or l["n"] == only)]
         replaced = []
         for l in mine:
             if l["k"] == "tower" and l["n"] == "Parcel Tower":
@@ -633,6 +638,8 @@ def main():
             import json
             f.write("\tsigns = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "signs", [])) + "\t},\n")
             f.write("\tparked = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "parked", [])) + "\t},\n")
+            # doors (landmarks/peaks.py): {x, y, z, name}, each an address in WorldBuilder
+            f.write("\tdoors = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "doors", [])) + "\t},\n")
             f.write("\tcarve = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "carve", [])) + "\t},\n}\n")
 
 
