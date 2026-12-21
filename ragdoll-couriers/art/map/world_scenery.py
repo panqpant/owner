@@ -264,6 +264,35 @@ SITES = [
     ("Honey Farm", "Mountain_Cabin", 1.0, "e1b12c", ("Buzzing Meadow Honey", "Honeypot Hill"),
      tuple(("Docks_Crate", -22 + 5 * (k % 4), -6 - 6 * (k // 4), 0, 0.7) for k in range(8))),
 ]
+# Mountain stops (vault/Plans/Retention Plan.md): the same placer on the mountain roads' empty stretches, alpine
+# kinds, a levelled shelf under the whole building; their doors are Mountain district addresses.
+MOUNTAIN_SITES = [
+    ("Mountain Hut", "Mountain_Lodge", 1.0, "8e2b1f", ("Edelweiss Hut", "Cloudberry Hut", "Wobblehorn Hut"),
+     (("Street_Bench", -11, 4, 0, 1), ("Street_Bench", 11, 4, 0, 1), ("Docks_Barrel", -16, 3, 0, 1), ("Mountain_Pine", -22, -10, 0, 2.2), ("Mountain_Pine", 24, -14, 0, 2.4))),
+    ("Ski Hire", "Mountain_Cabin", 1.2, "1f6fb2", ("Wipeout Ski Hire", "Faceplant Ski & Sledge"),
+     (("Street_Fence", -14, 5, 0, 1), ("Street_Fence", 14, 5, 0, 1), ("Docks_Crate", -9, 3, 15, 0.8), ("Mountain_Pine", 20, -8, 0, 2))),
+    ("Ranger Station", "Mountain_Cabin", 1.3, "2f6b2f", ("Ridge Ranger Station", "Pine Peak Rangers"),
+     (("Street_Bench", -10, 4, 0, 1), ("Street_Lamp", 12, 6, 0, 1), ("Mountain_RockLarge", -20, -6, 0, 1.2))),
+    ("Mine", "Docks_Warehouse", 1.0, "6d5a45", ("Gravelgulch Mine", "Rattlerock Quarry"),
+     (("Docks_Forklift", 16, 8, 30, 1), ("Mountain_RockLarge", -24, 4, 0, 1.6), ("Mountain_RockSmall", -18, 7, 0, 1.4), ("Docks_Barrel", 20, 3, 0, 1), ("Docks_Crate", -14, 5, 20, 1.3))),
+    ("Lookout Cafe", "House_C", 1.0, "d35400", ("Eagle's Perch Cafe", "Summit View Cafe", "Wobbly Peak Tea Room"),
+     (("Street_Bench", -9, 5, 0, 1), ("Street_Bench", 0, 6, 0, 1), ("Street_Bench", 9, 5, 0, 1), ("Street_FlowerBed", 15, 3, 0, 1), ("Street_Bin", 14, 3, 0, 1))),
+    ("Climbing Shop", "OldTown_Shop", 1.2, "c0392b", ("Clip & Cling Climbing", "Dangle Gear"),
+     (("Street_Bench", -10, 4, 0, 1), ("Mountain_Boulder", 16, 4, 0, 1.2), ("Mountain_RockSmall", -16, 6, 0, 1))),
+    ("Weather Station", "Site_Portacabin", 1.2, "7f8c8d", ("Ridge Weather Station", "Gusty Top Met Office"),
+     (("Street_Lamp", -10, 4, 0, 1.3), ("Docks_Crate", 9, 3, 0, 0.8), ("Mountain_RockLarge", 16, -4, 0, 1))),
+    ("Goat Dairy", "Mountain_Cabin", 1.3, "a67c52", ("Bleating Heights Goat Dairy", "Billy's Goat Cheese"),
+     (("Street_Fence", -20, 6, 90, 1), ("Street_Fence", -20, -4, 90, 1), ("Docks_Barrel", 10, 4, 0, 0.8), ("Docks_Barrel", 11, 6, 0, 0.8))),
+    ("Hostel", "Mountain_Lodge", 1.0, "5b2c6f", ("Snowdrift Hostel", "Bunk & Bump Hostel"),
+     (("Street_Bench", -11, 4, 0, 1), ("Street_BikeRack", 12, 4, 0, 1), ("Street_Lamp", -17, 8, 0, 1), ("Street_Lamp", 17, 8, 0, 1))),
+    ("Logging Camp", "Docks_Warehouse", 1.0, "6b4f2a", ("Timberwobble Logging", "Splinter Ridge Timber"),
+     (("Docks_Forklift", 16, 8, 30, 1), ("Docks_Crate", -18, 4, 0, 1.4), ("Docks_Crate", -14, 4, 15, 1.4), ("Mountain_Pine", -26, -8, 0, 2.2), ("Mountain_Pine", 27, -12, 0, 2.4))),
+    ("Toboggan Run", "Mountain_Cabin", 1.0, "e74c3c", ("Bumslide Toboggans", "Whizzbang Sledges"),
+     (("Street_Fence", -12, 5, 0, 1), ("Street_Fence", 12, 5, 0, 1), ("Docks_Crate", 8, 3, 0, 0.7))),
+    ("Campsite", "Mountain_Cabin", 0.9, "27ae60", ("Frostbite Campsite", "Snoring Bear Camping"),
+     (("Mountain_Cabin", -24, -16, 30, 0.6), ("Mountain_Cabin", 24, -18, -30, 0.6), ("Street_Bench", 10, 4, 0, 1), ("Mountain_Pine", -30, -30, 0, 2))),
+]
+MOUNTAIN_ROADS = ("forest road", "dam road", "switchbacks", "ridge road", "snow trail", "snow trail 2", "pine trail")
 FARM_NAMES = ("Oakridge", "Windy Gap", "Cowslip", "Puddleby", "Hayloft", "Mossbank", "Larkrise", "Turnip Hill", "Brookside",
               "Foxglove", "Wobbleton", "Crabapple", "Nettlebed", "Fernhill", "Sheepwash", "Mill Lane", "Rookery", "Briar Patch",
               "Cobble End", "Old Pump", "Bluebell", "Hedgehog Hollow", "Highfield", "Stonecross")
@@ -280,8 +309,11 @@ def drive(height, x0, y0, z0, x1, z1, y1, width):
     return [round(float(v), 2) for v in pts]
 
 
-def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets):
-    """Places SITES by the country roads. Returns the sites for WorldBuilder: name, word, door, drive, yard, sign."""
+def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets, table=SITES, roads=None, avoid=(), district=None):
+    """Places `table`'s kinds by the country roads (`roads`: only these road names, and only where nothing in `avoid`
+    is within 160 studs). Returns the sites for WorldBuilder: name, word, door, drive, yard, sign. `district` (the
+    mountain stops) loosens the flatness rules: the building stands on a levelled shelf."""
+    loose = district is not None
     ids = np.load(FIELDS)["ids"].astype(int)
     cell = plan["cell"]
     towns = Image.new("L", (plan["n"], plan["n"]), 0)
@@ -290,13 +322,13 @@ def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets):
         c = b["c"]
         d.polygon([(c[i] / cell, c[i + 1] / cell) for i in range(0, len(c), 2)], fill=255)
     towns = np.asarray(towns.filter(ImageFilter.MaxFilter(2 * (240 // cell) + 1))) > 0  # 240 studs round any town building
-    kinds = [k for k in SITES for _ in k[4]]
-    names = {k[0]: list(k[4]) for k in SITES}
+    kinds = [k for k in table for _ in k[4]]
+    names = {k[0]: list(k[4]) for k in table}
     rng.shuffle(kinds)
     out = []
     spots = []
     for r in plan["roads"]:
-        if r["k"] not in ("street", "lane", "avenue", "trail"):
+        if r["k"] not in ("street", "lane", "avenue", "trail") or (roads and r["n"] not in roads):
             continue
         p = r["p"]
         pts = [(p[i], p[i + 1], p[i + 2]) for i in range(0, len(p), 3)]
@@ -328,39 +360,50 @@ def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets):
                 continue
             r_ = int(max(w, dep) / 2 / cell) + 2
             box = (slice(max(0, j - r_), j + r_ + 1), slice(max(0, i - r_), i + r_ + 1))
-            if (ids[box] > 0).any() or not np.isin(M[box], (0, 1, 3, 8, 9)).all():
+            if (ids[box] > 0).any() or not np.isin(M[box], (0, 1, 3, 4, 5, 8, 9) if loose else (0, 1, 3, 8, 9)).all():
                 continue
             hs = [height(px + nx * (hw + o), pz + nz * (hw + o)) for o in range(14, int(gap + dep) + 6, 4)]
-            if max(hs) - min(hs) > 3 or abs(py - 1 - hs[0]) > 2.5 or slope[box].max() > 0.12:
+            if loose:  # a shelf cut and banked into the slope: at most 10 studs of fall, the drive no steeper than 1 in 3
+                if max(hs) - min(hs) > 10 or abs(py - 1 - hs[0]) > 6 or slope[box].max() > 0.4:
+                    continue
+            elif max(hs) - min(hs) > 3 or abs(py - 1 - hs[0]) > 2.5 or slope[box].max() > 0.12:
                 continue
             ex, ez = px + nx * (hw + 16), pz + nz * (hw + 16)
             sgx, sgz = ex + tx * 10, ez + tz * 10  # the sign, beside the drive's mouth
             if not free(sgx, sgz, 1.5):
                 sgx, sgz = ex - tx * 10, ez - tz * 10
-            yard_y = max(hs) + 0.6
+            yard_y = (max(hs) + min(hs)) / 2 + 0.6 if loose else max(hs) + 0.6  # loose: cut half, bank half
             yard = (px + nx * (gap - 5), pz + nz * (gap - 5))
+            yard_len = 10
+            if loose:  # the shelf runs under the building too
+                yard_len = dep + 16
+                yard = (px + nx * (gap - 10 + yard_len / 2), pz + nz * (gap - 10 + yard_len / 2))
             ox, oz = bx - cx * sx - cz * nx, bz - cx * sz - cz * nz  # the kit origin that centres the building here
             yaw = round(math.degrees(math.atan2(nx, nz))) % 360  # turns the kit's front (-Z) to -n: the road
-            put(kit, ox, oz, sc, r=yaw, sink=0.3)
+            put(kit, ox, oz, sc, r=yaw, sink=(height(ox, oz) - yard_y + 0.3) / sc if loose else 0.3)
             for asset, across, outw, turn, s_ in dressing:
                 ax_ = bx + sx * across - nx * (dep / 2 + outw)
                 az_ = bz + sz * across - nz * (dep / 2 + outw)
                 if outw < 0 and not free(ax_, az_, 4):
                     continue  # behind the building: only where nothing else stands
-                on_yard = 0 < outw < 10  # stands on the yard's gravel, not the ground under it
+                on_yard = 0 < outw < 10 or (loose and outw > -dep - 4)  # stands on the gravel, not the ground under it
+                if loose and not on_yard and abs(height(ax_, az_) - yard_y) > 4:
+                    continue  # off the shelf on a steep slope: leave it out
                 put(asset, ax_, az_, s_, r=(yaw + turn) % 360, sink=(height(ax_, az_) - yard_y) / s_ if on_yard else 0.1)
             for u in np.linspace(-w / 2 - 6, w / 2 + 6, max(2, int(w / 12) + 2)):
                 take(bx + sx * u, bz + sz * u, dep / 2 + 8)
             name = names[word].pop(0)
-            out.append(dict(n=name, w=word, at=[round(bx, 1), round(bz, 1)],
+            out.append(dict(n=name, w=word, at=[round(bx, 1), round(bz, 1)], **({"d": district} if district else {}),
                             door=[round(px + nx * (gap - 3), 2), round(yard_y, 2), round(pz + nz * (gap - 3), 2)],
                             drive=drive(height, px + nx * hw, py, pz + nz * hw, px + nx * (gap - 9), pz + nz * (gap - 9), yard_y, 12),
-                            yard=[round(yard[0], 2), round(yard_y, 2), round(yard[1], 2), yaw, round(w + 8, 1), 10],
-                            sign=[round(sgx, 2), round(height(sgx, sgz), 2), round(sgz, 2), round(-nx, 3), round(-nz, 3), colour]))
+                            yard=[round(yard[0], 2), round(yard_y, 2), round(yard[1], 2), yaw, round(w + 8, 1), yard_len],
+                            sign=[round(sgx, 2), round(yard_y if loose else height(sgx, sgz), 2), round(sgz, 2), round(-nx, 3), round(-nz, 3), colour]))
             return True
         return False
 
     for spot in spots:
+        if avoid and min(math.dist((spot[0][0], spot[0][2]), a) for a in avoid) < 160:
+            continue  # something already in sight here
         if kinds and not any(math.dist((spot[0][0], spot[0][2]), (o["at"][0], o["at"][1])) < 230 for o in out):
             k = next((k for k, kind in enumerate(kinds) if place(spot, kind)), None)
             if k is not None:
@@ -407,6 +450,12 @@ def main():
         text = f.read()
     assets = json.loads(text[text.index("[==[") + 4 : text.index("]==]")])["assets"]
     sites = rural_sites(plan, H, M, slope, rng, free, take, put, height, assets)
+    seen = [(l["p"][0], l["p"][2]) for l in plan["landmarks"]] + [tuple(s_["at"]) for s_ in sites]
+    seen += [(float(np.mean(b["c"][0::2])), float(np.mean(b["c"][1::2]))) for b in plan["buildings"] if b.get("door")]
+    peaks = rural_sites(plan, H, M, slope, random.Random(23), free, take, put, height, assets,
+                        MOUNTAIN_SITES, MOUNTAIN_ROADS, seen, "Mountain")  # its own random: the rest stays put
+    print("mountain stops:", len(peaks), [s_["n"] for s_ in peaks])
+    sites += peaks
     farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell, sites, height)
 
     # huts: a few, alone, on level meadow in view of a road but not on it

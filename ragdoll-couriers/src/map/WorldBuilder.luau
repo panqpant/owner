@@ -710,8 +710,14 @@ function WorldBuilder.build(offset: Vector3?)
 		-- bank the ground up to just under the edges, so on uneven land the slab isn't a ramp with bare sides
 		local at = cf.Position - origin
 		local ground = MATERIALS[M[cellAt(at.X, at.Z)]] or Enum.Material.Grass
-		terrain:FillBlock(cf * CFrame.new(0, -4.8, 0), Vector3.new(width + 8, 8, math.max(length - 6, 1)), ground) -- 3 short of each end: none spills onto the road
+		-- 3 short of each end: none spills onto the road; 20 deep, so a mountain stop's shelf is banked, not floating
+		terrain:FillBlock(cf * CFrame.new(0, -10.8, 0), Vector3.new(width + 8, 20, math.max(length - 6, 1)), ground)
 		terrain:FillBlock(cf * CFrame.new(0, 1.5, 0), Vector3.new(width, 13, length), Enum.Material.Air)
+		-- and a cutting 6 wider each side from just over the top: on a hillside the 4-stud voxels round the bank back up
+		-- into whatever stands at the edge (a mountain stop's warehouse had the hill over its doors)
+		if name == "Yard" then
+			terrain:FillBlock(cf * CFrame.new(0, 16, 0), Vector3.new(width + 12, 30, length), Enum.Material.Air)
+		end
 	end
 	for _, st in sceneryData.sites or {} do
 		local model = Instance.new("Model")
@@ -1011,7 +1017,7 @@ function WorldBuilder.build(offset: Vector3?)
 		pad.CanCollide = false
 		local a = part("Site" .. k, Vector3.new(4, 1, 4), pad.CFrame + Vector3.new(0, 0.5, 0), "00ff00", addresses)
 		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
-		a:SetAttribute("District", "Countryside")
+		a:SetAttribute("District", st.d or "Countryside") -- mountain stops: "Mountain"
 		a:SetAttribute("Building", st.n)
 	end
 	-- boat docks (vault: Riding): a water body is 4-connected water cells (sea 6, river and lake 7). An address within

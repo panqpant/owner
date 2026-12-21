@@ -377,3 +377,17 @@ areas to make the map feel bigger".
   Hub spawn.
 - Not ridden yet. "Docks 1" isn't a harbour gap: only 4 addresses are in the Docks district at all, because Port
   City's harbour doors are within 400 studs of a hub and count as Hub (31 docks).
+- **Boats float on terrain water** (21 Dec): the hover rays only knew old-city `Water` parts, so in the big world a
+  boat rode ~6 studs low on Roblox buoyancy. Boats now cast at the terrain and keep only water hits; cars' rays ignore
+  terrain water (they sink in rivers, as on the old quay); the hovercraft still rides on it. A Haiku Play test did a
+  whole boat job: docks-only board, drop circle on the dock, +2,772 coins.
+
+## Mountain stops (21 Dec 2026)
+- `world_scenery.MOUNTAIN_SITES`: 16 alpine businesses on the mountain roads' empty stretches (huts, ski and sledge
+  hire, rangers, a mine and quarry, logging camps, a lookout cafe, weather stations, a hostel, a goat dairy). Same
+  placer as the country sites, but only where nothing is within 160 studs, on slopes up to 0.4 with 10 studs of fall:
+  the yard becomes a shelf under the whole building, cut half and banked half (WorldBuilder fills 20 deep under it
+  and cuts a cutting 6 wider each side above it). Their doors are **Mountain** district addresses (15 → 31).
+- Own random seed (23), so the rest of the scenery didn't move. 659 addresses in all.
+- Boring road 19% → 7% (ridge road's 46 s gap → 10 s; forest road, snow trails, pine trail off the list).
+  Empty land barely moved (Snowpeak 51%, Pinecrest 36%): stops line the roads; the open slopes need the set pieces.

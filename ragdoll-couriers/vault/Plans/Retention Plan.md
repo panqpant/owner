@@ -123,3 +123,8 @@ playable on a phone, steady frame rate (Quality mode), no text cut off, every me
 4. Secrets (gnomes, shortcuts, time trials, scenic spots) across the map.
 5. The remaining big areas.
 6. Then the first-3-minutes pass, the session-end screen and the open-loop goal pick (steps 10-12).
+
+## Progress
+- 21 Dec: boat jetties done (50 jetties, 85 docked addresses; boats float on terrain water). Mountain stops done
+  (16 kit-built businesses): boring road 19% → 7%. Still to do in the mountains: the set pieces that need new art
+  (dam and spillway, mine head, waterfalls/caves, lookout), which also fill the open slopes.
