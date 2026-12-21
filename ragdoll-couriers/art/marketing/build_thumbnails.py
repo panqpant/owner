@@ -276,17 +276,7 @@ def main(only):
             title(path, os.path.join(OUT, name + "_title.png"), "LEGENDARY DELIVERIES!" if "legendary" in name else "DELIVER ANYTHING!")
             done.append(name + "_title")
     # the game icon is marketing/build_poster_icon.py (advert style, no scenery)
-    if not only or "loading" in only:  # loading screen: the city from above the hub, title on top
-        bpy.ops.wm.open_mainfile(filepath=os.path.join(ART, "map", "city.blend"))
-        sky("day")
-        camera((0, -420, 130), (0, 220, 20), 24, (1920, 1080))
-        path = os.path.join(OUT, "loading_screen.png")
-        bpy.context.scene.render.filepath = path
-        bpy.ops.render.render(write_still=True)
-        grade(path)
-        title(path, path, "LOADING THE CITY...")
-        done.append("loading_screen")
-        print("rendered loading")
+    # the loading screen is a Studio screenshot of the big world now: art/export/marketing/loading_screen.png
     if not only:
         sheet(done)
 

@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Handling = require(ReplicatedStorage.Shared:WaitForChild("Handling"))
+local Progress = require(ReplicatedStorage.Shared:WaitForChild("Progress"))
+Progress.config = Config
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 -- Roblox hands messages queued before anyone listens to the FIRST listener only (Effects, Tutorial...), and the
 -- handler below connects after the whole UI is built: hold everything until then (the spawn job board was lost live).
@@ -629,6 +631,14 @@ local function reveal(data: any, done: () -> ())
 		ZIndex = 40,
 		Parent = root,
 	})
+	make("Frame", { -- on up behind Roblox's top bar, which the HUD stops short of
+		Size = UDim2.new(1, 0, 0, 160),
+		Position = UDim2.fromOffset(0, -160),
+		BackgroundColor3 = cover.BackgroundColor3,
+		BackgroundTransparency = cover.BackgroundTransparency,
+		BorderSizePixel = 0,
+		Parent = cover,
+	})
 	local centre = make("Frame", {
 		Size = UDim2.fromOffset(300, 300),
 		Position = UDim2.new(0.5, -150, 0.45, -150),
@@ -847,6 +857,7 @@ end)
 
 ---------------------------------------------------------------------------- driving physics
 
+local rollUntil: number? = nil -- a brand-new player's scooter is already rolling: until they steer, or this time
 local airSince: number? = nil -- when all four suspension rays lost the ground
 local wasOnRamp = false -- a suspension ray touched the top of a Ramp last step (leaving it launches you)
 -- A ray hit near the top end of a Ramp. Only there: a bounce at the ramp's foot used to get the full kick too.
@@ -1147,6 +1158,13 @@ RunService.PreSimulation:Connect(function(dt)
 		local move = getMoveVector()
 		local throttle = if gasHeld then 1 elseif brakeHeld then -1 else -move.Z
 		local steer = move.X
+		if rollUntil then
+			if math.abs(throttle) > 0.05 or math.abs(steer) > 0.05 or os.clock() > rollUntil then
+				rollUntil = nil -- their hands are on it now
+			else
+				throttle = 0.5
+			end
+		end
 		local v = body.AssemblyLinearVelocity
 		local av = body.AssemblyAngularVelocity
 		local look, right = cf.LookVector, cf.RightVector
@@ -1829,12 +1847,16 @@ local function showResult(data: any)
 	local need = player:GetAttribute("XpNeed") or 1
 	fill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("XpInto") or 0) / need, 0, 1), 1)
 	label.Text = "+" .. (data.xp or 0) .. " XP"
-	local at, what = nextUnlock(player:GetAttribute("Level") or 1)
+	local level = player:GetAttribute("Level") or 1
+	local at, what = nextUnlock(level)
 	if at then
+		local more = Progress.deliveriesTo(at, level, player:GetAttribute("XpInto") or 0, Progress.xpFor(data.total)) -- not data.xp: the first delivery's is boosted
 		Ui.text({
 			Size = UDim2.new(1, -60, 0, 24),
 			Position = UDim2.new(0, 30, 0, y + 108),
-			Text = `Next: {what} at level {at}`,
+			Text = if more <= 10
+				then `{what}: about {more} more {if more == 1 then "delivery" else "deliveries"}!`
+				else `Next: {what} at level {at}`,
 			Parent = c,
 		}, true)
 	end
@@ -2081,6 +2103,9 @@ local function onMessage(kind: string, data: any)
 				return -- the job ended during the reveal
 			end
 			showJobCard(data)
+			if player:GetAttribute("Deliveries") == 0 then
+				rollUntil = os.clock() + 4
+			end
 			if data.kind == "customer" then
 				showPopup("CUSTOMER ON FOOT!", "Find them at the green light!", C.green, 2.5)
 			elseif data.kind == "rope" then

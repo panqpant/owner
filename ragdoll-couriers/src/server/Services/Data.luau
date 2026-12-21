@@ -82,7 +82,9 @@ function Data.load(player: Player): { [string]: any }
 	end
 	loading[player] = true
 	local profile: { [string]: any }? = nil
-	if store and not offline then
+	-- Studio testing: workspace attribute FreshPlayer = true plays as a brand-new player and never touches the save
+	local fresh = RunService:IsStudio() and workspace:GetAttribute("FreshPlayer") == true
+	if store and not offline and not fresh then
 		for _ = 1, 6 do -- if another server still holds the lock (the player just hopped), give it time to save
 			local lockedElsewhere = false
 			local ok, result = retry(function()

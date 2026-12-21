@@ -642,6 +642,9 @@ def main():
             f.write("\tdoors = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "doors", [])) + "\t},\n")
             # ground to bank up under paving (landmarks/airfield.py): like carve, filled with the ground's material
             f.write("\tfill = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "fill", [])) + "\t},\n")
+            # gravel drives (landmarks/attractions.py): {width, x, y, z, ...} like a rural site's; spins: turning meshes
+            f.write("\tdrives = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "drives", [])) + "\t},\n")
+            f.write("\tspins = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "spins", [])) + "\t},\n")
             f.write("\tcarve = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "carve", [])) + "\t},\n}\n")
 
 

@@ -15,6 +15,15 @@ function Progress.needed(level: number): number
 	return math.floor(Progress.config.LevelXP * level ^ 1.4 + 0.5)
 end
 
+-- About how many more deliveries of `each` XP it takes to get from `into` XP into `level` to the start of `target`.
+function Progress.deliveriesTo(target: number, level: number, into: number, each: number): number
+	local left = -into
+	for l = level, target - 1 do
+		left += Progress.needed(l)
+	end
+	return math.max(1, math.ceil(left / math.max(each, 1)))
+end
+
 -- Level for a lifetime XP total, plus XP into that level and XP the level needs.
 function Progress.level(xp: number): (number, number, number)
 	local level, rest = 1, xp

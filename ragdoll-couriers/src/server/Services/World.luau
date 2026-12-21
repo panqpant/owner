@@ -221,6 +221,9 @@ if city and cityOrigin then
 	end
 end
 local cityMode = #cityAddresses > 0 and citySpawn ~= nil
+if citySpawn and citySpawn:IsA("SpawnLocation") then
+	citySpawn.Duration = 0 -- no force-field bubble round the rider
+end
 
 -- Water craft (vault: Riding). Something under this spot is water before it's anything else.
 local wetRay = RaycastParams.new()
@@ -406,7 +409,23 @@ end
 -- The Hub's practice ramp (the one nearest the spawn): a new player's first job lies beyond it, so the
 -- green light leads them over it and their first minute ends in a big, harmless wipeout.
 local firstRamp: Vector3? = nil
-if citySpawn then
+-- In the big world they start out on a quiet lane instead (WorldSecrets.first), already lined up with its first ramp.
+local firstStart: CFrame? = nil
+local firstAddress: BasePart? = nil -- and the door their first job goes to
+if cityOrigin and not oldCity then
+	local secrets = require(Shared.WorldSecrets)
+	local r, f = secrets.ramps[1], secrets.first
+	firstRamp = cityOrigin + Vector3.new(r[1], r[2], r[3])
+	local at = cityOrigin + Vector3.new(f[1], f[2] + 3, f[3])
+	firstStart = CFrame.lookAt(at, at + Vector3.new(f[4], 0, f[5]))
+	local door, best = cityOrigin + Vector3.new(f[6], 0, f[7]), 40
+	for _, a in cityAddresses do
+		local gap = flatDistance(a.Position, door)
+		if gap < best then
+			best, firstAddress = gap, a
+		end
+	end
+elseif citySpawn then
 	local best = math.huge
 	for _, d in (city :: Instance):GetDescendants() do
 		if d.Name == "Ramp" and (d:IsA("Model") or d:IsA("BasePart")) then
@@ -510,6 +529,8 @@ return {
 	friendly = friendly,
 	pickAddress = pickAddress,
 	firstRamp = firstRamp,
+	firstStart = firstStart,
+	firstAddress = firstAddress,
 	pickWalk = pickWalk,
 	overWater = overWater,
 	slipway = slipway,

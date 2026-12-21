@@ -356,12 +356,14 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 				offer.distance = flatDistance(WalkMath.at(walk, walk.length / 2), fromPos)
 			else
 				-- a new player's first job (the Pillow) lies beyond the Hub ramp: their first minute has a wipeout
-				local address = pickAddress(
-					fromPos,
-					open,
-					if profile.deliveries == 0 and k == 1 and not special then World.firstRamp else nil,
-					if afloat then World.docksFor(fromPos) elseif roped then World.rooftops else nil
-				)
+				local first = profile.deliveries == 0 and k == 1 and not special
+				local address = first and World.firstAddress
+					or pickAddress(
+						fromPos,
+						open,
+						if first then World.firstRamp else nil,
+						if afloat then World.docksFor(fromPos) elseif roped then World.rooftops else nil
+					)
 				offer.address = address
 				offer.district = address:GetAttribute("District") :: string?
 				offer.label = friendly(address:GetAttribute("Building") :: string?)
@@ -1096,6 +1098,9 @@ local function deliver(player: Player, state: State)
 	local profile = Data.get(player)
 	local xp = Progress.xpFor(result.total) * (if Bonuses.weekend(os.time()) then 2 else 1) -- Weekend Double XP
 	if profile then
+		if profile.deliveries == 0 then
+			xp = math.max(xp, Progress.needed(1)) -- the first delivery is always a level-up
+		end
 		profile.xp += xp
 		syncLevel(player, profile)
 		profile.deliveries += 1
@@ -1217,6 +1222,10 @@ local function cleanup(state: State)
 	end
 end
 
+local ready: { [Player]: boolean } = {} -- their loading screen has lifted (the message Ready)
+Players.PlayerRemoving:Connect(function(player)
+	ready[player] = nil
+end)
 local function onCharacter(player: Player, character: Model)
 	if not Data.wait(player) then
 		return -- left before their save loaded
@@ -1240,13 +1249,14 @@ local function onCharacter(player: Player, character: Model)
 	}
 	states[player] = state
 	local at = CFrame.lookAt(Vector3.new(0, 3, DEPOT_Z + 6), Vector3.new(0, 3, DEPOT_Z + 100))
+	local profile = Data.get(player) :: { [string]: any }
+	local firstRide = profile.deliveries == 0 and World.firstStart ~= nil
 	if cityMode then
-		at = (citySpawn :: BasePart).CFrame * CFrame.new(0, 3, 0)
+		at = if firstRide then World.firstStart :: CFrame else (citySpawn :: BasePart).CFrame * CFrame.new(0, 3, 0)
 		pcall(function()
 			player:RequestStreamAroundAsync(at.Position) -- load the depot before dropping them into it
 		end)
 	end
-	local profile = Data.get(player) :: { [string]: any }
 	at = launchSpot(profile.equipped, at)
 	state.vehicle =
 		Vehicles.build(player, profile.equipped, at, profile.upgrades, Tuning.look(profile, profile.equipped))
@@ -1254,7 +1264,29 @@ local function onCharacter(player: Player, character: Model)
 	root.CFrame = at + Vector3.new(0, 3, 0)
 	task.wait(0.2)
 	sitDown(player, state)
+	-- Joining: held still until their loading screen says the ground is in (Loading.client). Their machine runs the
+	-- vehicle's physics, and it fell through ground that hadn't arrived yet, then crashed into it.
+	local body = state.vehicle.PrimaryPart
+	if not ready[player] and body then
+		body.Anchored = true
+		local since = os.clock()
+		while not ready[player] and os.clock() - since < 25 and states[player] == state and player.Parent do
+			task.wait(0.1)
+		end
+		if states[player] ~= state or not body.Parent then
+			return -- left, or respawned meanwhile
+		end
+		ready[player] = true
+		body.Anchored = false
+		body:SetNetworkOwner(player)
+		state.settleUntil = os.clock() + 2
+	end
 	makeOffers(player, state, at.Position)
+	if firstRide and state.offers then
+		startJob(player, state, state.offers[1]) -- no menu first: the pillow is on board and the ramp's ahead
+		-- Tutorial.client starts on this. An attribute, not a message: one sent this early can go to another listener.
+		player:SetAttribute("FirstDrop", (state.job :: Job).zone.Position)
+	end
 end
 
 local function onPlayerAdded(player: Player)
@@ -1292,7 +1324,7 @@ local function onPlayerAdded(player: Player)
 				remote:FireClient(player, "Bonus", `While you were away, customers left tips: +{tips} coins!`)
 			end)
 		end
-		if Bonuses.weekend(os.time()) then
+		if Bonuses.weekend(os.time()) and profile.deliveries > 0 then
 			task.delay(10, function()
 				remote:FireClient(player, "Bonus", "WEEKEND: Double XP on every delivery!")
 			end)
@@ -1311,16 +1343,15 @@ local function onPlayerAdded(player: Player)
 		if streak and reward then
 			profile.daily = { day = today(), streak = streak }
 			Data.addCoins(player, reward)
-			task.delay(4, function() -- once they're on the scooter
-				remote:FireClient(player, "Bonus", `Day {streak} login streak! +{reward} coins`)
-			end)
+			if profile.deliveries > 0 then -- paid quietly on a first visit: nothing talks over the first ride
+				task.delay(4, function() -- once they're on the scooter
+					remote:FireClient(player, "Bonus", `Day {streak} login streak! +{reward} coins`)
+				end)
+			end
 		end
 		freshChallenges(player, profile)
 		visits[player] = { joinedAt = os.clock(), claimed = {}, chain = 0, lastAt = nil, rare = nil, lastGrab = 0 }
 		player:SetAttribute("SessionStart", workspace:GetServerTimeNow()) -- the GIFTS button counts from here
-		if profile.deliveries == 0 then
-			remote:FireClient(player, "Tutorial", true) -- Tutorial.client walks them through the first job
-		end
 	end)
 	for _, a in actors do
 		remote:FireClient(player, "Actor", actorData(a))
@@ -1782,6 +1813,10 @@ local function allowed(player: Player): boolean
 end
 
 remote.OnServerEvent:Connect(function(player, kind, arg)
+	if kind == "Ready" then
+		ready[player] = true -- their loading screen lifted: onCharacter lets the vehicle go
+		return
+	end
 	local state = states[player]
 	if not state or type(kind) ~= "string" or not allowed(player) then
 		return

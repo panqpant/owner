@@ -1,0 +1,130 @@
+{
+ "triangles": 31304,
+ "parts": {
+  "World_attractions_lm_1": {
+   "triangles": 4112,
+   "centre": [
+    4176.0,
+    46.109,
+    3184.0
+   ]
+  },
+  "World_attractions_lm_2": {
+   "triangles": 4532,
+   "centre": [
+    3576.0,
+    27.08,
+    5440.0
+   ]
+  },
+  "World_attractions_spin_1": {
+   "triangles": 3884,
+   "centre": [
+    3605.988,
+    51.85,
+    5440.847
+   ]
+  },
+  "World_attractions_lm_4": {
+   "triangles": 2588,
+   "centre": [
+    4120.237,
+    78.9,
+    3801.549
+   ]
+  },
+  "World_attractions_lm_5": {
+   "triangles": 972,
+   "centre": [
+    5625.525,
+    86.994,
+    3754.911
+   ]
+  },
+  "World_attractions_spin_2": {
+   "triangles": 288,
+   "centre": [
+    5436.76,
+    153.854,
+    3555.68
+   ]
+  },
+  "World_attractions_spin_3": {
+   "triangles": 288,
+   "centre": [
+    5596.76,
+    148.854,
+    3695.68
+   ]
+  },
+  "World_attractions_spin_4": {
+   "triangles": 288,
+   "centre": [
+    5476.76,
+    149.854,
+    3785.68
+   ]
+  },
+  "World_attractions_spin_5": {
+   "triangles": 288,
+   "centre": [
+    5676.76,
+    147.854,
+    3915.68
+   ]
+  },
+  "World_attractions_spin_6": {
+   "triangles": 288,
+   "centre": [
+    5816.76,
+    147.354,
+    3775.68
+   ]
+  },
+  "World_attractions_spin_7": {
+   "triangles": 288,
+   "centre": [
+    5556.76,
+    150.354,
+    4035.68
+   ]
+  },
+  "World_attractions_lm_12": {
+   "triangles": 1540,
+   "centre": [
+    4591.36,
+    379.6,
+    773.277
+   ]
+  },
+  "World_attractions_lm_13": {
+   "triangles": 3292,
+   "centre": [
+    3464.0,
+    298.1,
+    992.0
+   ]
+  },
+  "World_attractions_lm_14": {
+   "triangles": 1640,
+   "centre": [
+    5192.0,
+    54.85,
+    3072.0
+   ]
+  },
+  "World_attractions_lm_15": {
+   "triangles": 7016,
+   "centre": [
+    2560.0,
+    23.4,
+    4432.0
+   ]
+  }
+ },
+ "size_studs": [
+  3364.08,
+  394.85,
+  4803.91
+ ]
+}

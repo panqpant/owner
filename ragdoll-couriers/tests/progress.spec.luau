@@ -42,3 +42,11 @@ for _, d in { "Suburbs", "OldTown", "Docks", "Downtown", "Mountain" } do
 	assert(names[d], d .. " missing from Config.Districts")
 end
 print("progress ok")
+
+-- deliveries to a target level
+local n1 = Progress.needed(1)
+assert(Progress.deliveriesTo(2, 1, 0, n1) == 1, "one delivery worth the whole level")
+assert(Progress.deliveriesTo(2, 1, n1 - 1, 10) == 1, "nearly there")
+assert(Progress.deliveriesTo(3, 1, 0, 1) == n1 + Progress.needed(2), "sums the levels between")
+assert(Progress.deliveriesTo(2, 1, 0, 0) > 0, "no XP yet: no division by zero")
+print("deliveriesTo: passed")

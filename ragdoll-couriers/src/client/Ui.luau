@@ -334,6 +334,7 @@ end
 
 -- A full-screen menu with a dimmed backdrop, a big title and a close button. Only one is open at a time.
 local current: Frame? = nil
+local lid: Frame? = nil -- carries the backdrop on up behind Roblox's top bar, which the HUD stops short of
 local onClosed: (() -> ())? = nil
 -- the world behind an open menu is blurred, so the menu reads clearly (removed once no menu is open)
 local Lighting = game:GetService("Lighting")
@@ -352,6 +353,9 @@ function Ui.close()
 		current = nil
 		task.defer(function()
 			if not current then -- not just swapped for another menu
+				if lid then
+					lid.Visible = false
+				end
 				blur(false)
 			end
 		end)
@@ -368,6 +372,17 @@ end
 function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: (() -> ())?, noClose: boolean?): Frame
 	onClosed = nil -- swapping one screen for another isn't "closing" it
 	Ui.close()
+	lid = lid
+		or make("Frame", {
+			Size = UDim2.new(1, 0, 0, 160),
+			Position = UDim2.fromOffset(0, -160),
+			BackgroundColor3 = Color3.fromRGB(18, 22, 40),
+			BackgroundTransparency = 0.3,
+			BorderSizePixel = 0,
+			ZIndex = 5,
+			Parent = root,
+		});
+	(lid :: Frame).Visible = true
 	local s = make("ScrollingFrame", {
 		Name = "Screen",
 		Size = UDim2.fromScale(1, 1),
@@ -400,6 +415,7 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		Size = UDim2.fromOffset(640, 66),
 		Position = UDim2.new(0.5, -320, 0, 14),
 		BackgroundColor3 = C.ink,
+		Visible = title ~= "", -- the result card has its own heading
 		Parent = s,
 	}, { Ui.corner(33), Ui.outline(4, accent) })
 	local titleLabel = Ui.text({

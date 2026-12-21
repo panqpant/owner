@@ -1,12 +1,13 @@
--- The loading screen (ReplicatedFirst runs before anything else replicates): the logo-over-the-city art from
--- art/export/marketing/loading_screen.png, a pulsing "LOADING THE CITY..." and a bar, until the game, the city
--- and your character are in. Replaces Roblox's default loading screen.
+-- The loading screen (ReplicatedFirst runs before anything else replicates): the logo over the real map (a Studio
+-- screenshot, art/export/marketing/loading_screen.png), a pulsing "LOADING THE CITY..." and a bar, until the city,
+-- you on your vehicle and the ground round you are in. Replaces Roblox's default loading screen.
 
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 
-local IMAGE = "rbxassetid://72737252429107" -- RC_ui_loading_screen (also in src/shared/UiIcons.luau as loading_screen)
+local IMAGE = "rbxassetid://101937925855236" -- RC_ui_loading_screen (also in src/shared/UiIcons.luau as loading_screen)
+local LOGO = "rbxassetid://84074564552789" -- also in UiIcons, as logo
 local MIN_SECONDS, MAX_SECONDS = 2, 20
 
 local player = Players.LocalPlayer
@@ -16,7 +17,7 @@ gui.IgnoreGuiInset = true
 gui.DisplayOrder = 1000
 gui.ResetOnSpawn = false
 local back = Instance.new("Frame")
-back.Size = UDim2.fromScale(1, 1)
+back.Size = UDim2.new(1, 0, 1, 60) -- past the bottom edge: the window can grow a little while it loads
 back.BackgroundColor3 = Color3.fromRGB(28, 40, 72)
 back.Parent = gui
 if IMAGE ~= "" then
@@ -26,6 +27,14 @@ if IMAGE ~= "" then
 	art.Image = IMAGE
 	art.ScaleType = Enum.ScaleType.Crop
 	art.Parent = back
+	local logo = Instance.new("ImageLabel") -- on its own, so no screen shape crops it
+	logo.AnchorPoint = Vector2.new(0.5, 0.5)
+	logo.Position = UDim2.fromScale(0.5, 0.2)
+	logo.Size = UDim2.fromScale(0.86, 0.3)
+	logo.BackgroundTransparency = 1
+	logo.Image = LOGO
+	logo.Parent = back
+	Instance.new("UIAspectRatioConstraint", logo).AspectRatio = 1110 / 477
 else
 	local title = Instance.new("TextLabel") -- until the art is uploaded
 	title.Size = UDim2.fromScale(0.6, 0.18)
@@ -46,7 +55,6 @@ pill.TextScaled = true
 pill.TextColor3 = Color3.new(1, 1, 1)
 pill.Text = "LOADING THE CITY..."
 pill.Parent = back
-pill.Visible = IMAGE == "" -- the art has "LOADING THE CITY..." painted in: only the fallback needs it
 Instance.new("UICorner", pill).CornerRadius = UDim.new(0.5, 0)
 local stroke = Instance.new("UIStroke", pill)
 stroke.Thickness = 4
@@ -75,18 +83,52 @@ local pulse = TweenService:Create(
 )
 pulse:Play()
 
--- the three things that make the game ready, each a third of the bar
-local started = os.clock()
+-- Everything that must be there before anyone sees the game, each a fifth of the bar: loaded, the city, you on your
+-- vehicle, ground all round you, and SETTLE seconds of that for it to be drawn (the ground is there to touch a
+-- moment before it's there to see).
+local SETTLE = 2
+local started, groundSince = os.clock(), nil :: number?
+local function groundAround(root: BasePart): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances =
+		{ player.Character :: Model, workspace:FindFirstChild("Vehicles") or player.Character }
+	for _, reach in { 0, 40, 120 } do
+		for k = 1, 8 do
+			local a = k * math.pi / 4
+			local at = root.Position + Vector3.new(math.cos(a) * reach, 60, math.sin(a) * reach)
+			if not workspace:Raycast(at, Vector3.new(0, -200, 0), params) then
+				return false
+			end
+		end
+	end
+	return true
+end
 local function progress(): number
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local done = 0
 	done += if game:IsLoaded() then 1 else 0
 	done += if workspace:FindFirstChild("City") or workspace:FindFirstChild("World") then 1 else 0
-	done += if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then 1 else 0
-	return done / 3
+	done += if humanoid and humanoid.SeatPart then 1 else 0
+	if root and groundAround(root) then
+		groundSince = groundSince or os.clock()
+		done += 1
+	else
+		groundSince = nil
+	end
+	done += if groundSince and os.clock() - groundSince > SETTLE then 1 else 0
+	return done / 5
 end
 while os.clock() - started < MAX_SECONDS and (progress() < 1 or os.clock() - started < MIN_SECONDS) do
 	TweenService:Create(bar, TweenInfo.new(0.25), { Size = UDim2.fromScale(math.max(progress(), 0.05), 1) }):Play()
 	task.wait(0.25)
+end
+-- the server has held the vehicle still until now (Main.server, onCharacter)
+local remote = game:GetService("ReplicatedStorage"):WaitForChild("Couriers", 10)
+if remote then
+	(remote :: RemoteEvent):FireServer("Ready")
 end
 bar.Size = UDim2.fromScale(1, 1)
 pulse:Cancel()

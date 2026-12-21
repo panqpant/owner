@@ -382,7 +382,8 @@ def preview(sheet, objs):
     sun.data.energy = 4
     sun.rotation_euler = (math.radians(50), 0, math.radians(30))
     scene.collection.objects.link(sun)
-    for name, loc in (("a", c + Vector((-500, -650, 420))), ("b", c + Vector((-60, -260, 60)))):
+    k = min(1, max(hi[0] - lo[0], hi[1] - lo[1]) / 500)  # closer for a single small piece
+    for name, loc in (("a", c + Vector((-500, -650, 420)) * k), ("b", c + Vector((-60, -260, 60)))):
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         cam.location = loc
         cam.rotation_euler = (c - loc).to_track_quat("-Z", "Y").to_euler()

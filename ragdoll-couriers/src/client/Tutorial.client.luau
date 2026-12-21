@@ -1,6 +1,6 @@
 -- The first two minutes for a brand-new player: one short tip at a time, each moved on by what they
--- actually do (ride, pick a job, follow the beam, get jolted, crash, reach the drop, deliver).
--- The server sends "Tutorial" on join only to players with no deliveries yet.
+-- actually do (ride, follow the beam, get jolted, crash, reach the drop, deliver).
+-- The server sets the attribute FirstDrop on players with no deliveries yet (where their first job goes).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +14,12 @@ local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 
 local TIPS = {
 	-- a few big words each: many players are young, and nobody reads mid-ride
-	ride = if touch then "HOLD GO TO RIDE!" else "HOLD W TO RIDE!",
-	pick = "PICK A JOB!",
-	follow = "FOLLOW THE GREEN LIGHT! HIT THE RAMP!",
+	ride = if touch then "HOLD GO! HIT THE RAMP!" else "HOLD W! HIT THE RAMP!",
+	follow = "FOLLOW THE GREEN LIGHT!",
 	jolt = "BUMPS HURT THE PARCEL!",
 	crash = "OOF! GRAB YOUR PARCEL!",
 	arrive = "RIDE INTO THE CIRCLE!",
-	done = "NICE! NOW TRY THE GARAGE!",
+	done = "LEVEL UP! PICK YOUR NEXT JOB!",
 }
 
 local gui = Instance.new("ScreenGui")
@@ -49,10 +48,10 @@ pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
 
 local active = false
 local seen: { [string]: boolean } = {}
-local zone: BasePart? = nil
+local drop: Vector3? = nil -- where the job goes (the circle itself may not have streamed in yet)
 
 local function tip(key: string)
-	if not active or seen[key] then
+	if not active or seen[key] or seen.done then -- done is the last: a late one mustn't cover the result
 		return
 	end
 	seen[key] = true
@@ -60,8 +59,8 @@ local function tip(key: string)
 	banner.Visible = true
 	banner.Size = UDim2.new(0.42, 0, 0, 40)
 	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.5, 0, 0, 56) }):Play()
-	-- on the job board, below its cards and NEW JOBS button; while riding, up top under the job card
-	banner.Position = if key == "pick" then UDim2.new(0.25, 0, 0.88, -28) else UDim2.new(0.25, 0, 0.2, 0)
+	-- over the result screen and job board, at the bottom; while riding, up top under the job card
+	banner.Position = if key == "done" then UDim2.new(0.25, 0, 0.88, -28) else UDim2.new(0.25, 0, 0.2, 0)
 	if key == "done" then
 		task.delay(6, function()
 			banner.Visible = false
@@ -70,18 +69,22 @@ local function tip(key: string)
 	end
 end
 
-remote.OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "Tutorial" then
+-- the server hands a brand-new player their first job already rolling: how to ride, then where to go
+local function start()
+	drop = player:GetAttribute("FirstDrop") :: Vector3?
+	if drop then
 		active = true
-	elseif kind == "Offers" then
-		tip("pick") -- the board is what they see first
-	elseif kind == "Job" then
-		zone = data.zone
-		tip("ride") -- now they're on the road: how to ride, then where to go
+		tip("ride")
 		task.delay(4, function()
 			tip("follow")
 		end)
-	elseif kind == "Hit" then
+	end
+end
+start()
+player:GetAttributeChangedSignal("FirstDrop"):Connect(start)
+
+remote.OnClientEvent:Connect(function(kind: string)
+	if kind == "Hit" then
 		tip("jolt")
 	elseif kind == "Ragdoll" then
 		tip("crash")
@@ -92,11 +95,11 @@ end)
 
 -- "you're nearly there" needs distance, so it's watched each frame while the tutorial runs
 RunService.Heartbeat:Connect(function()
-	if not active or seen.arrive or not zone or not zone.Parent then
+	if not active or seen.arrive or not drop then
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root and (root.Position - zone.Position).Magnitude < 60 then
+	if root and (root.Position - drop).Magnitude < 60 then
 		tip("arrive")
 	end
 end)

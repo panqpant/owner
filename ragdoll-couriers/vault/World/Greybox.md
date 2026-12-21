@@ -457,3 +457,15 @@ areas to make the map feel bigger".
 - **Ripple:** farm props share the main random sequence, so a few trees and hedges moved. Empty land moved by about
   1% in places (Snowpeak 51%, Pinecrest 37%).
 - The motorways' 10–11 s gaps are left for road events, since motorways have no driveways.
+
+## Attractions (21 Dec 2026)
+- `art/map/landmarks/attractions.py`, sheet **attractions** (15 meshes, 31,304 tris, 200 boxes), 8 addresses (698 in all):
+  Parcel Park Stadium (deliver to the centre spot), Pier Lane Fair, Dust Creek Balloons, Dust Creek Wind Farm, Snowpeak
+  Big Air and its chairlift, Frostfall Ice Palace, Pinecone Scout Camp, and The Maze Heart (a hedge maze you ride into).
+- Each piece has meshes of its own (`own_mesh`): grouped, they spanned the map, and Roblox caps a MeshPart at 2,048 studs.
+- New pack fields: `drives` (gravel drives, like a rural site's) and `spins` (parts tagged Spinner that
+  `Spinners.client` turns from the server clock: the big wheel and the wind turbines).
+- Scenery is now cleared 8 studs round these pieces and their drives, by each prop's bounding box: imported pivots can
+  sit well away from the model.
+- **Jumps:** the big world had no ramps at all. `WorldSecrets.ramps` puts 13 on straight, quiet roads.
+- Empty land: Dust Creek 35% -> 31%, business park 20% -> 14%, Snowpeak 51% -> 48%, Pinecrest 37% -> 36%.

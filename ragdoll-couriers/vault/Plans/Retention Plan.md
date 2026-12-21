@@ -131,6 +131,9 @@ playable on a phone, steady frame rate (Quality mode), no text cut off, every me
   hangars, tower, cargo, drop zone: 5 doors): Dust Creek empty land 50% → 36%. Roadside stops done (14 coast + 8 canyon, Countryside):
   boring road 5% → 2%, longest gap 11 s. Road events and secrets done ([[Road Events and Secrets]]): sheep,
   breakdowns, roadworks, spills; 100 gnomes, 8 time trials, golden parcels in the big world. Left out: convoys, a
-  town festival, shortcuts that open once found. Next: the remaining areas, then the first 3 minutes.
-- **To do later (owner, 21 Dec):** fill in Snowpeak and Pinecrest so they're less boring: their open land is 51% and
-  36% empty, the worst on the map. Re-run `tools/survey/empty_land.py` after the set pieces and fill what's left.
+  town festival, shortcuts that open once found. The remaining areas done
+  ([[Greybox]], "Attractions"): stadium, fair, balloons, wind farm, Big Air, ice palace, scout camp, maze. The first 3
+  minutes done ([[Tutorial]]): first delivery and level-up about 20 s after the loading screen lifts. Next: the session-end
+  screen and the open-loop goal pick.
+- **To do later (owner, 21 Dec):** fill in Snowpeak and Pinecrest so they're less boring: their open land was 51% and
+  36% empty, the worst on the map (48% and 36% after the ski area, ice palace and scout camp: still to do). Re-run `tools/survey/empty_land.py` after the set pieces and fill what's left.

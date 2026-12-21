@@ -80,6 +80,7 @@ local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all
 	"beach",
 	"snowpeak",
 	"peaks", -- the mountain set pieces (landmarks/peaks.py): dam, mine head, falls, lookout
+	"attractions", -- the stadium, fairground, balloons, wind farm, ski area... (landmarks/attractions.py)
 	"airfield", -- Dust Creek Airfield (landmarks/airfield.py): runway, apron, hangars, tower, drop zone
 }
 local SHEET_DISTRICT = { -- plan sheets onto Config.Districts (level unlocks) until the districts are redone
@@ -700,6 +701,15 @@ function WorldBuilder.build(offset: Vector3?)
 	)
 	sceneryData.props, sceneryData.sites = keptProps, keptSites
 	placeProps(sceneryData, scenery, "scenery")
+	-- jumps on the quiet roads (art/map/world_secrets.py): the first is the new player's first ramp
+	local rampProps = {}
+	for _, r in require(game:GetService("ReplicatedStorage").Shared.WorldSecrets:Clone()).ramps do
+		table.insert(
+			rampProps,
+			{ a = "Ramp", p = { r[1], r[2], r[3] }, r = math.deg(math.atan2(-r[4], -r[5])), s = r[6] }
+		)
+	end
+	placeProps({ props = rampProps, centres = { Ramp = { 0, 3.593, 0 } } }, street, "jumps")
 	-- rural businesses and farms (world_scenery.rural_sites): a gravel drive, a yard and a lettered sign at the road;
 	-- their doors become Countryside addresses below
 	local sites = Instance.new("Folder")
@@ -834,7 +844,7 @@ function WorldBuilder.build(offset: Vector3?)
 			)
 			hit.Transparency = 1
 			table.insert(blockers, hit)
-			if district == "peaks" or district == "airfield" then
+			if district == "peaks" or district == "airfield" or district == "attractions" then
 				table.insert(peakBlockers, hit)
 			end
 		end
@@ -907,6 +917,15 @@ function WorldBuilder.build(offset: Vector3?)
 		for _, d in set.doors or {} do
 			table.insert(pieceDoors, d)
 		end
+		for _, s in set.spins or {} do -- parts Spinners.client turns: {mesh, hub x, y, z, axis x, z, degrees a second}
+			local p = pieces:FindFirstChild(s[1], true)
+			if p then
+				p:SetAttribute("Hub", origin + Vector3.new(s[2], s[3], s[4]))
+				p:SetAttribute("Axis", Vector3.new(s[5], 0, s[6]))
+				p:SetAttribute("Speed", s[7])
+				CollectionService:AddTag(p, "Spinner")
+			end
+		end
 		for _, c in set.fill or {} do -- ground banked up under paving (the airfield), in the ground's own material
 			local at = origin + Vector3.new(c[1], c[2], c[3])
 			workspace.Terrain:FillBlock(
@@ -922,6 +941,13 @@ function WorldBuilder.build(offset: Vector3?)
 				Vector3.new(c[4], c[5], c[6]),
 				Enum.Material.Air
 			)
+		end
+		for _, d in set.drives or {} do -- after the carving: gravel() banks its own ground
+			for k = 2, #d - 5, 3 do
+				local a = origin + Vector3.new(d[k], d[k + 1], d[k + 2])
+				local b = origin + Vector3.new(d[k + 3], d[k + 4], d[k + 5])
+				gravel("Drive", CFrame.lookAt((a + b) / 2, b), d[1], (b - a).Magnitude + 1, pieces)
+			end
 		end
 		for _, b in set.bays or {} do
 			local at = origin + Vector3.new(b[1], b[2], b[3])
@@ -940,7 +966,8 @@ function WorldBuilder.build(offset: Vector3?)
 	-- street props (trees, lamps, benches) standing inside a set piece: the plan's props don't know where set
 	-- pieces end up (Wobble Works' forecourt landed on park trees)
 	local cleared = 0
-	local function inside(at: Vector3, list: { BasePart }?): boolean
+	local function inside(at: Vector3, list: { BasePart }?, pad: number?): boolean
+		local m = pad or 0
 		for _, b in list or blockers do
 			local p = b.CFrame:PointToObjectSpace(at)
 			local s = b.Size / 2
@@ -952,7 +979,7 @@ function WorldBuilder.build(offset: Vector3?)
 				if math.abs(along) < s.Z * flat.Magnitude + 2 and (d - flat.Unit * along).Magnitude < s.X + 2.5 then
 					return true
 				end
-			elseif math.abs(p.X) < s.X and math.abs(p.Z) < s.Z and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
+			elseif math.abs(p.X) < s.X + m and math.abs(p.Z) < s.Z + m and p.Y > -s.Y - 2 and p.Y < s.Y + 25 then
 				return true
 			end
 		end
@@ -980,10 +1007,15 @@ function WorldBuilder.build(offset: Vector3?)
 			cleared += 1
 		end
 	end
+	for _, d in marks:GetDescendants() do -- nor hedges across a set piece's drive
+		if d.Name == "Drive" and d:IsA("BasePart") then
+			table.insert(peakBlockers, d)
+		end
+	end
 	print(`World set pieces: {cleared} street props cleared from inside them`)
 	local trees = 0
 	for _, model in scenery:GetChildren() do -- scenery inside the mountain set pieces (a pine grew on the dam's crest)
-		if inside(model:GetPivot().Position, peakBlockers) then
+		if inside((model:GetBoundingBox()).Position, peakBlockers, 8) then
 			model:Destroy()
 			trees += 1
 		end
