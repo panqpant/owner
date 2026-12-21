@@ -292,3 +292,13 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
 - `art/map/world_scenery.py` writes `World/Scenery.luau`: 3,457 pines (scaled 1.6-3x) in belts with glades,
   1,889 broadleaf copse trees, rocks on slopes, boulders and 30 lone huts. WorldBuilder places them under
   `workspace.World.Scenery` with the street props' loop (now scaled per prop).
+
+### River banks (21 Dec 2026; pipeline only, not yet baked)
+- Terrain codes 10 (pebble shore, Pebble c9bfae) and 11 (quay stone, Slate a8a29a).
+- Out of town, the first cell from the water is a pebble shore and the bank rises gently over 3 cells (never
+  within 60 studs of a road, so road verges keep their ground). Lowland stretches clear of roads widen and narrow
+  with noise. Mountain streams and the lake are left as they were.
+- In town, the first cell is quay stone level with the street, wherever a quay road doesn't already line the bank.
+- Scenery: stones on the shore, the odd tree on the bank, lamps and benches on free quay stone.
+- Checked: Plan.luau (every road and bridge) is byte-identical, nothing under a building, plaza or set piece moved,
+  and the largest change near anything built is a 3-stud lower riverbank at Port City.

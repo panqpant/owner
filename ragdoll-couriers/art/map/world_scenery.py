@@ -116,6 +116,7 @@ def main():
         take(x, z, 20)
         huts.append((x, z))
 
+    quay_lamps = []
     for z0 in np.arange(STEP / 2, extent, STEP):
         for x0 in np.arange(STEP / 2, extent, STEP):
             x, z = x0 + rng.uniform(-STEP * 0.4, STEP * 0.4), z0 + rng.uniform(-STEP * 0.4, STEP * 0.4)
@@ -123,6 +124,25 @@ def main():
             if not (0 <= i < n and 0 <= j < n):
                 continue
             m, s_, h = M[j, i], slope[j, i], H[j, i]
+            if m == 10:  # river shore: stones at the water, now and then a tree on the bank above
+                if rng.random() < 0.05 and free(x, z, 3):
+                    put("Mountain_RockSmall", x, z, 0.6 + 0.8 * rng.random(), sink=0.3)
+                    take(x, z, 3)
+                elif rng.random() < 0.04:
+                    up = (gx[j, i], gz[j, i])
+                    k = 14 / max(math.hypot(*up), 1e-3)
+                    tx, tz = x + up[0] * k, z + up[1] * k
+                    if free(tx, tz, 4):
+                        put("Street_Tree", tx, tz, 1.2 + 0.5 * rng.random())
+                        take(tx, tz, 4)
+                continue
+            if m == 11:  # town quays: lamps along the edge, a bench between
+                if not any(math.dist((x, z), q) < 36 for q in quay_lamps) and free(x, z, 2):
+                    water = round(math.degrees(math.atan2(-gx[j, i], -gz[j, i])))
+                    put("Street_Lamp" if len(quay_lamps) % 3 else "Street_Bench", x, z, 1.0, r=water, sink=0)
+                    take(x, z, 2)
+                    quay_lamps.append((x, z))
+                continue
             if s_ > 0.6 or m in (2, 3, 5, 6, 7):
                 continue
             if m == 1:  # the forest areas: dense, with clearings

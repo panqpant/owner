@@ -15,7 +15,7 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
 import street_plan as sp  # noqa: E402
@@ -34,7 +34,7 @@ FLOOR_STUDS = 10
 OUT = "src/map/World"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 MAT = {"grass": 0, "leafy": 1, "sand": 2, "sandstone": 3, "rock": 4, "snow": 5, "seabed": 6, "riverbed": 7,
-       "meadow": 8, "deep": 9}  # 8, 9: the open land's lighter and deeper greens (landscape())
+       "meadow": 8, "deep": 9, "pebble": 10, "quay": 11}  # 10, 11: river banks out of town and in it  # 8, 9: the open land's lighter and deeper greens (landscape())
 ORDER = ["motorway", "avenue", "street", "quay", "lane", "cobble", "alley", "trail"]  # grading priority
 
 
@@ -77,7 +77,7 @@ class Grid:
         return (h[j, i] * (1 - tx) + h[j, i + 1] * tx) * (1 - tz) + (h[j + 1, i] * (1 - tx) + h[j + 1, i + 1] * tx) * tz
 
 
-def base_terrain(sheets):
+def base_terrain(sheets, roads):
     F_ = w.FIELDS
     zs, xs = np.mgrid[0:N, 0:N].astype(np.float64) * CELL
     h = sample(F_["h"], xs, zs)
@@ -102,12 +102,27 @@ def base_terrain(sheets):
 
     sea = land < 0.5
     wet = (water > 0.5) & ~sea
+    ponds = np.zeros((N, N), bool)
+    for pond in (w.LAKE, w.TARN):
+        im = Image.new("L", (N, N), 0)
+        ImageDraw.Draw(im).polygon([(x * w.UNIT / CELL, z * w.UNIT / CELL) for x, z in w.catmull(pond, closed=True)], fill=255)
+        ponds |= np.asarray(im) > 0
+    # out of town the river widens and narrows (pools and runs) instead of one even ribbon; town stretches keep the
+    # width their quays were laid out for
+    # ...and never within 60 studs of a road, so every bridge and road profile stays exactly as graded
+    near_road = Image.new("L", (N, N), 0)
+    for _, _, pts in roads:
+        ImageDraw.Draw(near_road).line([(x / CELL, z / CELL) for x, z in pts], fill=255, width=round(120 / CELL))
+    rural = (tf < 0.05) & ~(blur(ponds.astype(float), 3) > 0.02) & ~sea & (np.asarray(near_road) == 0)
+    rural &= np.hypot(*np.gradient(F, CELL)) < 0.06  # lowland only: mountain streams stay in their gullies
+    reach = blur((wet & ~ponds).astype(float), 2)
+    wet = wet | (rural & (reach > 0.5 - 0.42 * np.clip(smooth_noise(420, 70), 0, 1)))
     H = np.where(wet, F - 12, H)  # rivers and lakes: bed 12 under the field, water to 4 under it
     # Lakes are flat: one water level, the bed 8 under it. Following the sloping field they stood as steps of voxel
     # water, and the dry-gully rule then turned the whole lake to rock. The lake sits on a mountainside (125 studs
     # of fall across it), so it fills to its contour like a real one: water only where the ground is under the
     # level, dry shore above it, and the low end dammed (the draft's dam and spillway).
-    lake, shore = np.zeros((N, N), bool), np.zeros((N, N), bool)
+    lake, shore, held = np.zeros((N, N), bool), np.zeros((N, N), bool), np.zeros((N, N), bool)
     for pond in (w.LAKE, w.TARN):
         im = Image.new("L", (N, N), 0)
         ImageDraw.Draw(im).polygon([(x * w.UNIT / CELL, z * w.UNIT / CELL) for x, z in w.catmull(pond, closed=True)], fill=255)
@@ -120,8 +135,22 @@ def base_terrain(sheets):
         H = np.where(dam, np.maximum(H, level + 1.5), H)
         lake |= water
         shore |= mine & ~water
-    near_wet = blur(wet.astype(float), 1.5) > 0.05
-    H = np.where(near_wet & ~wet & ~sea, np.maximum(H, F - 3), H)  # banks stand above the water
+        held |= dam
+    # banks, by cells from the water (water stands at F - 4): in town a stone quay level with the street, its wall
+    # straight down to the water; out of town a pebble shore a stud above the water, rising gently to the meadow
+    flowing = wet & ~shore
+    dist = np.where(flowing, 0, 99)
+    grow = Image.fromarray(flowing.astype(np.uint8) * 255)
+    for k in range(1, 4):
+        grow = grow.filter(ImageFilter.MaxFilter(3))
+        dist = np.where((np.asarray(grow) > 0) & (dist == 99), k, dist)
+    bank = (dist > 0) & (dist < 99) & ~sea & ~held
+    quay = bank & (dist == 1) & (tf > 0.5)
+    slope_top = F - 3 + (dist - 1) * 2.5
+    H = np.where(bank & ~(tf > 0.5) & (np.asarray(near_road) == 0), np.minimum(H, np.maximum(slope_top, F - 3)), H)
+    near_wet = blur(wet.astype(float), 1.5) > 0.05  # the lip, exactly as before: banks stand above the water
+    H = np.where(near_wet & ~wet & ~sea, np.maximum(H, F - 3), H)
+    H = np.where(quay, F, H)
     H = np.where(~sea & ~wet, np.maximum(H, 1.5), H)  # no dry land under sea level
 
     mat = np.full((N, N), MAT["grass"])
@@ -130,6 +159,8 @@ def base_terrain(sheets):
     mat = np.where(tf > 0.5, MAT["grass"], mat)
     mat = np.where(sea, MAT["seabed"], mat)
     mat = np.where(wet & ~shore, MAT["riverbed"], mat)
+    mat = np.where(bank & (dist == 1) & ~quay, MAT["pebble"], mat)
+    mat = np.where(quay, MAT["quay"], mat)
     return H, F, mat, sea, wet, lake
 
 
@@ -698,8 +729,8 @@ def main():
     for name, s in sheets.items():
         g = sp.generate(s, land)
         gens[name] = g
-    H, F, mat, sea, wet, lake = base_terrain(sheets)
     roads = untangle(collect_roads(sheets, gens))
+    H, F, mat, sea, wet, lake = base_terrain(sheets, roads)
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
     squares = finish_ends(graded)

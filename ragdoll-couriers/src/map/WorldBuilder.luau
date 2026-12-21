@@ -21,6 +21,8 @@ local MATERIALS = {
 	[7] = Enum.Material.Ground, -- riverbed, water 8 above it
 	[8] = Enum.Material.Limestone, -- meadow: the open land's lighter green
 	[9] = Enum.Material.Mud, -- meadow: the deeper green
+	[10] = Enum.Material.Pebble, -- river shore out of town
+	[11] = Enum.Material.Slate, -- quay stone along the river in town
 }
 local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Grass] = "6cc04a", -- grass
@@ -33,6 +35,8 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
 	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
 	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
+	[Enum.Material.Pebble] = "c9bfae", -- river shore
+	[Enum.Material.Slate] = "a8a29a", -- quay stone, as the quay roads' walls
 }
 local ROAD_LOOK = {
 	motorway = { "3a3d42", Enum.Material.Asphalt },
@@ -275,7 +279,9 @@ function WorldBuilder.build(offset: Vector3?)
 					local c = cellAt(x, z)
 					local m = M[c]
 					local top = if m == 6 then 0 elseif m == 7 then H[c] + 8 else -math.huge
-					local mat = if paved[c] and (m <= 1 or m >= 8) then Enum.Material.Pavement else MATERIALS[m]
+					local mat = if paved[c] and (m <= 1 or m == 8 or m == 9)
+						then Enum.Material.Pavement
+						else MATERIALS[m]
 					hs[ix][iz], lows[ix][iz], tops[ix][iz], mats[ix][iz] = h, low, top, mat
 					ylo = math.min(ylo, low)
 					yhi = math.max(yhi, h, top)
