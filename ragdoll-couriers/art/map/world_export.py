@@ -358,6 +358,19 @@ def limit(h, pts, fixed, iters=3000):
 
 
 LOW_CROSSINGS = []
+# roads raised clear of what they cross: name -> (middle x, z in studs, studs above the ground, flat radius, reach)
+LIFTS = {"hubtown flyover": ((3500, 3810), 32.0, 70.0, 380.0)}
+
+
+def lift_at(name, x, z):
+    if name not in LIFTS:
+        return 0.0
+    (cx, cz), height, flat, reach = LIFTS[name]
+    d = math.dist((x, z), (cx, cz))
+    if d <= flat:
+        return height
+    return height * 0.5 * (1 + math.cos(math.pi * (d - flat) / (reach - flat))) if d < reach else 0.0
+
 
 
 def grade_roads(roads, Fg, sea, wet, iters=30000):
@@ -378,8 +391,9 @@ def grade_roads(roads, Fg, sea, wet, iters=30000):
                 r.append(f - 4 + CLEAR)  # bridges over the river
                 a.append(6.0)
             else:
-                r.append(f)
-                a.append(1.0)
+                up = lift_at(name, x, z)
+                r.append(f + up)
+                a.append(8.0 if up else 1.0)
         starts.append(len(profile))
         lines.append(pts)
         profile.extend(solve(r, a, 40.0))
@@ -506,10 +520,13 @@ def carve(H, graded, wet, sea):
     H = H.copy()
     reach = 80
     segs = []
+    lifted = []  # segments of a raised road standing well clear of the ground: a viaduct, no embankment under it
     for r in graded:
         half = r["width"] / 2 + SHELF
         for (x1, y1, z1), (x2, y2, z2) in zip(r["line"], r["line"][1:]):
             segs.append((x1, y1, z1, x2, y2, z2, half))
+            i, j = min(N - 1, int(round((x1 + x2) / 2 / CELL))), min(N - 1, int(round((z1 + z2) / 2 / CELL)))
+            lifted.append(r.get("name") in LIFTS and (y1 + y2) / 2 - H[j, i] > 6)
 
     def field(x1, y1, z1, x2, y2, z2, half):
         i0, i1 = max(0, int((min(x1, x2) - half - reach) // CELL)), min(N - 1, int((max(x1, x2) + half + reach) // CELL) + 1)
@@ -524,7 +541,9 @@ def carve(H, graded, wet, sea):
         y = y1 + (y2 - y1) * t - 1.0  # just under the pavement and verge; the builder clears deeper under the road
         return (slice(j0, j1 + 1), slice(i0, i1 + 1)), np.maximum(0, d - half) * BANK, y, d
 
-    for seg in segs:  # embankments
+    for seg, up in zip(segs, lifted):  # embankments
+        if up:
+            continue
         sl, out, y, d = field(*seg)
         H[sl] = np.where((d < seg[6] + 40) & ~open_water[sl], np.maximum(H[sl], y - out), H[sl])
     for seg in segs:  # cuttings and the level shelf
@@ -845,11 +864,13 @@ def main():
         g = sp.generate(s, land)
         gens[name] = g
     roads = untangle(collect_roads(sheets, gens))
-    H, F, mat, sea, wet, lake = base_terrain(sheets, roads)
+    # a lifted road (LIFTS) is left out of everything before the landscape and carved in after it: those steps draw
+    # from one random sequence, and a new road anywhere reshuffled every field and pond on the map
+    H, F, mat, sea, wet, lake = base_terrain(sheets, [r for r in roads if r[0] not in LIFTS])
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
     squares = finish_ends(graded)
-    H = carve(H, graded + [dict(width=2 * s["r"], line=[(s["at"][0], s["y"], s["at"][1])] * 2) for s in squares], wet, sea)
+    H = carve(H, [g for g in graded if g["name"] not in LIFTS] + [dict(width=2 * s["r"], line=[(s["at"][0], s["y"], s["at"][1])] * 2) for s in squares], wet, sea)
     # steep faces show rock: snow or grass on a steep bank renders as a sheer icy or green wall
     gz_, gx_ = np.gradient(H, CELL)
     steep = np.hypot(gx_, gz_) > 0.55
@@ -930,12 +951,21 @@ def main():
             others = [(q[0], q[2]) for o in graded if o is not r for q in o["line"][::2]]
             far = max(range(len(ln) - 1), key=lambda i: min((ln[i][0] - x) ** 2 + (ln[i][2] - z) ** 2 for x, z in others))
             r["line"] = ln[far:-1] + ln[:far] + [ln[far]]
-    out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q]) for r in graded]
+    out_roads = [dict(n=r["name"], k=r["kind"], w=r["width"], p=[round(v, 1) for q in simplify3(r["line"], 0.15) for v in q], **({"lift": 1} if r["name"] in LIFTS else {})) for r in graded]
 
     squares = outline_squares(squares, out_roads, buildings)
     plazas = clear_of_roads(plazas, out_roads, squares)
 
-    H, mat = landscape(H, mat, sea, wet, out_roads, [b["c"] for b in buildings] + [p["p"] for p in plazas] + [q["p"] for q in squares], landmarks)
+    H, mat = landscape(H, mat, sea, wet, [r for r in out_roads if r["n"] not in LIFTS], [b["c"] for b in buildings] + [p["p"] for p in plazas] + [q["p"] for q in squares], landmarks)
+    lifted = [g for g in graded if g["name"] in LIFTS]
+    if lifted:
+        H = carve(H, lifted, wet, sea)
+        # no crops or hedges on its banks: grass within 40 studs of its edge
+        lane = Image.new("L", (N, N), 0)
+        for g in lifted:
+            ImageDraw.Draw(lane).line([(x / CELL, z / CELL) for x, _, z in g["line"]], fill=255, width=int((g["width"] + 80) / CELL))
+        near = np.asarray(lane) > 0
+        mat = np.where(near & np.isin(mat, (MAT["wheat"], MAT["earth"], MAT["deep"], MAT["meadow"])), MAT["grass"], mat)
     os.makedirs(OUT, exist_ok=True)
     rows = encode_rows(H, mat)
     per = math.ceil(N / 6)

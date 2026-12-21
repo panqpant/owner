@@ -94,9 +94,9 @@ def _railing(f, pts, h, colour="yellow", post=3.0):
 
 def drawbridge(kit, l, ctx):
     """A balance-beam lifting bridge built round the coast road's existing deck: four red towers on piers in the
-    water beside the deck, two overhead portals, balance arms with striped counterweights and chains down to the
-    deck edge, red side girders along the lifting span, and a control hut on its own platform. Nothing on the
-    asphalt; the road's own deck and railings stay."""
+    water beside the deck, two overhead portals with the balance arms' pivot blocks, and a control hut on its own
+    platform. The lifting deck, balance arms, counterweights and chains move: WorldBuilder builds them as parts and
+    Drawbridge.client swings them (world_roads.DRAWBRIDGE leaves the gap in the coast road)."""
     x, y, z = l["p"]
     cov = ctx.index.covering(x, z, None, 0.0)
     if cov:
@@ -142,17 +142,8 @@ def drawbridge(kit, l, ctx):
                 f.box(0, hh, v, (tw + 0.3, 1.2, tw + 0.3), "white", along="u", collide=False)
             f.box(0, 32.4, v, (tw + 1.4, 1.0, tw + 1.4), "charcoal", along="u", collide=False)
             f.cyl(0, 33.6, v, 0.9, 1.4, "taillight", seg=12)
-            # balance arm on a pivot block: 30 long, reaching 16 over the span, the counterweight out at the back
+            # pivot block; the balance arm, counterweight, chain and lifting deck move, so WorldBuilder builds them
             f.box(0, 34.8, v, (2.6, 2.0, 3.0), "charcoal", along="u", collide=False)
-            f.box(e * 21, 36.6, v, (2.2, 2.6, 30), "red", along="u", collide=False)
-            f.box(e * 34, 31.6, v, (7, 7, 6), "charcoal", along="u", collide=False)  # counterweight
-            for hh in (29.6, 33.6):
-                f.box(e * 34, hh, v, (7.3, 1.0, 6.3), "yellow", along="u", collide=False)
-            f.tube((e * 34, 35.0, v), (e * 34, 36.0, v), 0.5, "steel")
-            # chain from the arm's tip down to the deck edge
-            tip = frame(e * 7)
-            f.tube((e * 6.5, 35.4, v), (e * 7 - e * half, tip.y - f.y + 1.0, s * (edge + 0.4)), 0.3, "charcoal", seg=6)
-            tip.box(0, 1.2, s * (edge + 0.5), (1.2, 2.6, 1.6), "charcoal", along="u", collide=False)  # deck eye
         # overhead portal across the road (28 up: clear of every vehicle)
         f.box(0, 29.0, 0, (4, 4, 2 * tv + tw), "red", along="v")
         f.box(0, 29.0, 0, (4.3, 1.2, 2 * tv + tw - 1), "white", along="v", collide=False)
@@ -160,17 +151,6 @@ def drawbridge(kit, l, ctx):
         for s in (1, -1):  # corner braces
             f.tube((0, 20.0, s * (tv - tw / 2)), (0, 26.0, s * (tv - tw / 2 - 6)), 0.6, "red", seg=6)
         f.box(0, 31.5, 0, (0.6, 3, 14), "navy", along="v", collide=False)  # blank sign board on the portal
-    # red side girders along the lifting span (outside the deck), in pieces following the road's arch
-    for s in (1, -1):
-        for i in range(4):
-            u0, u1 = -half + 2 * half * i / 4, -half + 2 * half * (i + 1) / 4
-            a, b = frame(u0), frame(u1)
-            pa, pb = a.at(0, 0, s * (edge + 0.4)), b.at(0, 0, s * (edge + 0.4))
-            mid = [(pa[c] + pb[c]) / 2 for c in range(3)]
-            fdir = (pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2])
-            ln = math.dist(pa, pb)
-            kit.box((mid[0], mid[1] - 1.0, mid[2]), (0.6, 6, ln + 0.3), fdir, "red")
-            kit.box((mid[0], mid[1] + 2.2, mid[2]), (1.2, 0.6, ln + 0.3), fdir, "white", collide=False)
     # control hut on a platform beside the far tower
     f = frame(half)
     hv = tv + tw / 2 + 6.5

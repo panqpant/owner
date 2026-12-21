@@ -1,26 +1,26 @@
 {
- "triangles": 27850,
+ "triangles": 27224,
  "parts": {
   "World_port_city_lm_0": {
-   "triangles": 11492,
+   "triangles": 11440,
    "centre": [
     1845.469,
     38.638,
-    3480.626
+    3465.486
    ]
   },
   "World_port_city_lm_1": {
-   "triangles": 10610,
+   "triangles": 10686,
    "centre": [
     1999.885,
     19.707,
-    3391.616
+    3390.238
    ]
   },
   "World_port_city_lm_2": {
-   "triangles": 5748,
+   "triangles": 5098,
    "centre": [
-    1735.603,
+    1720.179,
     46.9,
     3352.019
    ]
@@ -29,6 +29,6 @@
  "size_studs": [
   600.93,
   98.3,
-  346.69
+  316.41
  ]
 }

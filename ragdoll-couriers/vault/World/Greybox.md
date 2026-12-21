@@ -341,3 +341,25 @@ areas to make the map feel bigger".
 - All 51 doors are addresses in the new **Countryside** district (`Config.Districts`, opens at level 4). The job
   board reads "The Wobbly Goose, Countryside".
 - Kit assets only (no Blender on this PC): new barns, windmills or petrol pumps would need it.
+
+## Stage 1 finish: flyover, drawbridge, rooftop run (21 Dec 2026)
+- **Hubtown Flyover** (`world_draft.ROADS["hubtown flyover"]`, an avenue): leaves the ring between Wharf Street south
+  and Oak Drive, climbs to 41 (31.5 over the south motorway, 300 studs out from its junction), and rejoins the ring
+  between East Avenue and South Street. `world_export.LIFTS` gives it a height target; it is left out of
+  `base_terrain`, the first carve and `landscape()` and carved in afterwards, because those draw from one random
+  sequence and a new road reshuffled every field and pond on the map. No embankment where it stands 6+ clear: a viaduct.
+  Plan marks it `lift = 1`; WorldBuilder drops scenery props within 30 and sites within 45 of it (Briar Patch Farm went).
+  Not in traffic yet (regenerating `WorldStreets` reshuffles Downtown's cars and props).
+- **Bridge decks** (`world_roads.py`): any stretch 8+ over the ground now gets a deck, railings and pillars, not just water.
+- **Drawbridge opens:** `world_roads.DRAWBRIDGE` leaves a 46-stud gap in the coast road (written to
+  `World/Drawbridge.luau`); `landmarks/harbour.py` keeps the towers, portals and pivot blocks; WorldBuilder builds the
+  leaves, balance arms, counterweights, chains (RopeConstraints), barrier booms and lamps as parts in
+  `World.Drawbridge`, and `client/Drawbridge.client.luau` swings them on the server clock: a 150 s cycle, lamps at 110 s,
+  booms down, leaves to 62 degrees at 115-125 s, open till 137 s, down by 147 s. Client-side so a rider's own physics
+  meets the leaves where they are drawn.
+- **Rooftop run** (`world_landmarks.ROOF_RUN`): steel skybridges from the spiral car park's top deck to roof 121, along
+  roofs 121-120-59 (one height, 3-6 apart), a loop over to 62 and back to 120, a hop to 61 and a climb to 7 (68 up).
+  Only low blocks (under 7 floors: towers carry crowns). Each roof in it gets an invisible pad at the slab's top (the plan
+  block stops 0.9 under it).
+- **Delta exports:** DELTA=1 only exports meshes changed since the *last run*. After several runs, mark the touched
+  chunks stale in `art/export/world_roads.hashes.json` and run once more, or Studio misses the earlier changes.

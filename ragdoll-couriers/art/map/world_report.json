@@ -1,5 +1,5 @@
 {
- "roads": 142,
+ "roads": 143,
  "buildings": 623,
  "doors": 593,
  "dropped": 40,
@@ -28,6 +28,10 @@
   [
    "dam road",
    35
+  ],
+  [
+   "hubtown flyover",
+   32
   ],
   [
    "causeway",

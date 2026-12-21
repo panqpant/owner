@@ -326,6 +326,14 @@ function WorldBuilder.build(offset: Vector3?)
 	local roads = Instance.new("Folder")
 	roads.Name = "Roads"
 	roads.Parent = world
+	-- the drawbridge's gap in the coast road (art/map/world_roads.py DRAWBRIDGE): no slab or pier there, the
+	-- leaves built below are the road
+	local gap = require(folder:FindFirstChild("Drawbridge") :: ModuleScript) :: { a: Vector3, b: Vector3, w: number }
+	local gapMid, gapHalf =
+		(gap.a + gap.b) / 2 * Vector3.new(1, 0, 1), ((gap.b - gap.a) * Vector3.new(1, 0, 1)).Magnitude / 2
+	local function inGap(name: string, at: Vector3): boolean
+		return name == "coast road" and ((at - origin) * Vector3.new(1, 0, 1) - gapMid).Magnitude < gapHalf - 0.1
+	end
 	for _, r in plan.roads do
 		local look = ROAD_LOOK[r.k] or ROAD_LOOK.street
 		local model = Instance.new("Model")
@@ -338,7 +346,7 @@ function WorldBuilder.build(offset: Vector3?)
 			if i < count then
 				local b = origin + Vector3.new(p[i * 3 + 1], p[i * 3 + 2], p[i * 3 + 3])
 				local len = (b - a).Magnitude
-				if len > 0.1 then
+				if len > 0.1 and not inGap(r.n, (a + b) / 2) then
 					local slab = part(
 						"Road",
 						Vector3.new(r.w, THICK, len),
@@ -382,7 +390,7 @@ function WorldBuilder.build(offset: Vector3?)
 			end
 			-- piers under bridges, every few points where the ground drops away
 			local ground = height(p[i * 3 - 2], p[i * 3])
-			if i % 3 == 0 and p[i * 3 - 1] - ground > 8 and r.w >= 24 then
+			if i % 3 == 0 and p[i * 3 - 1] - ground > 8 and r.w >= 24 and not inGap(r.n, a) then
 				local drop = p[i * 3 - 1] - THICK - ground + 4
 				part("Pier", Vector3.new(6, drop, 6), CFrame.new(a.X, a.Y - THICK - drop / 2, a.Z), "8c8c8c", model).Material =
 					Enum.Material.Concrete
@@ -391,6 +399,92 @@ function WorldBuilder.build(offset: Vector3?)
 		model.Parent = roads
 	end
 	task.wait()
+
+	-- the drawbridge's moving parts, closed. Drawbridge.client swings every child Model with a Hinge attribute about
+	-- its hinge's X axis on the server clock: Leaf and Arm by the bridge's angle, Boom by the barrier's
+	local bridge = Instance.new("Model")
+	bridge.Name = "Drawbridge"
+	bridge.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local mid = origin + (gap.a + gap.b) / 2
+	for i, endAt in { gap.a, gap.b } do
+		local hinge = origin + endAt
+		local toMid = ((mid - hinge) * Vector3.new(1, 0, 1)).Unit
+		local across = Vector3.new(-toMid.Z, 0, toMid.X)
+		local cf = CFrame.lookAt(hinge, mid)
+		local len = (mid - hinge).Magnitude
+		local leaf = Instance.new("Model")
+		leaf.Name = "Leaf" .. i
+		leaf:SetAttribute("Hinge", cf)
+		local deck = part("Deck", Vector3.new(gap.w, 2.5, len), cf * CFrame.new(0, -1.65, -len / 2), "b4b0a8", leaf)
+		deck.Material = Enum.Material.Concrete
+		part("Asphalt", Vector3.new(gap.w - 4, 0.4, len), cf * CFrame.new(0, -0.2, -len / 2), "45484d", leaf).Material =
+			Enum.Material.Asphalt
+		for d = 4, len - 4, 9 do -- the centre line's dashes
+			part("Dash", Vector3.new(0.6, 0.05, 4.5), cf * CFrame.new(0, 0.02, -d - 2.25), "f2f2f2", leaf).CanCollide =
+				false
+		end
+		part("Stripe", Vector3.new(gap.w - 4, 0.06, 1.2), cf * CFrame.new(0, 0.03, -len + 0.7), "f2c40f", leaf).CanCollide =
+			false
+		for _, side in { 1, -1 } do
+			local x = side * (gap.w / 2 + 0.4)
+			part("Girder", Vector3.new(0.6, 6, len), cf * CFrame.new(x, -1, -len / 2), "c8322d", leaf)
+			part("Cap", Vector3.new(1.2, 0.6, len), cf * CFrame.new(x, 2.2, -len / 2), "f2f2f2", leaf).CanCollide =
+				false
+			local foot = Instance.new("Attachment")
+			foot.Name = "Foot" .. side
+			foot.Position = deck.CFrame:PointToObjectSpace((cf * CFrame.new(x, 1, -15)).Position)
+			foot.Parent = deck
+		end
+		leaf.PrimaryPart = deck
+		leaf.Parent = bridge
+		-- balance arms on the towers' pivot blocks (art/map/landmarks/harbour.py): 34.8 over the deck, beside it
+		for _, side in { 1, -1 } do
+			local pivot = hinge + across * side * (gap.w / 2 + 4.5) + Vector3.new(0, 34.8, 0)
+			local acf = CFrame.lookAt(pivot, pivot + toMid)
+			local arm = Instance.new("Model")
+			arm.Name = "Arm" .. i .. (if side > 0 then "R" else "L")
+			arm:SetAttribute("Hinge", acf)
+			local beam = part("Beam", Vector3.new(2.2, 2.6, 30), acf * CFrame.new(0, 1.8, -1), "c8322d", arm)
+			beam.CanCollide = false
+			part("Weight", Vector3.new(7, 7, 6), acf * CFrame.new(0, -3.2, 12), "3a3a40", arm).CanCollide = false
+			for _, y in { -5.2, -1.2 } do
+				part("Band", Vector3.new(7.3, 1, 6.3), acf * CFrame.new(0, y, 12), "f2c40f", arm).CanCollide = false
+			end
+			local top = Instance.new("Attachment")
+			top.Name = "Top"
+			top.Position = beam.CFrame:PointToObjectSpace((acf * CFrame.new(0, 0.6, -15)).Position)
+			top.Parent = beam
+			local chain = Instance.new("RopeConstraint") -- drawn between the moving parts; anchored, so no pull
+			chain.Attachment0, chain.Attachment1 = top, deck:FindFirstChild("Foot" .. side) :: Attachment
+			chain.Length = (top.WorldPosition - chain.Attachment1.WorldPosition).Magnitude
+			chain.Visible, chain.Thickness, chain.Color = true, 0.5, BrickColor.new("Black")
+			chain.Parent = beam
+			arm.PrimaryPart = beam
+			arm.Parent = bridge
+		end
+		-- a barrier 12 back from the gap on the approach side, and a flashing lamp on its post
+		local postAt = hinge - toMid * 12 - across * (gap.w / 2 - 1)
+		part("Post", Vector3.new(1.2, 5, 1.2), CFrame.new(postAt + Vector3.new(0, 2.5, 0)), "f2f2f2", bridge)
+		local lamp =
+			part("Lamp", Vector3.new(1.6, 1.6, 1.6), CFrame.new(postAt + Vector3.new(0, 5.8, 0)), "5a1010", bridge)
+		lamp.CanCollide = false
+		CollectionService:AddTag(lamp, "DrawbridgeLamp")
+		local bcf = CFrame.lookAt(postAt + Vector3.new(0, 4.2, 0), postAt + Vector3.new(0, 4.2, 0) + across)
+		local boom = Instance.new("Model")
+		boom.Name = "Boom" .. i
+		boom:SetAttribute("Hinge", bcf)
+		local bl = gap.w - 6
+		local pole = part("Pole", Vector3.new(0.8, 0.8, bl), bcf * CFrame.new(0, 0, -bl / 2), "f2f2f2", boom)
+		pole.CanCollide = false
+		for d = 2, bl - 2, 6 do
+			part("Band", Vector3.new(0.9, 0.9, 3), bcf * CFrame.new(0, 0, -d - 1.5), "d42a2a", boom).CanCollide = false
+		end
+		boom.PrimaryPart = pole
+		boom:PivotTo(bcf * CFrame.Angles(math.pi / 2, 0, 0) * bcf:ToObjectSpace(pole.CFrame)) -- up: the road is open
+		boom:SetAttribute("Rest", math.pi / 2)
+		boom.Parent = bridge
+	end
+	bridge.Parent = world
 
 	-- road art (art/map/world_roads.py, File > Import 3D of art/export/world_roads.fbx): the meshes are the look,
 	-- the slabs above stay as invisible collision
@@ -570,6 +664,38 @@ function WorldBuilder.build(offset: Vector3?)
 	scenery.Name = "Scenery"
 	scenery.Parent = world
 	local sceneryData = require((folder:FindFirstChild("Scenery") :: ModuleScript):Clone())
+	-- a raised road (world_export.LIFTS) is carved in after the scenery was placed: nothing in its corridor
+	local function nearLift(x: number, z: number, pad: number): boolean
+		for _, r in plan.roads do
+			if r.lift then
+				local p = r.p
+				for i = 1, #p // 3 - 1 do
+					local ax, az, bx, bz = p[i * 3 - 2], p[i * 3], p[i * 3 + 1], p[i * 3 + 3]
+					local dx, dz = bx - ax, bz - az
+					local t = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-6), 0, 1)
+					if math.hypot(x - (ax + dx * t), z - (az + dz * t)) < r.w / 2 + pad then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	local keptProps, keptSites = {}, {}
+	for _, pr in sceneryData.props do
+		if not nearLift(pr.p[1], pr.p[3], 30) then
+			table.insert(keptProps, pr)
+		end
+	end
+	for _, st in sceneryData.sites or {} do
+		if not (nearLift(st.at[1], st.at[2], 45) or nearLift(st.door[1], st.door[3], 45)) then
+			table.insert(keptSites, st)
+		end
+	end
+	print(
+		`World scenery: {#sceneryData.props - #keptProps} props and {#(sceneryData.sites or {}) - #keptSites} sites cleared off the raised roads`
+	)
+	sceneryData.props, sceneryData.sites = keptProps, keptSites
 	placeProps(sceneryData, scenery, "scenery")
 	-- rural businesses and farms (world_scenery.rural_sites): a gravel drive, a yard and a lettered sign at the road;
 	-- their doors become Countryside addresses below

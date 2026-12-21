@@ -64,6 +64,56 @@ class Kit:
             self.boxes.append([round(v, 3) for v in (*c, r * 1.6, h, r * 1.6, 0, 0, -1)])
 
 
+# the rooftop run (Master Plan stage 1): steel skybridges between Downtown's low flat roofs (under 7 floors: towers have
+# crowns), a loop from the spiral car park's top deck with two climbs off it. Pairs of plan building indices, "P" the car park
+ROOF_RUN = [("P", 121), (121, 120), (120, 59), (59, 62), (62, 120), (62, 61), (121, 7)]
+
+
+def rooftop_run(kit, plan, carpark):
+    from shapely import Point, Polygon
+    from shapely.ops import nearest_points
+
+    cx, cy, cz = carpark["p"]
+    roofs = {"P": (Point(cx, cz).buffer(29.5), cy + 36.6 + 1.2)}  # spiral(): 3 turns of 12, deck top 1.2 over
+
+    def roof(i):
+        if i not in roofs:
+            b = plan["buildings"][i]
+            c = b["c"]
+            poly = Polygon([(c[j], c[j + 1]) for j in range(0, len(c), 2)])
+            top = b["y"] + b["h"] + 0.9  # world_buildings.block(): the roof slab's top
+            roofs[i] = (poly, top)
+            # the plan block (collision) stops 0.9 under the slab: a pad at the slab's top, so riders roll level
+            ax, az = c[2] - c[0], c[3] - c[1]
+            ln = math.hypot(ax, az)
+            kit.boxes.append([round(v, 3) for v in (poly.centroid.x, top - 0.5, poly.centroid.y, math.dist((c[0], c[1]), (c[6], c[7])), 1.0, ln, ax / ln, 0, az / ln)])
+        return roofs[i]
+
+    for a, b in ROOF_RUN:
+        (pa, ha), (pb, hb) = roof(a), roof(b)
+        qa, qb = nearest_points(pa, pb)
+        dx, dz = qb.x - qa.x, qb.y - qa.y
+        gap = math.hypot(dx, dz)
+        ux, uz = dx / gap, dz / gap
+        x0, z0, x1, z1 = qa.x - ux * 5, qa.y - uz * 5, qb.x + ux * 5, qb.y + uz * 5  # 5 onto each roof
+        y0, y1 = ha + 0.1, hb + 0.1
+        ln = math.dist((x0, y0, z0), (x1, y1, z1))
+        f = ((x1 - x0) / ln, (y1 - y0) / ln, (z1 - z0) / ln)
+        mid = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        kit.box((mid[0], mid[1] - 0.6, mid[2]), (10, 1.2, ln), f, "charcoal")  # deck
+        kit.box((mid[0], mid[1] + 0.01, mid[2]), (0.5, 0.05, ln - 2), f, "yellow", collide=False)  # centre line
+        vx, vz = -uz, ux
+        for side in (1, -1):
+            sx, sz = vx * side * 5.3, vz * side * 5.3
+            kit.box((mid[0] + sx, mid[1] + 1.6, mid[2] + sz), (0.4, 0.4, ln), f, "steel")  # handrail
+            kit.box((mid[0] + sx, mid[1] - 1.5, mid[2] + sz), (0.6, 3.0, ln - 8), f, "red", collide=False)  # side girder
+            for k in range(int(ln // 6) + 1):
+                t = min(k * 6, ln) / ln
+                px, py, pz = x0 + (x1 - x0) * t + sx, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + sz
+                kit.box((px, py + 0.8, pz), (0.3, 1.6, 0.3), (ux, 0, uz), "steel", collide=False)  # posts
+        print(f"  rooftop run {a}-{b}: {gap:.0f} across, {hb - ha:+.1f} studs")
+
+
 def grid_dir(plan, x, z):
     """Direction (x, z) of the nearest road: landmarks line up with the street grid."""
     best = None
@@ -534,6 +584,7 @@ def main():
                 parcel_tower(kit, l, plan)
             elif l["k"] == "spiral":
                 spiral(kit, l, plan, [r for r in roads if r.kind != "motorway"])
+                rooftop_run(kit, plan, l)
             elif l["k"] == "subway":
                 subway(kit, l, plan)
             elif l["n"] in built:
