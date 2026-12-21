@@ -732,28 +732,33 @@ def farm_fields(ok, rng):
 
 
 def ponds_in(H, free, mat, rng, count=16):
-    """Small ponds in open hollows: one water level, a pebble-and-grass shore."""
+    """Small ponds on near-level open ground: one water level, the ground easing down to it. Each pond works in a
+    window around it: (x, z, r, level, (j0, j1, i0, i1), inside, studs past the edge)."""
     out = []
-    jj, ii = np.mgrid[0:N, 0:N]
-    cand = np.argwhere((free >= 0.99) & np.isin(mat, (0, 8, 9)))
+    W = 14  # cells either side: 50-stud ponds and a 40-stud bowl fit
+    gz, gx = np.gradient(H, CELL)
+    level_ground = np.hypot(gx, gz) < 0.05
+    cand = np.argwhere((free >= 0.99) & np.isin(mat, (0, 8, 9)) & level_ground)
     rng.shuffle(cand)
     for j, i in cand:
         if len(out) >= count:
             break
         x, z = i * CELL, j * CELL
-        if any(math.dist((x, z), (p[0], p[1])) < 450 for p in out):
+        if any(math.dist((x, z), (p[0], p[1])) < 450 for p in out) or not (W <= j < N - W and W <= i < N - W):
+            continue
+        if free[j - 10 : j + 11, i - 10 : i + 11].min() < 0.99:
             continue
         r = rng.uniform(26, 50)
-        if not free[max(0, j - 10) : j + 11, max(0, i - 10) : i + 11].min() >= 0.99:
-            continue
+        jj, ii = np.mgrid[j - W : j + W + 1, i - W : i + W + 1]
         ang = np.arctan2(jj - j, ii - i)
         edge = r * (1 + 0.22 * np.sin(3 * ang + rng.uniform(0, 6)) + 0.12 * np.sin(5 * ang + rng.uniform(0, 6)))
-        dist = np.hypot(ii - i, jj - j) * CELL
-        inside, ring = dist < edge, (dist >= edge) & (dist < edge + 2 * CELL)
-        level = float(H[ring].min()) - 0.5
-        if level < 4:
-            continue
-        out.append((x, z, r, level, inside, ring))
+        past = np.hypot(ii - i, jj - j) * CELL - edge
+        hw = H[j - W : j + W + 1, i - W : i + W + 1]
+        ring = (past >= 0) & (past < 2 * CELL)
+        level = float(hw[ring].min()) - 0.5
+        if level < 4 or hw[ring].max() - level > 9:
+            continue  # only on near-level ground: on a slope the uphill side was a cut wall
+        out.append((x, z, r, level, (j - W, j + W + 1, i - W, i + W + 1), past < 0, past))
     return out
 
 
@@ -809,14 +814,17 @@ def landscape(H, mat, sea, wet, roads, footprints, landmarks):
     mat = np.where(np.isin(mat, (0, 8)) & (free > 0.5) & ~farm & fleck, MAT["wheat"], mat)
 
     ponds = ponds_in(H, free * ~farm, mat, rng)
-    for x, z, r, level, inside, ring in ponds:
-        H = np.where(inside, level - 8, H)
-        mat = np.where(inside, MAT["riverbed"], mat)
-        H = np.where(ring, np.clip(H, level + 0.8, level + 3), H)
-        mat = np.where(ring & (rng.random((N, N)) < 0.5), MAT["pebble"], np.where(ring, MAT["grass"], mat))
+    for x, z, r, level, (j0, j1, i0, i1), inside, past in ponds:
+        hw, mw = H[j0:j1, i0:i1], mat[j0:j1, i0:i1]  # views: writes land in H and mat
+        hw[inside] = level - 8
+        mw[inside] = MAT["riverbed"]
+        bowl = (past >= 0) & (past < 40)  # the ground eases down to the water over 40 studs
+        hw[bowl] = np.minimum(hw[bowl], level + 0.8 + past[bowl] * 0.2)
+        shore = (past >= 0) & (past < 2 * CELL)
+        mw[shore] = np.where(rng.random(shore.sum()) < 0.5, MAT["pebble"], MAT["grass"])
     np.savez_compressed(FIELDS_OUT, ids=ids.astype(np.uint16), crop_ids=np.array(list(crop), int),
                         crop_names=np.array(list(crop.values())), angles=np.array([angle[f] for f in crop]),
-                        ponds=np.array([(x, z, r, level) for x, z, r, level, _, _ in ponds]))
+                        ponds=np.array([(x, z, r, level) for x, z, r, level, _, _, _ in ponds]))
     print(f"landscape: {len(crop)} fields ({', '.join(f'{n} {list(crop.values()).count(n)}' for n, _ in CROPS)}), {len(ponds)} ponds")
     return H, mat
 

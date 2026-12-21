@@ -163,9 +163,9 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
 
     # ponds: reeds (bushes) and a tree or two round the rim
     for x, z, r, level in data["ponds"].tolist():
-        for k in range(int(2 * math.pi * (r + 6) / 9)):
-            a = k * 9 / (r + 6)
-            px, pz = x + math.cos(a) * (r + 5), z + math.sin(a) * (r + 5)
+        for k in range(int(2 * math.pi * (r + 12) / 9)):
+            a = k * 9 / (r + 12)
+            px, pz = x + math.cos(a) * (r + 11), z + math.sin(a) * (r + 11)  # past the 8 studs kept clear of water
             if rng.random() < 0.45 and free(px, pz, 2):
                 put("Street_Bush", px, pz, 0.9 + 0.5 * rng.random(), sink=0.3)
                 take(px, pz, 2)

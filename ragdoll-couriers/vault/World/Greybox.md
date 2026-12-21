@@ -303,7 +303,7 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
 - Checked: Plan.luau (every road and bridge) is byte-identical, nothing under a building, plaza or set piece moved,
   and the largest change near anything built is a 3-stud lower riverbank at Port City.
 
-### Diverse landscape (21 Dec 2026)
+### Diverse landscape (21 Dec 2026; baked, saved as place version 49)
 - Terrain codes 12 (Basalt, wheat gold dcb446: wheat fields and wildflower flecks) and 13 (CrackedLava, ploughed
   earth 8b5e3c). Only Basalt and CrackedLava were free: every other spare material is used by parts, and the
   cartoon override would flatten them.
@@ -311,7 +311,8 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
   clear of roads and anything built: wheat, ploughed earth with green shoots, green rows, pasture, orchards and
   flower strips, each with a hedgerow strip on its edges. Stripes are 16 studs (2 cells): at 8 the voxel colour
   blending smudged them. Green rows sit on brown soil: two greens read as one in Studio's light. Fields roll gently (relief at 35%). Golden dry grass
-  (sandstone) on high sun-facing slopes, buttercup flecks in some meadows, 16 ponds in open hollows.
+  (sandstone) on high sun-facing slopes, buttercup flecks in some meadows, 8 ponds on near-level open ground
+  (the ground eases down to the water over 40 studs: dug into a slope, the first try left a cut wall).
   Writes `art/export/world_fields.npz` (field ids, crops, angles, ponds) for the scenery.
 - `world_scenery.py`: 22 farmsteads (a house facing the nearest lane, a barn beside it), orchards on a grid, field
   edges as hedges scaled 1.4 on every border cell (1.0 left gaps: dashes) with the odd hedgerow tree, or open; reeds
