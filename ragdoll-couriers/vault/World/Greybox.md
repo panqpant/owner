@@ -280,7 +280,7 @@ meshes load on a live server (the import warned it couldn't grant the experience
 
 **Streets:** run `world_streets.py downtown`. Without the argument it fills all 12 districts and triples the traffic.
 
-### Landscape, base pass (21 Dec 2026; pipeline only, not yet baked in Studio)
+### Landscape, base pass (21 Dec 2026; baked, saved as place version 47)
 Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land should be beautiful, not filled).
 - **Terrain encoding is now 4 material bits:** value = round((H+100)*2)*16 + mat. Decoders: WorldBuilder,
   `world_roads.load_terrain`, `tools/survey/empty_land.py`. New codes 8 (meadow, Limestone, 86d05a) and 9 (deeper
@@ -293,8 +293,8 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
   1,889 broadleaf copse trees, rocks on slopes, boulders and 30 lone huts. WorldBuilder places them under
   `workspace.World.Scenery` with the street props' loop (now scaled per prop).
 
-### River banks (21 Dec 2026; pipeline only, not yet baked)
-- Terrain codes 10 (pebble shore, Salt c9bfae: Pebble is not a terrain material) and 11 (quay stone, Slate a8a29a).
+### River banks (21 Dec 2026; baked, saved as place version 47)
+- Terrain codes 10 (pebble shore, Salt a89c86: Pebble is not a terrain material) and 11 (quay stone, Slate a8a29a).
 - Out of town, the first cell from the water is a pebble shore and the bank rises gently over 3 cells (never
   within 60 studs of a road, so road verges keep their ground). Lowland stretches clear of roads widen and narrow
   with noise. Mountain streams and the lake are left as they were.

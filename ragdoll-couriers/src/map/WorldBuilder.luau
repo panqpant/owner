@@ -35,7 +35,7 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
 	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
 	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
-	[Enum.Material.Salt] = "c9bfae", -- river shore
+	[Enum.Material.Salt] = "a89c86", -- river shore: pebble grey-brown (paler read as white)
 	[Enum.Material.Slate] = "a8a29a", -- quay stone, as the quay roads' walls
 }
 local ROAD_LOOK = {
