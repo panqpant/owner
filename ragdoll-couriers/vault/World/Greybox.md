@@ -279,3 +279,16 @@ tick for a 101-mesh file but put nothing in the place; split into three files it
 meshes load on a live server (the import warned it couldn't grant the experience access).
 
 **Streets:** run `world_streets.py downtown`. Without the argument it fills all 12 districts and triples the traffic.
+
+### Landscape, base pass (21 Dec 2026; pipeline only, not yet baked in Studio)
+Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land should be beautiful, not filled).
+- **Terrain encoding is now 4 material bits:** value = round((H+100)*2)*16 + mat. Decoders: WorldBuilder,
+  `world_roads.load_terrain`, `tools/survey/empty_land.py`. New codes 8 (meadow, Limestone, 86d05a) and 9 (deeper
+  green, Mud, 58a83c).
+- `world_export.landscape()`: rolling relief (600-stud waves of 24, 200-stud of 7) and the meadow patches, only where
+  the land is more than 70 studs from roads, buildings, plazas, set pieces and water (full by about 160), so nothing
+  built moves. Measured against the last bake: within 20 studs of anything made, 20 cells moved, all at the lake.
+- The lake is flat water again (it had turned to rock): it fills to its contour on the slope, the dam end is held.
+- `art/map/world_scenery.py` writes `World/Scenery.luau`: 3,457 pines (scaled 1.6-3x) in belts with glades,
+  1,889 broadleaf copse trees, rocks on slopes, boulders and 30 lone huts. WorldBuilder places them under
+  `workspace.World.Scenery` with the street props' loop (now scaled per prop).

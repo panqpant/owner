@@ -33,7 +33,8 @@ SEA_FLOOR = -26
 FLOOR_STUDS = 10
 OUT = "src/map/World"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-MAT = {"grass": 0, "leafy": 1, "sand": 2, "sandstone": 3, "rock": 4, "snow": 5, "seabed": 6, "riverbed": 7}
+MAT = {"grass": 0, "leafy": 1, "sand": 2, "sandstone": 3, "rock": 4, "snow": 5, "seabed": 6, "riverbed": 7,
+       "meadow": 8, "deep": 9}  # 8, 9: the open land's lighter and deeper greens (landscape())
 ORDER = ["motorway", "avenue", "street", "quay", "lane", "cobble", "alley", "trail"]  # grading priority
 
 
@@ -102,6 +103,23 @@ def base_terrain(sheets):
     sea = land < 0.5
     wet = (water > 0.5) & ~sea
     H = np.where(wet, F - 12, H)  # rivers and lakes: bed 12 under the field, water to 4 under it
+    # Lakes are flat: one water level, the bed 8 under it. Following the sloping field they stood as steps of voxel
+    # water, and the dry-gully rule then turned the whole lake to rock. The lake sits on a mountainside (125 studs
+    # of fall across it), so it fills to its contour like a real one: water only where the ground is under the
+    # level, dry shore above it, and the low end dammed (the draft's dam and spillway).
+    lake, shore = np.zeros((N, N), bool), np.zeros((N, N), bool)
+    for pond in (w.LAKE, w.TARN):
+        im = Image.new("L", (N, N), 0)
+        ImageDraw.Draw(im).polygon([(x * w.UNIT / CELL, z * w.UNIT / CELL) for x, z in w.catmull(pond, closed=True)], fill=255)
+        mine = (np.asarray(im) > 0) & wet
+        level = float(np.percentile(F[mine], 35))
+        water = mine & (F < level + 6)
+        H = np.where(water, level - 8, H)
+        H = np.where(mine & ~water, F, H)
+        dam = (blur(water.astype(float), 3) > 0.02) & ~water & ~sea
+        H = np.where(dam, np.maximum(H, level + 1.5), H)
+        lake |= water
+        shore |= mine & ~water
     near_wet = blur(wet.astype(float), 1.5) > 0.05
     H = np.where(near_wet & ~wet & ~sea, np.maximum(H, F - 3), H)  # banks stand above the water
     H = np.where(~sea & ~wet, np.maximum(H, 1.5), H)  # no dry land under sea level
@@ -111,8 +129,8 @@ def base_terrain(sheets):
         mat = np.where(sample(F_[name], xs, zs) > 0.5, MAT[key], mat)
     mat = np.where(tf > 0.5, MAT["grass"], mat)
     mat = np.where(sea, MAT["seabed"], mat)
-    mat = np.where(wet, MAT["riverbed"], mat)
-    return H, F, mat, sea, wet
+    mat = np.where(wet & ~shore, MAT["riverbed"], mat)
+    return H, F, mat, sea, wet, lake
 
 
 def clear_of_roads(plazas, roads, squares):
@@ -622,10 +640,53 @@ def outline_squares(squares, roads, buildings):
 
 
 # ---------------------------------------------------------------- export
+def smooth_noise(wavelength, seed):
+    """Zero-centred noise in [-1, 1] with features about `wavelength` studs across, on the terrain grid."""
+    k = max(2, int(EXTENT / wavelength) + 2)
+    g = np.random.default_rng(seed).random((k, k)).astype(np.float32)
+    im = Image.fromarray(g, "F").resize((N, N), Image.BICUBIC)
+    return np.clip(np.asarray(im) * 2 - 1, -1, 1)
+
+
+RELIEF = ((600, 24), (200, 7))  # (wavelength, amplitude) studs: rolling meadows, then hummocks on them
+NEAR, FAR = 70, 160  # studs from anything made where the relief starts, and where it's full
+
+
+def landscape(H, mat, sea, wet, roads, footprints, landmarks):
+    """The open land: rolling relief and patches of lighter and deeper green (vault/Plans/Landscape Plan.md).
+    Nothing within NEAR studs of a road, building, plaza, set piece or water moves or changes colour, so the road
+    meshes, verges and everything placed stay where they are."""
+    occ = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(occ)
+    for r in roads:
+        p = r["p"]
+        d.line([(p[i] / CELL, p[i + 2] / CELL) for i in range(0, len(p), 3)], fill=255, width=max(1, round((r["w"] + 2 * NEAR) / CELL)))
+    for c in footprints:
+        pts = [(c[i] / CELL, c[i + 1] / CELL) for i in range(0, len(c), 2)]
+        d.polygon(pts, fill=255)
+        d.line(pts + pts[:1], fill=255, width=round(2 * NEAR / CELL))
+    for l in landmarks:
+        x, _, z = l["p"]
+        rr = (l["r"] + NEAR) / CELL
+        d.ellipse([x / CELL - rr, z / CELL - rr, x / CELL + rr, z / CELL + rr], fill=255)
+    near_water = blur((wet | sea).astype(float), NEAR / CELL / 2) > 0.02
+    free = ((np.asarray(occ) == 0) & ~near_water & ~sea & ~wet).astype(float)
+    free = np.clip(blur(free, (FAR - NEAR) / CELL / 3) * 2 - 1, 0, 1) * free  # 0 at NEAR, 1 by about FAR
+    green = np.isin(mat, (0, 1))
+    relief = sum(a * smooth_noise(wl, 40 + k) for k, (wl, a) in enumerate(RELIEF))
+    H = np.where(green, H + relief * free, H)
+    H = np.where(free > 0, np.maximum(H, 1.5), H)  # only where the relief moved it: road cuttings stay as carved
+    patch = smooth_noise(300, 50) + relief / 40  # crests are a little lighter
+    open_grass = (mat == 0) & (free > 0.3)
+    mat = np.where(open_grass & (patch > 0.3), MAT["meadow"], mat)
+    mat = np.where(open_grass & (patch < -0.35), MAT["deep"], mat)
+    return H, mat
+
+
 def encode_rows(H, mat):
     rows = []
     for j in range(N):
-        v = np.clip(np.round((H[j] + 100) * 2), 0, 4095).astype(int) * 8 + mat[j]
+        v = np.clip(np.round((H[j] + 100) * 2), 0, 16383).astype(int) * 16 + mat[j]
         rows.append("".join(ALPHABET[x >> 12] + ALPHABET[(x >> 6) & 63] + ALPHABET[x & 63] for x in v))
     return rows
 
@@ -637,7 +698,7 @@ def main():
     for name, s in sheets.items():
         g = sp.generate(s, land)
         gens[name] = g
-    H, F, mat, sea, wet = base_terrain(sheets)
+    H, F, mat, sea, wet, lake = base_terrain(sheets)
     roads = untangle(collect_roads(sheets, gens))
     Fg0 = Grid(F)
     graded = grade_roads(roads, Fg0, sea, wet)
@@ -649,7 +710,7 @@ def main():
     mat = np.where(steep & np.isin(mat, (0, 1, 5)), 4, mat)
     # streams down steep ground can't hold voxel water (it stands up as a wall): a dry rocky gully there
     fz_, fx_ = np.gradient(F, CELL)
-    mat = np.where((mat == 7) & (np.hypot(fx_, fz_) > 0.15), 4, mat)
+    mat = np.where((mat == 7) & (np.hypot(fx_, fz_) > 0.15) & ~lake, 4, mat)
     ground = Grid(H)
 
     # buildings: every sheet's, minus any that overlaps a road or an earlier sheet's building
@@ -728,6 +789,7 @@ def main():
     squares = outline_squares(squares, out_roads, buildings)
     plazas = clear_of_roads(plazas, out_roads, squares)
 
+    H, mat = landscape(H, mat, sea, wet, out_roads, [b["c"] for b in buildings] + [p["p"] for p in plazas] + [q["p"] for q in squares], landmarks)
     os.makedirs(OUT, exist_ok=True)
     rows = encode_rows(H, mat)
     per = math.ceil(N / 6)

@@ -36,7 +36,7 @@ STEP = 4.0
 RANK = {"motorway": 0, "avenue": 1, "street": 2, "quay": 2, "cobble": 3, "lane": 3, "alley": 4, "trail": 5}
 SURFACE = {"cobble": "stone", "trail": "tan"}  # quays are asphalt: pale concrete read as pavement with cars on it
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "sand"}  # riverbanks: sand, not mud
+VERGE = {0: "grass", 1: "darkgreen", 2: "sand", 3: "tan", 4: "stone", 5: "white", 6: "sand", 7: "sand", 8: "grass", 9: "grass"}  # riverbanks: sand, not mud
 LIMIT = 19000  # Roblox imports up to 20k triangles per mesh
 
 
@@ -61,8 +61,8 @@ def load_terrain(plan):
                 for i in range(n):
                     a, b, c = row[i * 3 : i * 3 + 3]
                     v = look[a] * 4096 + look[b] * 64 + look[c]
-                    ms.append(v % 8)
-                    hs.append((v // 8) / 2 - 100)
+                    ms.append(v % 16)
+                    hs.append((v // 16) / 2 - 100)
                 H.append(hs)
                 M.append(ms)
     assert len(H) == n, len(H)

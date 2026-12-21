@@ -398,7 +398,7 @@ def pave_and_parks(plan, mine, roads, index, spots, ground, rng, props):
     paved, park = [], []
     for (i, j) in near:
         x, z = i * cell, j * cell
-        if not (0 <= i < n and 0 <= j < n) or ground(x, z)[1] not in (0, 1):
+        if not (0 <= i < n and 0 <= j < n) or ground(x, z)[1] not in (0, 1, 8, 9):
             continue
         by_road = bool(index.covering(x, z, None, 12))
         by_building = any(in_quad(x, z, b["c"], 10) for b in spots.blds.get((int(x // 40), int(z // 40)), ()))

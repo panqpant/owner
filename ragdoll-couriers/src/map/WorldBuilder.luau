@@ -19,6 +19,8 @@ local MATERIALS = {
 	[5] = Enum.Material.Snow,
 	[6] = Enum.Material.Sand, -- seabed, water to 0
 	[7] = Enum.Material.Ground, -- riverbed, water 8 above it
+	[8] = Enum.Material.Limestone, -- meadow: the open land's lighter green
+	[9] = Enum.Material.Mud, -- meadow: the deeper green
 }
 local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Grass] = "6cc04a", -- grass
@@ -29,6 +31,8 @@ local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
 	[Enum.Material.Snow] = "f4f4f8", -- white
 	[Enum.Material.Ground] = "e8d39a", -- riverbed shows on open banks: sand, as the old map's shores
 	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
+	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
+	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
 }
 local ROAD_LOOK = {
 	motorway = { "3a3d42", Enum.Material.Asphalt },
@@ -191,7 +195,7 @@ function WorldBuilder.build(offset: Vector3?)
 	world:SetAttribute("Edge", extent / 2 - 50) -- Courier.client turns vehicles back past this
 	world.Parent = workspace
 
-	-- terrain grid: 3 characters per cell, value = round((height + 100) * 2) * 8 + material
+	-- terrain grid: 3 characters per cell, value = round((height + 100) * 2) * 16 + material
 	local lookup = {}
 	for i = 1, 64 do
 		lookup[string.byte(ALPHA, i)] = i - 1
@@ -205,8 +209,8 @@ function WorldBuilder.build(offset: Vector3?)
 				local a, b, c = string.byte(row, i * 3 + 1, i * 3 + 3)
 				local v = lookup[a] * 4096 + lookup[b] * 64 + lookup[c]
 				k += 1
-				M[k] = v % 8
-				H[k] = (v // 8) / 2 - 100
+				M[k] = v % 16
+				H[k] = (v // 16) / 2 - 100
 			end
 		end
 	end
@@ -271,7 +275,7 @@ function WorldBuilder.build(offset: Vector3?)
 					local c = cellAt(x, z)
 					local m = M[c]
 					local top = if m == 6 then 0 elseif m == 7 then H[c] + 8 else -math.huge
-					local mat = if paved[c] and m <= 1 then Enum.Material.Pavement else MATERIALS[m]
+					local mat = if paved[c] and (m <= 1 or m >= 8) then Enum.Material.Pavement else MATERIALS[m]
 					hs[ix][iz], lows[ix][iz], tops[ix][iz], mats[ix][iz] = h, low, top, mat
 					ylo = math.min(ylo, low)
 					yhi = math.max(yhi, h, top)
@@ -500,34 +504,51 @@ function WorldBuilder.build(offset: Vector3?)
 	street.Name = "Street"
 	street.Parent = world
 	local kit = cityAssets
-	local placedProps, missingProps = 0, {}
-	for i, pr in streets.props do
-		local template = kit and kit:FindFirstChild(pr.a)
-		if not (template and template:IsA("Model")) then
-			missingProps[pr.a] = true
-			continue
-		end
-		local model = template:Clone()
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Anchored = true
+	local function placeProps(set, parent: Instance, label: string)
+		local placedProps, missingProps = 0, {}
+		for i, pr in set.props do
+			local template = kit and kit:FindFirstChild(pr.a)
+			if not (template and template:IsA("Model")) then
+				missingProps[pr.a] = true
+				continue
+			end
+			local model = template:Clone()
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			local s = pr.s or 1
+			if s ~= 1 then
+				model:ScaleTo(model:GetScale() * s)
+			end
+			local c = set.centres[pr.a]
+			local target = CFrame.new(origin + Vector3.new(pr.p[1], pr.p[2], pr.p[3]))
+				* CFrame.Angles(0, math.rad(pr.r), 0)
+			-- the model's bounding box lands where the kit puts the asset, whatever pivot the importer gave it
+			model:PivotTo(
+				(target * CFrame.new(c[1] * s, c[2] * s, c[3] * s))
+					* model:GetBoundingBox():Inverse()
+					* model:GetPivot()
+			)
+			model.Parent = parent
+			placedProps += 1
+			if i % 300 == 0 then
+				task.wait()
 			end
 		end
-		local c = streets.centres[pr.a]
-		local target = CFrame.new(origin + Vector3.new(pr.p[1], pr.p[2], pr.p[3])) * CFrame.Angles(0, math.rad(pr.r), 0)
-		-- the model's bounding box lands where the kit puts the asset, whatever pivot the importer gave it
-		model:PivotTo((target * CFrame.new(c[1], c[2], c[3])) * model:GetBoundingBox():Inverse() * model:GetPivot())
-		model.Parent = street
-		placedProps += 1
-		if i % 300 == 0 then
-			task.wait()
+		local missingNames = {}
+		for name in missingProps do
+			table.insert(missingNames, name)
 		end
+		print(`World {label}: {placedProps} props placed; missing from CityAssets: {table.concat(missingNames, ", ")}`)
 	end
-	local missingNames = {}
-	for name in missingProps do
-		table.insert(missingNames, name)
-	end
-	print(`World street: {placedProps} props placed; missing from CityAssets: {table.concat(missingNames, ", ")}`)
+	placeProps(streets, street, "street")
+	-- the open land's pines, copses, rocks and huts (art/map/world_scenery.py)
+	local scenery = Instance.new("Folder")
+	scenery.Name = "Scenery"
+	scenery.Parent = world
+	placeProps(require((folder:FindFirstChild("Scenery") :: ModuleScript):Clone()), scenery, "scenery")
 
 	-- plazas, parks and yards: flat polygons as wedge fans
 	local plazas = Instance.new("Folder")
