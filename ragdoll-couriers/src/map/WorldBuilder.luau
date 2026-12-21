@@ -80,6 +80,7 @@ local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all
 	"beach",
 	"snowpeak",
 	"peaks", -- the mountain set pieces (landmarks/peaks.py): dam, mine head, falls, lookout
+	"airfield", -- Dust Creek Airfield (landmarks/airfield.py): runway, apron, hangars, tower, drop zone
 }
 local SHEET_DISTRICT = { -- plan sheets onto Config.Districts (level unlocks) until the districts are redone
 	downtown = "Downtown",
@@ -806,7 +807,7 @@ function WorldBuilder.build(offset: Vector3?)
 	end
 	-- set pieces (art/map/world_landmarks.py): meshes, invisible collision boxes, and the blocks they replace hidden
 	local blockers: { BasePart } = {} -- every set piece's collision boxes
-	local peakBlockers: { BasePart } = {} -- the mountain set pieces' (they stand among the scenery's trees)
+	local peakBlockers: { BasePart } = {} -- the mountain and airfield pieces' (they stand among the scenery)
 	local pieceDoors = {} -- set pieces' doors (landmarks/peaks.py): Mountain addresses, made with the others below
 	for _, district in DISTRICTS do
 		local title = string.gsub(district, "(%a)(%w*)_?", function(a: string, rest: string)
@@ -833,7 +834,7 @@ function WorldBuilder.build(offset: Vector3?)
 			)
 			hit.Transparency = 1
 			table.insert(blockers, hit)
-			if district == "peaks" then
+			if district == "peaks" or district == "airfield" then
 				table.insert(peakBlockers, hit)
 			end
 		end
@@ -905,6 +906,14 @@ function WorldBuilder.build(offset: Vector3?)
 		end
 		for _, d in set.doors or {} do
 			table.insert(pieceDoors, d)
+		end
+		for _, c in set.fill or {} do -- ground banked up under paving (the airfield), in the ground's own material
+			local at = origin + Vector3.new(c[1], c[2], c[3])
+			workspace.Terrain:FillBlock(
+				CFrame.lookAt(at, at + Vector3.new(c[7], c[8], c[9])),
+				Vector3.new(c[4], c[5], c[6]),
+				MATERIALS[M[cellAt(c[1], c[3])]] or Enum.Material.Grass
+			)
 		end
 		for _, c in set.carve or {} do -- terrain above hub decks
 			local at = origin + Vector3.new(c[1], c[2], c[3])
@@ -979,7 +988,7 @@ function WorldBuilder.build(offset: Vector3?)
 			trees += 1
 		end
 	end
-	print(`World set pieces: {trees} scenery props cleared from the mountain set pieces`)
+	print(`World set pieces: {trees} scenery props cleared from the mountain and airfield set pieces`)
 	for _, h in plan.hubs do
 		local m = part(
 			h.n,
@@ -1049,7 +1058,7 @@ function WorldBuilder.build(offset: Vector3?)
 		pad.CanCollide = false
 		local a = part("Piece" .. k, Vector3.new(4, 1, 4), pad.CFrame + Vector3.new(0, 0.5, 0), "00ff00", addresses)
 		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
-		a:SetAttribute("District", "Mountain")
+		a:SetAttribute("District", d[5] or "Mountain") -- the airfield's: "Countryside"
 		a:SetAttribute("Building", d[4])
 	end
 	-- boat docks (vault: Riding): a water body is 4-connected water cells (sea 6, river and lake 7). An address within

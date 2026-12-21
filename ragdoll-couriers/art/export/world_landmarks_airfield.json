@@ -1,0 +1,18 @@
+{
+ "triangles": 8962,
+ "parts": {
+  "World_airfield_lm_0": {
+   "triangles": 8962,
+   "centre": [
+    4540.354,
+    39.6,
+    4255.037
+   ]
+  }
+ },
+ "size_studs": [
+  749.49,
+  58.2,
+  508.84
+ ]
+}

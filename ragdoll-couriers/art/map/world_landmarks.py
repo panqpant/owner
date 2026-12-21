@@ -640,6 +640,8 @@ def main():
             f.write("\tparked = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "parked", [])) + "\t},\n")
             # doors (landmarks/peaks.py): {x, y, z, name}, each an address in WorldBuilder
             f.write("\tdoors = {\n" + "".join("\t\t{" + ", ".join(json.dumps(v) for v in b) + "},\n" for b in getattr(kit, "doors", [])) + "\t},\n")
+            # ground to bank up under paving (landmarks/airfield.py): like carve, filled with the ground's material
+            f.write("\tfill = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "fill", [])) + "\t},\n")
             f.write("\tcarve = {\n" + "".join("\t\t{" + ", ".join(str(v) for v in b) + "},\n" for b in getattr(kit, "carve", [])) + "\t},\n}\n")
 
 
