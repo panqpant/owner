@@ -128,6 +128,7 @@ playable on a phone, steady frame rate (Quality mode), no text cut off, every me
 - 21 Dec: boat jetties done (50 jetties, 85 docked addresses; boats float on terrain water). Mountain stops done
   (16 kit-built businesses): boring road 19% → 7%. Mountain set pieces done (Stillwater Dam, Deepdelve Mine,
   Tarn Falls, Highpoint Lookout, each a delivery door): boring road 7% → 5%. Dust Creek Airfield done (runway,
-  hangars, tower, cargo, drop zone: 5 doors): Dust Creek empty land 50% → 36%. Next: roadside stops and road events.
+  hangars, tower, cargo, drop zone: 5 doors): Dust Creek empty land 50% → 36%. Roadside stops done (14 coast + 8 canyon, Countryside):
+  boring road 5% → 2%, longest gap 11 s. Next: road events (motorways' 10–11 s gaps), then secrets.
 - **To do later (owner, 21 Dec):** fill in Snowpeak and Pinecrest so they're less boring: their open land is 51% and
   36% empty, the worst on the map. Re-run `tools/survey/empty_land.py` after the set pieces and fill what's left.

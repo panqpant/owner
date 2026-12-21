@@ -441,3 +441,19 @@ areas to make the map feel bigger".
 - Surveys: `empty_land.py` now counts every pack's collision boxes. Dust Creek empty 50% → 36%; boring road stays 5%.
 - Not done: the plane doesn't start at the runway (it still starts where you are), and there are no airdrop targets
   away from the airfield yet.
+
+## Coast and canyon stops (21 Dec 2026)
+- `world_scenery.COAST_SITES` and `CANYON_SITES`, placed by the same `rural_sites` placer with their own random seeds
+  (29 and 31). Every new stop is a **Countryside** address, 690 in all.
+  - **14 coast stops** on the island road, Gullhaven, the causeway and the coast road: two lighthouses (the kit's
+    `Docks_Lighthouse`), a smokery, crab shacks, cafes, the coastguard, a surf shop, holiday cottages and bird hides.
+  - **8 canyon stops** on the quarry road, canyon road and canyon trail: a truck stop, diners, rock shops, a haulage
+    yard and campsites.
+- `rural_sites` has new arguments: `loose` (shelf mode without a district) and `steep=(max slope, max fall)`. The
+  island is a slope of about 0.6 everywhere, so the coast stops use (0.75, 20): small buildings on cut-and-banked
+  shelves. Some yard slabs show a few studs of edge on the downhill side, which reads as a plinth.
+- Boring road 5% → **2%**. The longest gap is now 11 s (east motorway). The island road's 31 s and Gullhaven's 14 s
+  are gone.
+- **Ripple:** farm props share the main random sequence, so a few trees and hedges moved. Empty land moved by about
+  1% in places (Snowpeak 51%, Pinecrest 37%).
+- The motorways' 10–11 s gaps are left for road events, since motorways have no driveways.

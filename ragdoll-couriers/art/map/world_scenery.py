@@ -293,6 +293,40 @@ MOUNTAIN_SITES = [
      (("Mountain_Cabin", -24, -16, 30, 0.6), ("Mountain_Cabin", 24, -18, -30, 0.6), ("Street_Bench", 10, 4, 0, 1), ("Mountain_Pine", -30, -30, 0, 2))),
 ]
 MOUNTAIN_ROADS = ("forest road", "dam road", "switchbacks", "ridge road", "snow trail", "snow trail 2", "pine trail")
+# Coast and canyon stops (vault/Plans/Retention Plan.md, roadside stops): the island and Gullhaven roads are steep,
+# so small buildings on shelves (up to 20 studs of fall); the quarry and canyon roads get roadside trade.
+COAST_SITES = [
+    ("Lighthouse", "Docks_Lighthouse", 1.0, "c0392b", ("Puffin Point Lighthouse", "Gullrock Light"),
+     (("Docks_Barrel", -14, 3, 0, 1), ("Street_Bench", 12, 4, 0, 1))),
+    ("Smokery", "Mountain_Cabin", 1.2, "6b4f2a", ("Kipper Cove Smokery", "Old Salt Smokehouse"),
+     (("Docks_Barrel", -13, 3, 0, 1), ("Docks_Barrel", -14, 6, 0, 1), ("Docks_Crate", 13, 4, 20, 1))),
+    ("Crab Shack", "Mountain_Cabin", 1.0, "e74c3c", ("The Cranky Crab", "Pinchy's Crab Shack"),
+     (("Street_Bench", -10, 4, 0, 1), ("Street_Bench", 10, 4, 0, 1), ("Docks_Crate", 14, 2, 30, 0.8))),
+    ("Cafe", "House_C", 1.0, "1f6fb2", ("Gull's Rest Cafe", "Sea Spray Tea Room", "Soggy Chips Cafe"),
+     (("Street_Bench", -9, 5, 0, 1), ("Street_Bench", 0, 6, 0, 1), ("Street_Bench", 9, 5, 0, 1), ("Street_Bin", 14, 3, 0, 1))),
+    ("Coastguard", "House_E", 1.0, "f39c12", ("Gullhaven Coastguard", "Island Coastguard Post"),
+     (("Street_Lamp", -14, 5, 0, 1.2), ("Docks_Crate", 12, 3, 0, 1))),
+    ("Surf Shop", "OldTown_Shop", 1.2, "16a085", ("Wipeout Surf Shack", "Gnarly Gull Surf"),
+     (("Street_BikeRack", -10, 4, 0, 1), ("Docks_Crate", 10, 3, 15, 0.8))),
+    ("Holiday Cottage", "House_A", 1.0, "a0527a", ("Driftwood Cottage", "Seashell Cottage", "Barnacle Cottage"),
+     (("Street_FlowerBed", -6, 2, 0, 1), ("Street_FlowerBed", 6, 2, 0, 1), ("Street_Bench", -12, 4, 0, 1))),
+    ("Birdwatch Hide", "Site_Portacabin", 1.1, "2f6b2f", ("Squawk Point Hide", "Puffin Watch"),
+     (("Street_Bench", -10, 3, 0, 1), ("Street_Bench", 10, 3, 0, 1))),
+]
+CANYON_SITES = [
+    ("Truck Stop", "Hub_Garage", 1.0, "d35400", ("Dusty Diesel Truck Stop", "Gravel Pit Garage"),
+     (("Docks_Barrel", -22, 2, 0, 1), ("Docks_Barrel", -23, 5, 0, 1), ("Docks_Crate", 23, 6, 30, 1))),
+    ("Diner", "House_C", 1.0, "c0392b", ("Rattlesnake Diner", "Tumbleweed Diner"),
+     (("Street_Bench", -9, 5, 0, 1), ("Street_Bench", 9, 5, 0, 1), ("Street_Lamp", 15, 6, 0, 1))),
+    ("Rock Shop", "OldTown_Shop", 1.2, "8e44ad", ("Rock Bottom Gems", "Fossil Hollow"),
+     (("Mountain_RockLarge", -14, 5, 0, 1), ("Mountain_RockSmall", 12, 5, 0, 1.2))),
+    ("Haulage Yard", "Docks_Warehouse", 1.0, "f39c12", ("Canyon Run Haulage", "Quarry Lane Freight"),
+     (("Docks_Container", -30, -2, 0, 1), ("Docks_Forklift", 14, 9, 45, 1))),
+    ("Campsite", "Mountain_Cabin", 0.9, "27ae60", ("Scorpion Ridge Camping", "Coyote Camp"),
+     (("Mountain_Cabin", -24, -16, 30, 0.6), ("Mountain_Cabin", 24, -18, -30, 0.6), ("Street_Bench", 10, 4, 0, 1))),
+]
+COAST_ROADS = ("island road", "gullhaven", "causeway", "coast road")
+CANYON_ROADS = ("quarry road", "canyon road", "canyon trail")
 FARM_NAMES = ("Oakridge", "Windy Gap", "Cowslip", "Puddleby", "Hayloft", "Mossbank", "Larkrise", "Turnip Hill", "Brookside",
               "Foxglove", "Wobbleton", "Crabapple", "Nettlebed", "Fernhill", "Sheepwash", "Mill Lane", "Rookery", "Briar Patch",
               "Cobble End", "Old Pump", "Bluebell", "Hedgehog Hollow", "Highfield", "Stonecross")
@@ -309,11 +343,13 @@ def drive(height, x0, y0, z0, x1, z1, y1, width):
     return [round(float(v), 2) for v in pts]
 
 
-def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets, table=SITES, roads=None, avoid=(), district=None):
+def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets, table=SITES, roads=None, avoid=(), district=None,
+                loose=None, steep=(0.4, 10)):
     """Places `table`'s kinds by the country roads (`roads`: only these road names, and only where nothing in `avoid`
     is within 160 studs). Returns the sites for WorldBuilder: name, word, door, drive, yard, sign. `district` (the
     mountain stops) loosens the flatness rules: the building stands on a levelled shelf."""
-    loose = district is not None
+    loose = district is not None if loose is None else loose
+    max_slope, max_fall = steep
     ids = np.load(FIELDS)["ids"].astype(int)
     cell = plan["cell"]
     towns = Image.new("L", (plan["n"], plan["n"]), 0)
@@ -364,7 +400,7 @@ def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets, table=S
                 continue
             hs = [height(px + nx * (hw + o), pz + nz * (hw + o)) for o in range(14, int(gap + dep) + 6, 4)]
             if loose:  # a shelf cut and banked into the slope: at most 10 studs of fall, the drive no steeper than 1 in 3
-                if max(hs) - min(hs) > 10 or abs(py - 1 - hs[0]) > 6 or slope[box].max() > 0.4:
+                if max(hs) - min(hs) > max_fall or abs(py - 1 - hs[0]) > max_fall * 0.6 or slope[box].max() > max_slope:
                     continue
             elif max(hs) - min(hs) > 3 or abs(py - 1 - hs[0]) > 2.5 or slope[box].max() > 0.12:
                 continue
@@ -456,6 +492,14 @@ def main():
                         MOUNTAIN_SITES, MOUNTAIN_ROADS, seen, "Mountain")  # its own random: the rest stays put
     print("mountain stops:", len(peaks), [s_["n"] for s_ in peaks])
     sites += peaks
+    seen += [tuple(s_["at"]) for s_ in peaks]
+    coast = rural_sites(plan, H, M, slope, random.Random(29), free, take, put, height, assets,
+                        COAST_SITES, COAST_ROADS, seen, loose=True, steep=(0.75, 20))  # steep: small buildings on shelves
+    seen += [tuple(s_["at"]) for s_ in coast]
+    canyon = rural_sites(plan, H, M, slope, random.Random(31), free, take, put, height, assets,
+                         CANYON_SITES, CANYON_ROADS, seen, loose=True)
+    print("coast stops:", [s_["n"] for s_ in coast], "canyon stops:", [s_["n"] for s_ in canyon])
+    sites += coast + canyon
     farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell, sites, height)
 
     # huts: a few, alone, on level meadow in view of a road but not on it
