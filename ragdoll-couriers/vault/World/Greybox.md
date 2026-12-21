@@ -319,3 +319,25 @@ Plan: `vault/Plans/Landscape Plan.md` (the owner's Dolomites photo: open land sh
   and trees round ponds, 45 rock tors on crests, scrub along forest edges. White fences were tried and dropped: they
   read as litter. About 11,000 props, about 3.3M triangles across the whole map, streamed.
 - Plan.luau (roads, bridges) unchanged.
+
+### Countryside: rural businesses and farms (21 Dec 2026)
+Owner: "I don't like that roads randomly end, add loads of unique buildings and businesses u can deliver to in rural
+areas to make the map feel bigger".
+- **Roads that seemed to end** weren't broken. Distant terrain is drawn coarser and rounds up through a road laid
+  1 stud over its cells, so the road vanished into grass 50–100 studs ahead. Lifting the mesh or clearing the voxels
+  brought it back. `WorldBuilder` now also clears 16 studs under the tarmac (road width only; not over water or
+  where the road is 6+ studs above the ground, i.e. bridges). Note for screenshots: `screen_capture` renders from its
+  own camera while Studio refines terrain only round its real camera, so far from `workspace.CurrentCamera` the
+  coarse terrain swallows roads and drives in captures. Move `CurrentCamera` there and wait ~8 s first.
+- **29 businesses** (`world_scenery.SITES` / `rural_sites`) beside the country streets, lanes and avenues, 240+ studs
+  from any town building, on flat non-field ground, 230+ apart. Each one is a kit building facing the road, with
+  dressing, a gravel drive and a yard (6-stud-deep slabs with the ground cleared under them, so coarse terrain
+  can't swallow them), a two-sided lettered sign at the drive's mouth and an orange door pad.
+  Kinds: farm shop, inn, garage, garden centre, school, chapel, stables, dairy, sawmill, feed mill, post office,
+  cafe, B&B, campsite, vets, haulage yard, pottery, honey farm. Every one has its own name ("The Wobbly Goose",
+  "Muddy Boots Motors", ...).
+- **22 farms**: each farmstead house has its own named sign ("Oakridge Farm"), a drive from the nearest road's edge
+  (never the motorway) to its front door, kept clear of hedges, and a door.
+- All 51 doors are addresses in the new **Countryside** district (`Config.Districts`, opens at level 4). The job
+  board reads "The Wobbly Goose, Countryside".
+- Kit assets only (no Blender on this PC): new barns, windmills or petrol pumps would need it.

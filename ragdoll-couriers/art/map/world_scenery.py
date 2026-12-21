@@ -2,8 +2,10 @@
 rocks on the slopes and a few lone huts. Kit assets only; WorldBuilder places them.
 
 python art/map/world_scenery.py   (from ragdoll-couriers/, after world_export.py)
-Writes src/map/World/Scenery.luau: {centres, props = {a = asset, p = position, r = yaw, s = scale}}.
+Writes src/map/World/Scenery.luau: {centres, props = {a = asset, p = position, r = yaw, s = scale}, sites = the rural
+businesses and farms with addresses: {n = name, w = job-board word, door, drive, yard?, sign}}.
 """
+import collections
 import json
 import math
 import os
@@ -76,7 +78,19 @@ def blur(a, sigma):
     return np.array([np.convolve(col, k, mode="valid") for col in rows.T]).T
 
 
-def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
+def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell, sites, height):
+    segs = np.array([(*r["p"][k : k + 3], *r["p"][k + 3 : k + 6], r["w"] / 2) for r in plan["roads"] if r["k"] != "motorway"
+                     for k in range(0, len(r["p"]) - 3, 3)])  # no farm gate opens onto the motorway
+
+    def nearest_road(x, z):
+        """The nearest point on any road's middle line (x, y, z), and that road's half width."""
+        a, b = segs[:, 0:3], segs[:, 3:6]
+        d = b - a
+        t = np.clip(((x - a[:, 0]) * d[:, 0] + (z - a[:, 2]) * d[:, 2]) / np.maximum(d[:, 0] ** 2 + d[:, 2] ** 2, 1e-9), 0, 1)
+        q = a + d * t[:, None]
+        k = int(np.argmin(np.hypot(q[:, 0] - x, q[:, 2] - z) - segs[:, 6]))  # nearest edge, so a wide road wins over a lane behind it
+        return tuple(q[k]), segs[k, 6]
+
     """Farmsteads by the lanes, orchards in rows, hedgerows and fences along the field edges, reeds round the ponds,
     rock tors on the crests and scrub along the forest edges. Fields are then closed to the meadow trees."""
     data = np.load(FIELDS)
@@ -89,8 +103,8 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
     cz = {f: float(jj[ids == f].mean()) * cell for f in crop}
 
     # farmsteads: a house facing the nearest lane, a barn beside it
-    lanes = np.array([(r["p"][k], r["p"][k + 2]) for r in plan["roads"] if r["k"] in ("street", "lane", "trail", "avenue")
-                      for k in range(0, len(r["p"]), 3)])
+    lanes = np.array([(r["p"][k], r["p"][k + 2], r["p"][k + 1], r["w"] / 2) for r in plan["roads"]
+                      if r["k"] in ("street", "lane", "trail", "avenue") for k in range(0, len(r["p"]), 3)])
     farms = 0
     for f in sorted(crop, key=lambda _: rng.random()):
         if farms >= 22 or crop[f] == "orchard":
@@ -101,7 +115,7 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
         if d2[k] > 110**2:
             continue
         x, z = cells[k][1] * cell, cells[k][0] * cell
-        lx, lz = lanes[((lanes[:, 0] - x) ** 2 + (lanes[:, 1] - z) ** 2).argmin()]
+        lx, lz = lanes[((lanes[:, 0] - x) ** 2 + (lanes[:, 1] - z) ** 2).argmin()][:2]
         fx, fz = (lx - x) / math.hypot(lx - x, lz - z), (lz - z) / math.hypot(lx - x, lz - z)
         bx, bz = x - fz * 28, z + fx * 28  # the barn alongside, set back from the lane
         if not (free(x, z, 14) and free(bx, bz, 12)) or slope[cells[k][0], cells[k][1]] > 0.08:
@@ -110,6 +124,22 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
         put("Mountain_Cabin", bx, bz, 1.15, r=round(math.degrees(math.atan2(-fz, fx))) % 360, sink=0.2)
         take(x, z, 14)
         take(bx, bz, 12)
+        # the farm's address: a gravel drive from the nearest road's edge to the front door, its name on a board there
+        front = height(x + fx * 12, z + fz * 12) + 0.6
+        (qx, ly, qz), hw = nearest_road(x + fx * 9, z + fz * 9)
+        ux, uz = x + fx * 9 - qx, z + fz * 9 - qz
+        ul = math.hypot(ux, uz) or 1
+        ux, uz = ux / ul, uz / ul  # from the road towards the house
+        edge = (qx + ux * hw, qz + uz * hw)
+        sgx, sgz = qx + ux * (hw + 16) - uz * 9, qz + uz * (hw + 16) + ux * 9
+        if not free(sgx, sgz, 1.5):
+            sgx, sgz = sgx + uz * 18, sgz - ux * 18
+        for k in range(0, int(ul), 4):  # keep the hedges and trees off the drive
+            take(edge[0] + ux * k, edge[1] + uz * k, 5)
+        sites.append(dict(n=f"{FARM_NAMES[farms % len(FARM_NAMES)]} Farm", w="Farm", at=[round(x, 1), round(z, 1)],
+                          door=[round(x + fx * 12, 2), round(front, 2), round(z + fz * 12, 2)],
+                          drive=drive(height, edge[0], ly, edge[1], x + fx * 9, z + fz * 9, front, 8),
+                          sign=[round(sgx, 2), round(height(sgx, sgz), 2), round(sgz, 2), round(-ux, 3), round(-uz, 3), "6b8e23"]))
         farms += 1
 
     border = (ids > 0) & ((ids != np.roll(ids, 1, 0)) | (ids != np.roll(ids, 1, 1)) | (ids != np.roll(ids, -1, 0)) | (ids != np.roll(ids, -1, 1)))
@@ -191,6 +221,153 @@ def farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell):
     print(f"farms {farms}, field edges {len(style)}, tors {len(tors)}, ponds {len(data['ponds'])}")
 
 
+# Rural businesses (vault/World/Greybox.md, "Countryside"): kit buildings by the country roads, each with a drive, a
+# yard, a lettered sign and a delivery address in the Countryside district. Kind: (job-board word, building, scale,
+# sign colour, names, dressing as (asset, across, out from the front, turn, scale)): across is along the building's width
+# as you face it from the road, out is towards the road.
+SITES = [
+    ("Farm Shop", "OldTown_Shop", 1.2, "3f7d3a", ("Hollow Oak Farm Shop", "Bramblecombe Farm Shop", "Goosegate Farm Shop", "Apple Cart Farm Shop"),
+     (("OldTown_MarketStall", -9, 6, 0, 1), ("OldTown_MarketStall", 9, 6, 0, 1), ("Docks_Crate", -14, 3, 20, 1), ("Docks_Crate", 14, 3, 70, 1), ("Docks_Crate", 15, 6, 10, 0.8))),
+    ("Inn", "Mountain_Lodge", 1.0, "7a3b22", ("The Wobbly Goose", "The Tipsy Tractor", "The Sleepy Badger", "The Lost Parcel"),
+     (("Street_Bench", -11, 4, 0, 1), ("Street_Bench", 11, 4, 0, 1), ("Street_FlowerBed", -5, 2, 0, 1), ("Street_FlowerBed", 5, 2, 0, 1), ("Street_Lamp", -17, 8, 0, 1), ("Street_Lamp", 17, 8, 0, 1))),
+    ("Garage", "Hub_Garage", 1.0, "c0392b", ("Muddy Boots Motors", "Crankshaft Repairs", "Oilcan Corner Garage"),
+     (("Docks_Barrel", -22, 2, 0, 1), ("Docks_Barrel", -23, 5, 0, 1), ("Docks_Barrel", 22, 3, 0, 1), ("Docks_Crate", 23, 7, 30, 1))),
+    ("Garden Centre", "Site_Portacabin", 1.2, "2e8b57", ("Thistledown Garden Centre", "Potting Shed Nursery", "Greenfinger Gardens", "Sunflower Nursery"),
+     (("Street_FlowerBed", -10, 5, 0, 1), ("Street_FlowerBed", -3, 5, 0, 1), ("Street_FlowerBed", 4, 5, 0, 1), ("Street_FlowerBed", 11, 5, 0, 1),
+      ("Street_FlowerBed", -10, 9, 0, 1), ("Street_FlowerBed", 11, 9, 0, 1), ("Street_Bush", -16, 2, 0, 1.2), ("Street_Bush", 17, 2, 0, 1.2), ("Street_Tree", -18, -6, 0, 0.7), ("Street_Tree", 19, -6, 0, 0.7))),
+    ("School", "Suburbs_School", 1.0, "2c5aa0", ("Little Ferns Primary", "Meadowbank School"),
+     (("Suburbs_Playground", 34, -4, 0, 1), ("Street_Bench", -12, 4, 0, 1), ("Street_BikeRack", 12, 4, 0, 1))),
+    ("Chapel", "OldTown_Church", 0.8, "5b4a8a", ("St Bramble's Chapel", "Hilltop Chapel"),
+     (("Street_Bench", -8, 4, 0, 1), ("Street_Tree", -14, -4, 0, 1.1), ("Street_Tree", 14, -10, 0, 1.2))),
+    ("Stables", "Mountain_Cabin", 1.3, "8b5a2b", ("Horseshoe Stables", "Pebble Hill Riding School"),
+     (("Mountain_Cabin", 26, 0, 0, 1.1), ("Street_Fence", -22, 6, 90, 1), ("Street_Fence", -22, -4, 90, 1), ("Street_Fence", -27, 1, 0, 1), ("Docks_Barrel", 10, 4, 0, 1))),
+    ("Dairy", "Docks_FishMarket", 1.0, "4a90c2", ("Cloverbank Dairy", "Buttercup Creamery", "Moo Hill Dairy"),
+     (("Docks_Barrel", -18, 3, 0, 0.8), ("Docks_Barrel", -19, 5, 0, 0.8), ("Docks_Barrel", -17, 6, 0, 0.8), ("Docks_Crate", 19, 3, 0, 1))),
+    ("Sawmill", "Docks_Warehouse", 1.0, "6b4f2a", ("Pinewhistle Sawmill", "Knotty Pine Timber"),
+     (("Docks_Forklift", 16, 8, 30, 1), ("Docks_Crate", -18, 4, 0, 1.4), ("Docks_Crate", -14, 4, 15, 1.4), ("Docks_Crate", -16, 8, 40, 1.4), ("Mountain_Pine", -26, -8, 0, 2), ("Mountain_Pine", 27, -12, 0, 2.2))),
+    ("Feed Mill", "Docks_Warehouse", 1.0, "b8860b", ("Haybarn Feed & Seed", "Golden Grain Mill"),
+     (("Docks_Container", 30, -4, 0, 1), ("Docks_Forklift", -16, 8, -20, 1), ("Docks_Crate", 14, 5, 0, 1.2), ("Docks_Crate", 17, 5, 25, 1.2))),
+    ("Post Office", "OldTown_Shop", 1.2, "d63031", ("Crossways Post Office", "Little Puddle Post Office"),
+     (("Street_Postbox", -7, 3, 0, 1), ("Street_PhoneBox", 9, 3, 0, 1), ("Street_Bench", -12, 5, 0, 1))),
+    ("Cafe", "House_C", 1.0, "e17055", ("The Crumbly Scone", "Teapot Corner Cafe", "Roadside Rest Cafe", "The Soggy Biscuit"),
+     (("Street_Bench", -9, 5, 0, 1), ("Street_Bench", 0, 6, 0, 1), ("Street_Bench", 9, 5, 0, 1), ("Street_FlowerBed", -15, 2, 0, 1), ("Street_Bin", 14, 3, 0, 1))),
+    ("B&B", "House_A", 1.1, "a0527a", ("Rosehip B&B", "Owl Barn B&B", "Swallow Nest B&B"),
+     (("Street_FlowerBed", -6, 2, 0, 1), ("Street_FlowerBed", 6, 2, 0, 1), ("Street_Bench", -12, 4, 0, 1), ("Street_Tree", 15, -6, 0, 1))),
+    ("Campsite", "Mountain_Cabin", 0.9, "27ae60", ("Starfield Campsite", "Pinecone Camping", "Muddy Wellies Camping"),
+     (("Mountain_Cabin", -24, -16, 30, 0.6), ("Mountain_Cabin", 24, -18, -30, 0.6), ("Mountain_Cabin", 0, -34, 0, 0.6), ("Street_Bench", 10, 4, 0, 1), ("Mountain_Pine", -30, -30, 0, 2))),
+    ("Vets", "House_E", 1.0, "0984e3", ("Wagtail Vets", "Four Paws Vets"),
+     (("Street_Bench", -10, 4, 0, 1), ("Street_FlowerBed", 10, 2, 0, 1))),
+    ("Haulage Yard", "Docks_Warehouse", 1.0, "f39c12", ("Bumpy Road Haulage", "Long Haul Logistics"),
+     (("Docks_Container", -30, -2, 0, 1), ("Docks_Container", 30, -2, 0, 1), ("Docks_Container", 30, -2, 0, 1), ("Docks_Forklift", 14, 9, 45, 1))),
+    ("Pottery", "Mountain_Cabin", 1.1, "c56a3e", ("Wonky Pot Pottery", "Kiln Lane Pottery", "Clayfoot Studio"),
+     (("Docks_Crate", -12, 3, 0, 0.8), ("Docks_Crate", -14, 5, 30, 0.8), ("Street_FlowerBed", 10, 3, 0, 1))),
+    ("Honey Farm", "Mountain_Cabin", 1.0, "e1b12c", ("Buzzing Meadow Honey", "Honeypot Hill"),
+     tuple(("Docks_Crate", -22 + 5 * (k % 4), -6 - 6 * (k // 4), 0, 0.7) for k in range(8))),
+]
+FARM_NAMES = ("Oakridge", "Windy Gap", "Cowslip", "Puddleby", "Hayloft", "Mossbank", "Larkrise", "Turnip Hill", "Brookside",
+              "Foxglove", "Wobbleton", "Crabapple", "Nettlebed", "Fernhill", "Sheepwash", "Mill Lane", "Rookery", "Briar Patch",
+              "Cobble End", "Old Pump", "Bluebell", "Hedgehog Hollow", "Highfield", "Stonecross")
+
+
+def drive(height, x0, y0, z0, x1, z1, y1, width):
+    """A drive from a road's edge (x0, y0, z0) to a yard or door: points every 8 studs half a stud over the ground, so
+    it follows the land; the last at y1. Flat list: width, then x, y, z per point."""
+    n = max(1, round(math.dist((x0, z0), (x1, z1)) / 8))
+    pts = [width, x0, y0, z0]
+    for k in range(1, n + 1):
+        x, z = x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n
+        pts += [x, y1 if k == n else height(x, z) + 0.5, z]
+    return [round(float(v), 2) for v in pts]
+
+
+def rural_sites(plan, H, M, slope, rng, free, take, put, height, assets):
+    """Places SITES by the country roads. Returns the sites for WorldBuilder: name, word, door, drive, yard, sign."""
+    ids = np.load(FIELDS)["ids"].astype(int)
+    cell = plan["cell"]
+    towns = Image.new("L", (plan["n"], plan["n"]), 0)
+    d = ImageDraw.Draw(towns)
+    for b in plan["buildings"]:
+        c = b["c"]
+        d.polygon([(c[i] / cell, c[i + 1] / cell) for i in range(0, len(c), 2)], fill=255)
+    towns = np.asarray(towns.filter(ImageFilter.MaxFilter(2 * (240 // cell) + 1))) > 0  # 240 studs round any town building
+    kinds = [k for k in SITES for _ in k[4]]
+    names = {k[0]: list(k[4]) for k in SITES}
+    rng.shuffle(kinds)
+    out = []
+    spots = []
+    for r in plan["roads"]:
+        if r["k"] not in ("street", "lane", "avenue", "trail"):
+            continue
+        p = r["p"]
+        pts = [(p[i], p[i + 1], p[i + 2]) for i in range(0, len(p), 3)]
+        for a, b in zip(pts, pts[1:]):
+            seg = math.dist((a[0], a[2]), (b[0], b[2]))
+            k = 0.0
+            while k < seg:
+                t = k / seg
+                spots.append(((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t),
+                              ((b[0] - a[0]) / seg, (b[2] - a[2]) / seg), r["w"] / 2))
+                k += 35
+    rng.shuffle(spots)
+    def place(spot, kind):
+        (px, py, pz), (tx, tz), hw = spot
+        word, kit, sc, colour, _, dressing = kind
+        w, _, dep = (v * sc for v in assets[kit]["size"])
+        cx, _, cz = (v * sc for v in assets[kit]["centre"])
+        for side in (1, -1):
+            nx, nz = -tz * side, tx * side  # out from the road towards the site
+            sx, sz = nz, -nx  # the kit's +X once turned to face the road (its front, -Z, looks back along -n)
+            gap = hw + 24  # road edge, the 14-stud verge kept clear, then a 10-stud yard
+            bx, bz = px + nx * (gap + dep / 2), pz + nz * (gap + dep / 2)  # the building's middle
+            # nothing in the way: the building with its dressing, the yard, the sign; not a field, not a town
+            ok = free(px + nx * (hw + 19), pz + nz * (hw + 19), 4) and all(
+                free(bx + sx * u + nx * 4, bz + sz * u + nz * 4, dep / 2 + 3)  # along the width, set back so it misses the verge
+                for u in np.linspace(-w / 2 - 6, w / 2 + 6, max(2, int(w / 12) + 2)))
+            i, j = int(bx / cell), int(bz / cell)
+            if not ok or not (0 <= i < plan["n"] and 0 <= j < plan["n"]) or towns[j, i]:
+                continue
+            r_ = int(max(w, dep) / 2 / cell) + 2
+            box = (slice(max(0, j - r_), j + r_ + 1), slice(max(0, i - r_), i + r_ + 1))
+            if (ids[box] > 0).any() or not np.isin(M[box], (0, 1, 3, 8, 9)).all():
+                continue
+            hs = [height(px + nx * (hw + o), pz + nz * (hw + o)) for o in range(14, int(gap + dep) + 6, 4)]
+            if max(hs) - min(hs) > 3 or abs(py - 1 - hs[0]) > 2.5 or slope[box].max() > 0.12:
+                continue
+            ex, ez = px + nx * (hw + 16), pz + nz * (hw + 16)
+            sgx, sgz = ex + tx * 10, ez + tz * 10  # the sign, beside the drive's mouth
+            if not free(sgx, sgz, 1.5):
+                sgx, sgz = ex - tx * 10, ez - tz * 10
+            yard_y = max(hs) + 0.6
+            yard = (px + nx * (gap - 5), pz + nz * (gap - 5))
+            ox, oz = bx - cx * sx - cz * nx, bz - cx * sz - cz * nz  # the kit origin that centres the building here
+            yaw = round(math.degrees(math.atan2(nx, nz))) % 360  # turns the kit's front (-Z) to -n: the road
+            put(kit, ox, oz, sc, r=yaw, sink=0.3)
+            for asset, across, outw, turn, s_ in dressing:
+                ax_ = bx + sx * across - nx * (dep / 2 + outw)
+                az_ = bz + sz * across - nz * (dep / 2 + outw)
+                if outw < 0 and not free(ax_, az_, 4):
+                    continue  # behind the building: only where nothing else stands
+                on_yard = 0 < outw < 10  # stands on the yard's gravel, not the ground under it
+                put(asset, ax_, az_, s_, r=(yaw + turn) % 360, sink=(height(ax_, az_) - yard_y) / s_ if on_yard else 0.1)
+            for u in np.linspace(-w / 2 - 6, w / 2 + 6, max(2, int(w / 12) + 2)):
+                take(bx + sx * u, bz + sz * u, dep / 2 + 8)
+            name = names[word].pop(0)
+            out.append(dict(n=name, w=word, at=[round(bx, 1), round(bz, 1)],
+                            door=[round(px + nx * (gap - 3), 2), round(yard_y, 2), round(pz + nz * (gap - 3), 2)],
+                            drive=drive(height, px + nx * hw, py, pz + nz * hw, px + nx * (gap - 9), pz + nz * (gap - 9), yard_y, 12),
+                            yard=[round(yard[0], 2), round(yard_y, 2), round(yard[1], 2), yaw, round(w + 8, 1), 10],
+                            sign=[round(sgx, 2), round(height(sgx, sgz), 2), round(sgz, 2), round(-nx, 3), round(-nz, 3), colour]))
+            return True
+        return False
+
+    for spot in spots:
+        if kinds and not any(math.dist((spot[0][0], spot[0][2]), (o["at"][0], o["at"][1])) < 230 for o in out):
+            k = next((k for k, kind in enumerate(kinds) if place(spot, kind)), None)
+            if k is not None:
+                kinds.pop(k)
+    return out
+
+
 def main():
     plan, H, M = load()
     n, cell, extent = plan["n"], plan["cell"], plan["extent"]
@@ -226,7 +403,11 @@ def main():
         props.append(dict(a=asset, p=[round(float(x), 2), round(float(height(x, z) - sink * s), 2), round(float(z), 2)],
                           r=int(r) if r is not None else rng.randrange(360), s=round(float(s), 2)))
 
-    farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell)
+    with open(LAYOUT, encoding="utf-8") as f:
+        text = f.read()
+    assets = json.loads(text[text.index("[==[") + 4 : text.index("]==]")])["assets"]
+    sites = rural_sites(plan, H, M, slope, rng, free, take, put, height, assets)
+    farm_props(plan, H, M, gx, gz, slope, rng, free, take, put, cell, sites, height)
 
     # huts: a few, alone, on level meadow in view of a road but not on it
     huts = []
@@ -297,17 +478,16 @@ def main():
                 put("Mountain_Boulder", x, z, 0.9 + 0.8 * rng.random(), sink=0.3)
                 take(x, z, 5)
 
-    with open(LAYOUT, encoding="utf-8") as f:
-        text = f.read()
-    assets = json.loads(text[text.index("[==[") + 4 : text.index("]==]")])["assets"]
     centres = {a: assets[a]["centre"] for a in count}
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("-- Generated by art/map/world_scenery.py. Do not edit by hand.\n")
         f.write("-- The open land's scenery in world-local studs: kit asset, position, yaw, scale.\n")
         f.write("local H = game:GetService(\"HttpService\")\nreturn {\n")
         f.write(f"\tcentres = H:JSONDecode([==[{json.dumps(centres, separators=(',', ':'))}]==]),\n")
-        f.write(f"\tprops = H:JSONDecode([==[{json.dumps(props, separators=(',', ':'))}]==]),\n}}\n")
+        f.write(f"\tprops = H:JSONDecode([==[{json.dumps(props, separators=(',', ':'))}]==]),\n")
+        f.write(f"\tsites = H:JSONDecode([==[{json.dumps(sites, separators=(',', ':'), default=lambda o: o.item())}]==]),\n}}\n")
     print("scenery:", dict(sorted(count.items())), "total", len(props))
+    print("sites:", len(sites), sorted(collections.Counter(s["w"] for s in sites).items()))
 
 
 if __name__ == "__main__":

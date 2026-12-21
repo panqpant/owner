@@ -671,6 +671,7 @@ Config.Districts = {
 	{ name = "Hub", level = 1 },
 	{ name = "Suburbs", level = 1 },
 	{ name = "OldTown", label = "Old Town", level = 3 },
+	{ name = "Countryside", level = 4 }, -- the rural businesses and farms (world_scenery.rural_sites)
 	{ name = "Docks", level = 6 },
 	{ name = "Downtown", level = 9 },
 	{ name = "Mountain", level = 12 },

@@ -354,6 +354,17 @@ function WorldBuilder.build(offset: Vector3?)
 						Vector3.new(r.w + 22, CLEAR, len + 2),
 						Enum.Material.Air
 					)
+					-- distant terrain is drawn coarser and rounds up through a road laid 1 stud over it, so roads
+					-- seemed to end in the grass ahead: clear deep under the tarmac (not under bridges or water)
+					local mid = (a + b) / 2 - origin
+					local m = M[cellAt(mid.X, mid.Z)]
+					if m ~= 6 and m ~= 7 and mid.Y - height(mid.X, mid.Z) < 6 then
+						terrain:FillBlock(
+							CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, CLEAR / 2 - 16, 0),
+							Vector3.new(r.w, CLEAR, len + 2),
+							Enum.Material.Air
+						)
+					end
 				end
 			end
 			if i > 1 and i < count then
@@ -558,7 +569,61 @@ function WorldBuilder.build(offset: Vector3?)
 	local scenery = Instance.new("Folder")
 	scenery.Name = "Scenery"
 	scenery.Parent = world
-	placeProps(require((folder:FindFirstChild("Scenery") :: ModuleScript):Clone()), scenery, "scenery")
+	local sceneryData = require((folder:FindFirstChild("Scenery") :: ModuleScript):Clone())
+	placeProps(sceneryData, scenery, "scenery")
+	-- rural businesses and farms (world_scenery.rural_sites): a gravel drive, a yard and a lettered sign at the road;
+	-- their doors become Countryside addresses below
+	local sites = Instance.new("Folder")
+	sites.Name = "Sites"
+	sites.Parent = world
+	local function gravel(name: string, cf: CFrame, width: number, length: number, model: Model)
+		-- top at cf; deep, and the ground cleared 5 under it: distant terrain is drawn up to ~2 studs proud of its
+		-- cells and swallowed thin slabs like it swallowed the roads
+		part(name, Vector3.new(width, 6, length), cf * CFrame.new(0, -3, 0), "b9a98a", model)
+		terrain:FillBlock(cf * CFrame.new(0, 1.5, 0), Vector3.new(width, 13, length), Enum.Material.Air)
+	end
+	for _, st in sceneryData.sites or {} do
+		local model = Instance.new("Model")
+		model.Name = st.n
+		local d = st.drive
+		for k = 2, #d - 5, 3 do
+			local a = origin + Vector3.new(d[k], d[k + 1], d[k + 2])
+			local b = origin + Vector3.new(d[k + 3], d[k + 4], d[k + 5])
+			gravel("Drive", CFrame.lookAt((a + b) / 2, b), d[1], (b - a).Magnitude + 1, model)
+		end
+		if st.yard then
+			local y = st.yard
+			local cf = CFrame.new(origin + Vector3.new(y[1], y[2], y[3])) * CFrame.Angles(0, math.rad(y[4]), 0)
+			gravel("Yard", cf, y[5], y[6], model)
+		end
+		local sg = st.sign
+		local base = origin + Vector3.new(sg[1], sg[2], sg[3])
+		local cf = CFrame.lookAt(base, base + Vector3.new(sg[4], 0, sg[5])) -- the lettered face looks at the road
+		for _, x in { -5.6, 5.6 } do
+			part("Post", Vector3.new(0.6, 8, 0.6), cf * CFrame.new(x, 3.5, 0.6), "6b4a2b", model) -- behind the lettering
+		end
+		local board = part("Sign", Vector3.new(13, 3.6, 0.5), cf * CFrame.new(0, 6, 0), sg[6], model)
+		board.CanCollide = false
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 30
+			gui.LightInfluence = 0.4
+			gui.MaxDistance = 400
+			local text = Instance.new("TextLabel")
+			text.Size = UDim2.fromScale(0.94, 0.9)
+			text.Position = UDim2.fromScale(0.03, 0.05)
+			text.BackgroundTransparency = 1
+			text.Font = Enum.Font.FredokaOne
+			text.TextScaled = true
+			text.Text = st.n
+			text.TextColor3 = Color3.new(1, 1, 1)
+			text.Parent = gui
+			gui.Parent = board
+		end
+		model.Parent = sites
+	end
 
 	-- plazas, parks and yards: flat polygons as wedge fans
 	local plazas = Instance.new("Folder")
@@ -801,6 +866,22 @@ function WorldBuilder.build(offset: Vector3?)
 		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
 		a:SetAttribute("District", district)
 		a:SetAttribute("Building", SHEET_BUILDING[sheet] or "House")
+	end
+	for k, st in sceneryData.sites or {} do -- the rural businesses and farms: one district, opened by level
+		local d = st.door
+		local pad = part(
+			"Door",
+			Vector3.new(5, 0.4, 5),
+			CFrame.new(origin + Vector3.new(d[1], d[2] + 0.2, d[3])),
+			"ff8a1f",
+			sites
+		)
+		pad.Material = Enum.Material.Neon
+		pad.CanCollide = false
+		local a = part("Site" .. k, Vector3.new(4, 1, 4), pad.CFrame + Vector3.new(0, 0.5, 0), "00ff00", addresses)
+		a.Transparency, a.CanCollide, a.CanQuery, a.CanTouch = 1, false, false, false
+		a:SetAttribute("District", "Countryside")
+		a:SetAttribute("Building", st.n)
 	end
 	local hubtown = hubAt[1]
 	for _, h in plan.hubs do
