@@ -833,6 +833,16 @@ Config.ServerEvents = {
 -- somewhere else `respawn` seconds after each is taken.
 Config.GoldenParcels = { count = 25, coins = 40, respawn = 180, grabRange = 7 }
 
+-- Road events (Secrets.events, RoadEvents.client): sheep crossing, a broken-down van, roadworks or a spilled load
+-- on the quiet country roads. `slots` run at once, each for `length` seconds; one changes every length/slots s.
+Config.RoadEvents = { slots = 24, length = 240, kinds = { "Sheep", "Breakdown", "Roadworks", "Spill" } }
+-- Garden gnomes (WorldSecrets.gnomes): 100 hidden round the world, each found once per player. Coins per find
+-- (before the level bonus) and a lump at each milestone.
+Config.Gnomes = { coins = 30, range = 9, milestones = { [10] = 300, [25] = 1000, [50] = 2500, [100] = 8000 } }
+-- Time trials (WorldSecrets.trials): ride from the start gate to the finish. Any time quicker than `fastest`
+-- studs/s (faster than every vehicle) is thrown out; slower than `slowest` and the run has been abandoned.
+Config.Trials = { firstCoins = 200, bestCoins = 75, fastest = 140, slowest = 6 }
+
 -- The Shelf (Shelf.luau): your rarest deliveries on show, earning while you're away, up to capHours.
 Config.Shelf = {
 	baseSlots = 3,

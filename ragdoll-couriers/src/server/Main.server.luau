@@ -831,22 +831,50 @@ end)
 local goldenFolder = Instance.new("Folder")
 goldenFolder.Name = "GoldenParcels"
 goldenFolder.Parent = workspace
+-- the big world has no pavement walks: its golden parcels hide on the verges (WorldSecrets.golden)
+local worldModel = workspace:FindFirstChild("World")
+local worldOrigin = worldModel and worldModel:GetAttribute("Origin") :: Vector3?
+local goldenSpots = if worldOrigin then require(Shared.WorldSecrets).golden else {}
 local function spawnGolden(rain: boolean)
-	if not cityMode or #walks == 0 then
-		return
-	end
-	local pool = walks
-	if rain then
-		pool = {}
-		for _, w in walks do
-			if w.district == "Hub" then
-				table.insert(pool, w)
+	local at: Vector3
+	if cityMode and #walks == 0 and #goldenSpots > 0 then
+		local hub = citySpawn and citySpawn.Position
+		local pool = {}
+		for _, g in goldenSpots do
+			local spot = (worldOrigin :: Vector3) + Vector3.new(g[1], g[2], g[3])
+			if not rain or not hub or (spot - hub).Magnitude < 700 then -- Parcel Rain: round the Hub
+				table.insert(pool, spot)
 			end
 		end
-		pool = if #pool > 0 then pool else walks
+		if #pool == 0 then
+			return
+		end
+		for _ = 1, 10 do -- a free spot: not where one already is
+			at = pool[math.random(#pool)]
+			local taken = false
+			for _, other in goldenFolder:GetChildren() do
+				taken = taken or ((other :: BasePart).Position - at).Magnitude < 5
+			end
+			if not taken then
+				break
+			end
+		end
+	elseif cityMode and #walks > 0 then
+		local pool = walks
+		if rain then
+			pool = {}
+			for _, w in walks do
+				if w.district == "Hub" then
+					table.insert(pool, w)
+				end
+			end
+			pool = if #pool > 0 then pool else walks
+		end
+		local walk = pool[math.random(#pool)]
+		at = WalkMath.at(walk, math.random() * walk.length) + Vector3.new(0, 2.4, 0)
+	else
+		return
 	end
-	local walk = pool[math.random(#pool)]
-	local at = WalkMath.at(walk, math.random() * walk.length) + Vector3.new(0, 2.4, 0)
 	local p = part({
 		Name = "Golden",
 		Size = Vector3.new(2, 2, 2),

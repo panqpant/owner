@@ -33,6 +33,8 @@ function Profile.default(): { [string]: any }
 		season = { id = 0, points = 0, tier = 0 }, -- this month's Courier Season (Season.add)
 		rank = 0, -- promotions bought (Config.Promotion): +10% pay each
 		codes = {}, -- code -> true once redeemed
+		gnomes = {}, -- tostring(gnome id) -> true once found (Secrets.server)
+		trials = {}, -- time trial name -> best seconds
 		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played)
 		shelf = { at = 0 }, -- os.time() the Shelf was last collected (Shelf.luau); 0: never
 		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },

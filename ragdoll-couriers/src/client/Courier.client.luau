@@ -327,6 +327,26 @@ local subPopup = Ui.text({
 	ZIndex = 20,
 	Parent = root,
 })
+-- the time trial clock (Secrets.server: TrialStart / TrialEnd), top middle while a trial runs
+local trialClock = Ui.text({
+	Size = UDim2.new(0, 520, 0, 46),
+	Position = UDim2.new(0.5, -260, 0, 64),
+	Text = "",
+	Visible = false,
+	Stroke = 3,
+	ZIndex = 15,
+	Parent = root,
+})
+local trialRun: { name: string, t0: number, best: number? }? = nil
+RunService.RenderStepped:Connect(function()
+	local run = trialRun
+	trialClock.Visible = run ~= nil and not Ui.isOpen()
+	if run then
+		local best = if run.best then string.format("   best %.2f", run.best) else ""
+		trialClock.Text =
+			string.format("%s  %.2f s%s", string.upper(run.name), workspace:GetServerTimeNow() - run.t0, best)
+	end
+end)
 
 -- menu buttons (right side): round, colour-coded, labelled
 local menu = make("Frame", {
@@ -1990,6 +2010,39 @@ local function onMessage(kind: string, data: any)
 		Audio.play("star", 1.25, 0.7)
 		confetti(25, C.gold)
 		showPopup(`GOLDEN PARCEL! +{commas(data.coins)}`, `{data.found} found so far`, C.gold, 1.6)
+	elseif kind == "Gnome" then
+		Audio.play("star", 1.5, 0.7)
+		local milestone = if data.bonus > 0 then `   Milestone +{commas(data.bonus)}!` else ""
+		if data.bonus > 0 then
+			confetti(40, C.green)
+		end
+		showPopup(
+			`GNOME FOUND! +{commas(data.coins + data.bonus)}`,
+			`{data.found} of {data.total} gnomes{milestone}`,
+			C.green,
+			2
+		)
+	elseif kind == "TrialStart" then
+		Audio.play("star", 0.8, 0.5)
+		trialRun = { name = data.name, t0 = data.t0, best = data.best }
+		showPopup(`TIME TRIAL: {string.upper(data.name)}`, "Ride to the finish gate!", C.teal, 1.5)
+	elseif kind == "TrialEnd" then
+		trialRun = nil
+		if data.timedOut then
+			showPopup("TRIAL ABANDONED", data.name, C.orange, 1.5)
+		else
+			Audio.play("star", 1.25, 0.8)
+			if data.newBest then
+				confetti(30, C.teal)
+			end
+			local paid = if data.coins > 0 then `  +{commas(data.coins)}` else ""
+			showPopup(
+				string.format("%.2f s%s", data.seconds, if data.newBest then "  NEW BEST!" else ""),
+				string.format("%s · best %.2f s%s", data.name, data.best, paid),
+				C.teal,
+				2.5
+			)
+		end
 	elseif kind == "Dex" then
 		lastDex = data
 		showDex(data, nil, "objects")
