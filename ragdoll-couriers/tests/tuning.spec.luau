@@ -8,7 +8,7 @@ local Tuning = require("../src/shared/Tuning")
 Tuning.config = Config
 local Profile = require("../src/server/Services/Profile")
 
-local p = Profile.reconcile({}, Profile.default())
+local p = Profile.reconcile({ vehicles = { Scooter = true } }, Profile.default())
 
 -- an old save's one paint shows on the body until the vehicle is tuned
 p.paint = "e8443a"

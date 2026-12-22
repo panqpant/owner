@@ -125,8 +125,16 @@ function Offers.roll(eligible: { [string]: { any } }, random: () -> number): any
 	return nil
 end
 
--- A board of `count` items for someone on `vehicle`: at most MaxLockedOffers need another vehicle.
-function Offers.board(level: number, month: number, vehicle: string, count: number, random: () -> number): { any }
+-- A board of `count` items for someone on `vehicle`: at most MaxLockedOffers need another vehicle. `luck` (0-1): the
+-- chance each roll gets a second go and keeps the rarer (the Nose for Rares skill).
+function Offers.board(
+	level: number,
+	month: number,
+	vehicle: string,
+	count: number,
+	random: () -> number,
+	luck: number?
+): { any }
 	local eligible = Offers.eligible(level, month)
 	local out, locked, seen = {}, 0, {}
 	for _ = 1, count * 40 do
@@ -134,6 +142,13 @@ function Offers.board(level: number, month: number, vehicle: string, count: numb
 			break
 		end
 		local item = Offers.roll(eligible, random)
+		if item and luck and random() < luck then
+			local again = Offers.roll(eligible, random)
+			local rarities = Offers.items.spec.rarities
+			if table.find(rarities, again.rarity) > table.find(rarities, item.rarity) then
+				item = again
+			end
+		end
 		if item and not seen[item.id] then
 			local needsOther = not Offers.canCarry(item, vehicle)
 			if not needsOther or locked < Offers.config.MaxLockedOffers then

@@ -6,7 +6,14 @@ local Handling = {}
 -- Lune tests set this themselves (there's no `script` outside Roblox).
 Handling.config = if script then require(script.Parent.Config) else nil :: any
 
-export type Upgrades = { engine: number?, suspension: number?, brakes: number?, padding: number?, cargo: number? }
+export type Upgrades = {
+	engine: number?,
+	tyres: number?,
+	suspension: number?,
+	brakes: number?,
+	padding: number?,
+	cargo: number?,
+}
 
 local function level(upgrades: Upgrades?, key: string): number
 	local Config = Handling.config
@@ -28,12 +35,26 @@ function Handling.tune(presetIndex: number, vehicle: string, upgrades: Upgrades?
 		brake = base.brake * v.brake * (1 + U.brakes.brake * brakes),
 		reverseSpeed = base.reverseSpeed,
 		turnRate = base.turnRate * v.turn,
-		grip = base.grip * v.grip,
+		grip = base.grip * v.grip * (1 + U.tyres.grip * level(upgrades, "tyres")),
 		upright = base.upright * v.upright * (1 + U.suspension.upright * susp),
 		uprightLimit = base.uprightLimit,
 		stiffness = base.stiffness,
 		damping = base.damping * (1 + U.suspension.damping * susp),
 	}
+end
+
+-- An aircraft's flying numbers (Config.Flight) with its engine levels; nil for anything that doesn't fly.
+function Handling.flight(vehicle: string, upgrades: Upgrades?): any?
+	local f = Handling.config.Flight[vehicle]
+	if not f then
+		return nil
+	end
+	local U, engine, out = Handling.config.Upgrades.engine, level(upgrades, "engine"), table.clone(f)
+	for _, key in { "speed", "max", "cruise" } do
+		out[key] = f[key] and f[key] * (1 + U.speed * engine)
+	end
+	out.accel = f.accel * (1 + U.accel * engine)
+	return out
 end
 
 -- The fastest this vehicle can ever go (fastest Feel, its upgrades and a boost), for the anti-cheat.
@@ -66,12 +87,13 @@ function Handling.hold(upgrades: Upgrades?): number
 	return 1 + Config.Upgrades.cargo.hold * level(upgrades, "cargo")
 end
 
-function Handling.upgradeCost(key: string, currentLevel: number): number?
+-- `scale`: dearer vehicles cost more to upgrade (Shop: their tier's pay).
+function Handling.upgradeCost(key: string, currentLevel: number, scale: number?): number?
 	local Config = Handling.config
 	if currentLevel >= Config.UpgradeMaxLevel then
 		return nil
 	end
-	return Config.Upgrades[key].cost * (currentLevel + 1) ^ 2
+	return math.floor(Config.Upgrades[key].cost * (currentLevel + 1) ^ 2 * (scale or 1) + 0.5)
 end
 
 return Handling

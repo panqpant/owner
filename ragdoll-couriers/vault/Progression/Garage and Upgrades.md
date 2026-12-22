@@ -3,15 +3,14 @@ tags: [progression]
 ---
 # Garage and Upgrades
 
-5 vehicles (Scooter, E-Bike, Cargo Bike, Van, Rocket Scooter) bought with [[Coins]] at a level;
-5 upgrades (engine, suspension, brakes, padding, cargo hold; they work on every vehicle). Paint, finishes and
-looks are in the [[Tuning Garage]] (Wobble Works at the Hub) since 8 Dec 2026; the Garage menu points there.
+`src/client/GarageScreen.luau`; numbers in `src/shared/Career.luau`; rules in `src/shared/Shop.luau`.
 
-**Looks (v2, 6 Dec 2026):** chunky toy shapes in each vehicle's colour (Scooter red, E-Bike blue,
-Cargo Bike green, Van orange, Rocket purple), cream trims, and a branded courier box with the round
-parcel badge. Extras: e-bike front basket, cargo-bike safety flag, van roof sign and beacons, striped
-rockets with flames. Physics points are unchanged from v1, so handling is the same.
-Model: `art/assets/vehicles.py` · Previews: `art/previews/_vehicles.png`
+- **All 17 vehicles**, in six tiers. A **licence** (level + coins) opens a tier and includes its first vehicle.
+- **Pay goes with what you ride:** tier pay x the vehicle's own. XP comes from the pay before that.
+- **Upgrades belong to one vehicle** (engine, tyres, suspension, brakes, padding, cargo; boats and aircraft have fewer), five
+  levels each, dearer up the tiers. Old saves (v2 to v3) kept their levels on every vehicle they owned.
+- **Loaner of the day:** one vehicle from tier 3 up is free for everyone, a different one each day. It pays like a good vehicle
+  of your own tier (`Career.payFor`), so it can't buy the career.
+- New players start on the Beat-up Moped.
 
-Affects: [[Riding]], which items you can carry ([[Job Board]])
-Code: `Config.Vehicles`, `Config.Upgrades`, `Config.Paints`, `src/client/Menus.luau` (showGarage), `src/server/Services/Vehicles.luau`
+Linked: [[Economy]], [[Tuning Garage]], [[Skills and Mastery]]

@@ -124,3 +124,8 @@ The synthesised beeps are gone for good (the owner called them "ear rape"):
   van and the helicopter at scale.
 
 Linked: [[Master Plan]], [[Design Bible]], [[Art Pipeline]], [[Audio]]
+
+## The menu kit (22 Dec 2026)
+
+`Ui.luau` carries the tuning garage look everywhere: near-black panels, hairline borders, corners of 6 or less, Gotham heavy
+italic headings, one accent line. HUD rule: while riding, only what matters to the ride (MENU and RESET, job card, twists).

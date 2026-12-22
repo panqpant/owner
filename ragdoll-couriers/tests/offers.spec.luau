@@ -45,7 +45,7 @@ end
 local function needs(base, finish)
 	return Offers.needs(Items.find(base, finish or "Plain", "Classic"))
 end
-assert(needs("Teddy") == "Scooter", "teddy on a scooter")
+assert(needs("Teddy") == "Moped", "teddy on the moped everyone starts with")
 assert(needs("Piano") == "Van", "piano needs the van")
 assert(needs("FishTank") == "CargoBike", "fish tank: live, fits the cargo bike")
 assert(needs("DragonEgg", "Golden") == "Van", "a golden dragon egg is precious and won't fit the rocket")

@@ -1,12 +1,13 @@
 -- The career design (Master Plan step 2): every tier, vehicle, fleet, building and prestige number.
--- Not read by the live game yet: steps 12-18 build on it. tests/career.sim.luau proves the pacing targets:
+-- Live: tiers, licences, vehicles and their pay (Shop, Main.server, GarageScreen). Not yet: Fleet, Buildings, Prestige.
+-- tests/career.sim.luau proves the pacing targets:
 -- re-run it after changing anything here. The prose version is vault/Plans/Design Bible.md.
 
 local Career = {}
 
 -- Playtime targets in minutes (the sim fails if a run misses one by more than `tolerance`).
 Career.Pacing = {
-	targets = { [2] = 15, [3] = 60, [4] = 180, [5] = 480, [6] = 1200, prestige = 2400 },
+	targets = { [2] = 8, [3] = 28, [4] = 70, [5] = 165, [6] = 300, prestige = 620 },
 	tolerance = 0.2,
 	sessionMinutes = 60, -- the sim plays one session a day
 }
@@ -26,37 +27,37 @@ Career.Tiers = {
 		place = "Hubtown",
 		vehicles = {
 			{ id = "Moped", name = "Beat-up Moped", price = 0, pay = 1, carriesAs = "Scooter" },
-			{ id = "Scooter", name = "Scooter", price = 1200, level = 2, pay = 1.1, carriesAs = "Scooter" },
+			{ id = "Scooter", name = "Scooter", price = 600, level = 2, pay = 1.1, carriesAs = "Scooter" },
 		},
 	},
 	{
 		name = "Bike Courier",
-		level = 8,
-		licence = 5000,
+		level = 5,
+		licence = 2500,
 		payMult = 1.3,
 		jobSeconds = 45,
 		place = "Hubtown",
 		vehicles = {
 			{ id = "EBike", name = "E-Bike", price = 0, pay = 1, carriesAs = "EBike" },
-			{ id = "CargoBike", name = "Cargo Bike", price = 6000, level = 11, pay = 1.15, carriesAs = "CargoBike" },
-			{ id = "StuntBike", name = "Stunt BMX", price = 12000, level = 14, pay = 1.25, carriesAs = "EBike" },
+			{ id = "CargoBike", name = "Cargo Bike", price = 4000, level = 7, pay = 1.15, carriesAs = "CargoBike" },
+			{ id = "StuntBike", name = "Stunt BMX", price = 8000, level = 9, pay = 1.25, carriesAs = "EBike" },
 		},
 	},
 	{
 		name = "Van Driver",
-		level = 15,
-		licence = 80000,
+		level = 11,
+		licence = 17000,
 		payMult = 2,
 		jobSeconds = 60,
 		place = "Hubtown",
 		vehicles = {
 			{ id = "Van", name = "Van", price = 0, pay = 1, carriesAs = "Van" },
-			{ id = "BoxVan", name = "Box Van", price = 120000, level = 19, pay = 1.2, carriesAs = "Van" },
+			{ id = "BoxVan", name = "Box Van", price = 30000, level = 14, pay = 1.2, carriesAs = "Van" },
 			{
 				id = "RocketScooter",
 				name = "Rocket Scooter",
-				price = 220000,
-				level = 23,
+				price = 60000,
+				level = 16,
 				pay = 1.35,
 				carriesAs = "RocketScooter",
 			},
@@ -64,8 +65,8 @@ Career.Tiers = {
 	},
 	{
 		name = "Depot Boss",
-		level = 26,
-		licence = 500000,
+		level = 19,
+		licence = 160000,
 		payMult = 4,
 		jobSeconds = 70,
 		place = "Business Park",
@@ -74,8 +75,8 @@ Career.Tiers = {
 			{
 				id = "DeliveryTruck",
 				name = "Delivery Truck",
-				price = 800000,
-				level = 30,
+				price = 300000,
+				level = 24,
 				pay = 1.25,
 				carriesAs = "Van",
 			},
@@ -83,8 +84,8 @@ Career.Tiers = {
 	},
 	{
 		name = "Logistics Tycoon",
-		level = 45,
-		licence = 2500000,
+		level = 32,
+		licence = 1300000,
 		payMult = 9,
 		jobSeconds = 90,
 		place = "Port City and Island Chain",
@@ -94,8 +95,8 @@ Career.Tiers = {
 				id = "CargoBoat",
 				class = "water",
 				name = "Cargo Boat",
-				price = 2500000,
-				level = 48,
+				price = 1200000,
+				level = 35,
 				pay = 1.2,
 				carriesAs = "Van",
 			},
@@ -103,8 +104,8 @@ Career.Tiers = {
 				id = "Hovercraft",
 				class = "water",
 				name = "Hovercraft",
-				price = 3500000,
-				level = 52,
+				price = 2000000,
+				level = 38,
 				pay = 1.35,
 				carriesAs = "Van",
 			},
@@ -112,19 +113,19 @@ Career.Tiers = {
 	},
 	{
 		name = "Sky Freight Mogul",
-		level = 62,
-		licence = 12000000,
+		level = 45,
+		licence = 6500000,
 		payMult = 20,
 		jobSeconds = 100,
 		place = "Skyport, Snowpeak and Canyon",
 		vehicles = {
 			{ id = "CargoHeli", class = "air", name = "Cargo Helicopter", price = 0, pay = 1, carriesAs = "Van" },
-			{ id = "Snowmobile", name = "Snowmobile", price = 12000000, level = 66, pay = 1.15, carriesAs = "Van" },
+			{ id = "Snowmobile", name = "Snowmobile", price = 5000000, level = 48, pay = 1.15, carriesAs = "Van" },
 			{
 				id = "MonsterTruck",
 				name = "Monster Truck",
-				price = 17000000,
-				level = 70,
+				price = 8000000,
+				level = 52,
 				pay = 1.25,
 				carriesAs = "Van",
 			},
@@ -132,8 +133,8 @@ Career.Tiers = {
 				id = "CargoPlane",
 				class = "air",
 				name = "Cargo Plane",
-				price = 26000000,
-				level = 75,
+				price = 14000000,
+				level = 56,
 				pay = 1.4,
 				carriesAs = "Van",
 			},
@@ -170,7 +171,7 @@ Career.Buildings = {
 -- again every run (without this the second climb started slower than the first: measured in the sim).
 Career.Prestige = {
 	tier = 6,
-	level = 80,
+	level = 60,
 	vehicle = "CargoPlane",
 	starsPerValue = 15000000, -- Global Stars earned: companyValue / this, at least `minStars`
 	minStars = 3,
@@ -183,5 +184,41 @@ Career.Prestige = {
 	},
 	order = { "FastLearner", "GlobalPay", "FastTrack", "HeadStart", "ExtraSlot" }, -- the sim spends stars in this order
 }
+
+-- Every vehicle by id: its tier, what it costs and needs, and `pay`: what riding it multiplies a job by.
+Career.of = {} :: { [string]: { tier: number, name: string, price: number, level: number, pay: number, class: string } }
+Career.order = {} :: { string } -- every vehicle id, first to last
+for t, tier in Career.Tiers do
+	for _, v in tier.vehicles do
+		local vehicle: any = v
+		Career.of[vehicle.id] = {
+			tier = t,
+			name = vehicle.name,
+			price = vehicle.price,
+			level = vehicle.level or tier.level,
+			pay = tier.payMult * vehicle.pay,
+			class = vehicle.class or "ground",
+		}
+		table.insert(Career.order, vehicle.id)
+	end
+end
+
+-- The loaner of the day: one vehicle from tier 3 up that everyone may ride free that day, a different one each day.
+local LOANERS = {}
+for _, id in Career.order do
+	if Career.of[id].tier >= 3 then
+		table.insert(LOANERS, id)
+	end
+end
+function Career.loaner(day: number): string
+	return LOANERS[day * 5 % #LOANERS + 1] -- 5 steps at a time (12 of them): kinds mix, and all come round
+end
+
+-- What riding `vehicle` multiplies a job by for someone in `tier` who may not own it: a loaner pays like a good vehicle
+-- of their own tier, or one day on the plane would buy the whole career.
+function Career.payFor(vehicle: string, owned: boolean, tier: number): number
+	local pay = Career.of[vehicle].pay
+	return if owned then pay else math.min(pay, Career.Tiers[tier].payMult * 1.4)
+end
 
 return Career

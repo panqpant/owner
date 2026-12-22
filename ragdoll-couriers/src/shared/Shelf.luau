@@ -44,8 +44,8 @@ end
 
 -- Coins earned since `since` at `rate`, capped at capHours (so a long break isn't worth more than a day).
 -- shortcut: paid at today's rate, even for hours before a new item went up; fine while rates are small.
-function Shelf.earned(rate: number, since: number, now: number): number
-	local hours = math.clamp((now - since) / 3600, 0, Shelf.config.Shelf.capHours)
+function Shelf.earned(rate: number, since: number, now: number, extraHours: number?): number
+	local hours = math.clamp((now - since) / 3600, 0, Shelf.config.Shelf.capHours + (extraHours or 0))
 	return math.floor(rate * hours)
 end
 

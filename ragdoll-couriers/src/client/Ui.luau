@@ -1,6 +1,5 @@
--- The game's look, in one place: cream cards with thick black outlines, chunky "pressable" pill
--- buttons, Fredoka text with heavy strokes, rarity colours. Every screen in Courier.client is built
--- from these (see art/export/ui/mock_*.png for what they're meant to look like).
+-- The game's look, in one place (the tuning garage's: vault, Style Bible): dark flat panels, heavy italic headings, an orange
+-- accent, rarity colours. Every screen but the tuning garage is built from these.
 --
 -- Everything is laid out on a virtual 1280 x 720 screen and scaled to fit the real one (phones included).
 
@@ -26,9 +25,12 @@ function Ui.onResize(fn: (number, number) -> ())
 end
 
 Ui.colour = {
-	cream = Color3.fromRGB(255, 248, 236),
-	creamDark = Color3.fromRGB(240, 228, 208),
-	ink = Color3.fromRGB(26, 26, 32),
+	panel = Color3.fromRGB(24, 28, 39), -- cards
+	raised = Color3.fromRGB(37, 43, 58), -- rows and tiles on a card
+	line = Color3.fromRGB(58, 66, 86), -- hairlines round them
+	ink = Color3.fromRGB(12, 14, 20), -- the darkest: headers, outlines on the 3D world
+	text = Color3.fromRGB(244, 246, 250),
+	muted = Color3.fromRGB(150, 160, 182),
 	gold = Color3.fromRGB(255, 210, 63),
 	green = Color3.fromRGB(67, 190, 92),
 	blue = Color3.fromRGB(58, 123, 240),
@@ -38,7 +40,7 @@ Ui.colour = {
 	purple = Color3.fromRGB(139, 92, 246),
 	teal = Color3.fromRGB(45, 180, 160),
 	grey = Color3.fromRGB(150, 150, 160),
-	dark = Color3.fromRGB(46, 46, 58),
+	dark = Color3.fromRGB(16, 19, 27),
 }
 local C = Ui.colour
 
@@ -65,15 +67,23 @@ function Ui.make(class: string, props: { [string]: any }, children: { Instance }
 	return inst
 end
 local make = Ui.make
+local WHITE = Color3.new(1, 1, 1)
 
+-- The type: heavy italic caps for headings, bold for the rest (as the tuning garage).
+function Ui.font(weight: Enum.FontWeight, italic: boolean?): Font
+	local style = if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal
+	return Font.new("rbxasset://fonts/families/GothamSSm.json", weight, style)
+end
+
+-- Square-ish corners throughout; only true circles (r at least 18: badges, dots) stay round.
 function Ui.corner(r: number): UICorner
-	return make("UICorner", { CornerRadius = UDim.new(0, r) })
+	return make("UICorner", { CornerRadius = UDim.new(0, if r >= 18 then r else math.min(r, 6)) })
 end
 
 function Ui.outline(t: number?, colour: Color3?): UIStroke
 	return make("UIStroke", {
-		Thickness = t or 3,
-		Color = colour or C.ink,
+		Thickness = math.max(1, (t or 3) * 0.5),
+		Color = colour or C.line,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
@@ -89,19 +99,24 @@ function Ui.darker(c: Color3, f: number?): Color3
 	return Color3.fromHSV(h, math.min(1, s * 1.05), v * (f or 0.72))
 end
 
--- Text. `ink` = dark text on cream; otherwise white with a black outline (the cartoon look).
-function Ui.text(props: { [string]: any }, ink: boolean?): TextLabel
+-- Text. `plain`: body text on a panel; otherwise a heading, or words over the 3D world (a thin dark edge keeps it
+-- readable there).
+function Ui.text(props: { [string]: any }, plain: boolean?): TextLabel
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.FredokaOne
-	props.TextColor3 = props.TextColor3 or (if ink then C.ink else Color3.new(1, 1, 1))
+	if not props.Font then
+		props.FontFace = props.FontFace
+			or Ui.font(if plain then Enum.FontWeight.Bold else Enum.FontWeight.Heavy, not plain)
+	end
+	props.TextColor3 = props.TextColor3 or C.text
 	props.TextScaled = if props.TextScaled == nil then true else props.TextScaled
 	local thickness = props.Stroke or 2
 	props.Stroke = nil -- ours, not a TextLabel property
 	local label = make("TextLabel", props)
-	if not ink then
+	if not plain then
 		make("UIStroke", {
-			Thickness = thickness,
+			Thickness = thickness * 0.6,
 			Color = C.ink,
+			Transparency = 0.15,
 			LineJoinMode = Enum.LineJoinMode.Round,
 			Parent = label,
 		})
@@ -109,34 +124,60 @@ function Ui.text(props: { [string]: any }, ink: boolean?): TextLabel
 	return label
 end
 
--- A pill button that looks pressable: a darker "base" under the face, which sinks when pressed.
--- Returns the TextButton (connect .Activated) and its holder frame (position/size that).
+-- A flat button: brighter under the pointer, darker when pressed. Returns the TextButton (connect .Activated) and its
+-- holder frame (position/size that).
 function Ui.button(parent: Instance, label: string, colour: Color3, size: UDim2, pos: UDim2?): (TextButton, Frame)
 	local holder = make("Frame", {
 		Size = size,
 		Position = pos or UDim2.new(),
-		BackgroundColor3 = Ui.darker(colour),
+		BackgroundColor3 = Ui.darker(colour, 0.6),
 		Parent = parent,
-	}, { Ui.corner(14), Ui.outline(3) })
+	}, { Ui.corner(6) })
 	local face = make("TextButton", {
-		Size = UDim2.new(1, 0, 1, -5),
+		Size = UDim2.new(1, 0, 1, -3), -- a sliver of the darker holder shows: the edge you press
 		BackgroundColor3 = colour,
 		AutoButtonColor = false,
 		Text = "",
 		Parent = holder,
-	}, { Ui.corner(14) })
-	Ui.text({ Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 5), Text = label, Parent = face })
+	}, {
+		Ui.corner(6),
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(214, 214, 224)) }),
+	})
+	Ui.text({
+		Size = UDim2.new(1, -20, 0.52, 0),
+		Position = UDim2.new(0, 10, 0.24, 0),
+		Text = label,
+		Stroke = 1,
+		Parent = face,
+	})
+	local shade = make("Frame", { -- light on hover, dark on press
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = face,
+	}, { Ui.corner(6) })
+	local function tint(colour3: Color3, transparency: number)
+		shade.BackgroundColor3 = colour3
+		TweenService:Create(shade, TweenInfo.new(0.12), { BackgroundTransparency = transparency }):Play()
+	end
+	face.MouseEnter:Connect(function()
+		if face.Interactable then
+			tint(WHITE, 0.85)
+		end
+	end)
+	face.MouseLeave:Connect(function()
+		tint(WHITE, 1)
+	end)
 	face.MouseButton1Down:Connect(function()
-		face.Position = UDim2.fromOffset(0, 4)
+		tint(C.ink, 0.75)
 		if Ui.onClick and face.Interactable then
 			Ui.onClick()
 		end
 	end)
-	local function up()
-		face.Position = UDim2.new()
-	end
-	face.MouseButton1Up:Connect(up)
-	face.MouseLeave:Connect(up)
+	face.MouseButton1Up:Connect(function()
+		tint(WHITE, 1)
+	end)
 	return face, holder
 end
 
@@ -144,21 +185,22 @@ end
 function Ui.disable(face: TextButton, label: string?)
 	face.Active = false
 	face.Interactable = false
-	face.BackgroundColor3 = C.grey;
-	(face.Parent :: Frame).BackgroundColor3 = Ui.darker(C.grey)
+	face.BackgroundColor3 = C.raised;
+	(face.Parent :: Frame).BackgroundColor3 = C.panel;
+	(face:FindFirstChildOfClass("TextLabel") :: TextLabel).TextColor3 = C.muted
 	if label then
 		(face:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = label
 	end
 end
 
--- A cream card with a thick outline.
+-- A dark card with a hairline round it.
 function Ui.card(parent: Instance, size: UDim2, pos: UDim2?, colour: Color3?): Frame
 	return make("Frame", {
 		Size = size,
 		Position = pos or UDim2.new(),
-		BackgroundColor3 = colour or C.cream,
+		BackgroundColor3 = colour or C.panel,
 		Parent = parent,
-	}, { Ui.corner(16), Ui.outline(4) })
+	}, { Ui.corner(6), Ui.outline(2) })
 end
 
 -- A small coloured tag ("FRAGILE", "RIDING"...). Grows to fit its text.
@@ -169,14 +211,14 @@ function Ui.pill(parent: Instance, label: string, colour: Color3, height: number
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = colour,
 		Parent = parent,
-	}, { Ui.corner(h // 2), Ui.outline(2) })
+	}, { Ui.corner(4) })
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = f })
 	local t = Ui.text({
 		Size = UDim2.fromOffset(0, h - 4),
 		Position = UDim2.fromOffset(0, 2),
 		AutomaticSize = Enum.AutomaticSize.X,
 		TextScaled = false,
-		TextSize = h - 6,
+		TextSize = h - 9,
 		Text = label,
 		Parent = f,
 		Stroke = 1.5,
@@ -376,8 +418,8 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		or make("Frame", {
 			Size = UDim2.new(1, 0, 0, 160),
 			Position = UDim2.fromOffset(0, -160),
-			BackgroundColor3 = Color3.fromRGB(18, 22, 40),
-			BackgroundTransparency = 0.3,
+			BackgroundColor3 = Color3.fromRGB(12, 14, 22),
+			BackgroundTransparency = 0.03,
 			BorderSizePixel = 0,
 			ZIndex = 5,
 			Parent = root,
@@ -390,8 +432,8 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 8,
 		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(18, 22, 40),
-		BackgroundTransparency = 0.3,
+		BackgroundColor3 = Color3.fromRGB(12, 14, 22),
+		BackgroundTransparency = 0.03,
 		Active = true, -- swallows clicks, so nothing behind the menu reacts
 		ZIndex = 5,
 		Parent = root,
@@ -401,8 +443,8 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		Rotation = 90,
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.25, 0.25),
-			NumberSequenceKeypoint.new(0.75, 0.25),
+			NumberSequenceKeypoint.new(0.25, 0.1),
+			NumberSequenceKeypoint.new(0.75, 0.1),
 			NumberSequenceKeypoint.new(1, 0),
 		}),
 		Parent = s,
@@ -410,33 +452,46 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 	current, onClosed = s, closed
 	blur(true)
 	local accent = titleColour or C.gold
-	-- the header: a dark ribbon with a coloured rim, the title in a light-to-colour gradient
-	local ribbon = make("Frame", {
-		Size = UDim2.fromOffset(640, 66),
-		Position = UDim2.new(0.5, -320, 0, 14),
+	-- the header: a dark band right across, the title in heavy italics over an accent line (as the tuning garage)
+	local band = make("Frame", {
+		Size = UDim2.new(1, 0, 0, 74),
 		BackgroundColor3 = C.ink,
+		BorderSizePixel = 0,
 		Visible = title ~= "", -- the result card has its own heading
 		Parent = s,
-	}, { Ui.corner(33), Ui.outline(4, accent) })
+	}, {
+		make("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(235, 240, 255), Color3.fromRGB(140, 146, 165)),
+			Rotation = 90,
+		}),
+	})
+	make("Frame", {
+		Size = UDim2.new(1, 0, 0, 3),
+		Position = UDim2.new(0, 0, 0, 74),
+		BackgroundColor3 = accent,
+		BorderSizePixel = 0,
+		Visible = title ~= "",
+		Parent = s,
+	})
 	local titleLabel = Ui.text({
-		Size = UDim2.new(1, -150, 1, -12), -- the logo takes the ribbon's left end
-		Position = UDim2.fromOffset(130, 6),
+		Size = UDim2.fromOffset(700, 44),
+		Position = UDim2.new(0.5, -460, 0, 15),
 		Text = title,
-		TextColor3 = Color3.new(1, 1, 1),
-		Stroke = 4,
-		Parent = ribbon,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Stroke = 1,
+		Visible = title ~= "",
+		Parent = s,
 	})
-	make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), accent),
-		Parent = titleLabel,
-	})
-	Ui.pop(ribbon, 0.3)
-	-- the game's logo at the ribbon's left end: inside the header, so it never covers the HUD or a menu's content
-	Ui.icon(ribbon, "logo", UDim2.fromOffset(112, 54), UDim2.fromOffset(14, 6))
+	-- the game's logo at the left end, inside the header, so it never covers the HUD or a menu's content
+	Ui.icon(band, "logo", UDim2.fromOffset(120, 56), UDim2.new(0.5, -600, 0, 9))
+	-- it slides in, no bounce
+	titleLabel.Position -= UDim2.fromOffset(40, 0)
+	TweenService
+		:Create(titleLabel, TweenInfo.new(0.35, Enum.EasingStyle.Quint), { Position = UDim2.new(0.5, -460, 0, 15) })
+		:Play()
 	if not noClose then
-		-- beside the title, not top-right: Roblox's player list sits over that corner and grows with the server
-		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(56, 56), UDim2.new(0.5, 334, 0, 18))
+		-- short of the right end: Roblox's player list sits over that corner and grows with the server
+		local x = Ui.button(s, "X", C.red, UDim2.fromOffset(50, 50), UDim2.new(0.5, 370, 0, 12))
 		x.Activated:Connect(Ui.close)
 	end
 	return s

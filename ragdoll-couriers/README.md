@@ -102,13 +102,13 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   bonus), and a SHARE IT button after a new best wipeout, sharing a screenshot taken mid-flight (Roblox
   captures). Both hide themselves where the platform doesn't offer them.
 - **First minute:** a new player's first job lies straight on past the Hub ramp, so it ends in a big wipeout.
-- **Long-term goals:** **promotions** (Garage; from level 15, spend coins for a star on your name tag and +10%
-  pay for good; each star costs 1.6x the last, up to 20), **a coin reward every level** (100 x the level) with
+- **Long-term goals:** **career licences** (Garage: six tiers, 17 vehicles, each with its own upgrades), **skills, mastery
+  and Overtime** (Career), **a coin reward every level** (100 x the level) with
   titles up to level 50, **Dex milestones** (10, 25, 50... different items), **set rewards** (all 70 variants of an
   object: 20,000, announced), and **surprise big tips** (8% of deliveries pay x2).
-- **Economy, simulated** (`lune run tests/economy.sim.luau [month]`: every income source, 45 s a delivery):
-  E-Bike ~6 min, Cargo Bike ~12 min, upgrades through the mid-game, Van ~58 min, Rocket Scooter ~75 min,
-  promotion stars at ~1.5 h, ~2 h, ~3 h, ~4 h; deliveries are 87% of income. Re-run it after changing prices.
+- **Core move:** the launch delivery (F): throw yourself off the vehicle onto the rings (`Config.Slam`). Every job rolls twists
+  (`src/shared/Twists.luau`).
+- **Economy, simulated** (`lune run tests/career.sim.luau`): tiers at about 8, 27, 68, 138 and 290 minutes.
 - **Weekly:** two weekly quests (8x a daily challenge, 6x the reward) and a THIS WEEK leaderboard that starts
   empty every Monday; the TOP menu shows it with the all-time boards.
 - **Courier Season (monthly):** a free 10-tier track everyone is in (`src/shared/Season.luau`). 1 point per

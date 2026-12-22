@@ -8,16 +8,15 @@ end
 -- a brand-new player gets the full default
 local fresh = Profile.reconcile({}, Profile.default())
 eq(fresh.coins, 0, "fresh coins")
-eq(fresh.vehicles.Scooter, true, "starts with the scooter")
-eq(fresh.upgrades.brakes, 0, "upgrade levels exist")
+eq(fresh.vehicles.Moped, true, "starts with the moped")
+eq(next(fresh.upgrades), nil, "nothing upgraded")
 
 -- an old save keeps its values and gains new fields
-local old = { coins = 1234, vehicles = { Scooter = true, Van = true }, upgrades = { engine = 3 } }
+local old = { coins = 1234, vehicles = { Scooter = true, Van = true }, upgrades = { Van = { engine = 3 } } }
 Profile.reconcile(old, Profile.default())
 eq(old.coins, 1234, "coins kept")
 eq(old.vehicles.Van, true, "owned van kept")
-eq(old.upgrades.engine, 3, "engine level kept")
-eq(old.upgrades.padding, 0, "missing upgrade filled in")
+eq(old.upgrades.Van.engine, 3, "engine level kept")
 eq(old.settings.feel, 2, "settings added")
 eq(old.daily.streak, 0, "daily added")
 
@@ -58,7 +57,7 @@ local function load(save)
 	return Profile.reconcile(save, Profile.default())
 end
 local rookie, biker, vet = load(saves.rookie), load(saves.biker), load(saves.veteran)
-eq(rookie.version, 2, "now v2")
+eq(rookie.version, 3, "now v3")
 eq(rookie.tier, 1, "scooter only: tier 1")
 eq(next(rookie.licences), nil, "tier 1 needs no licence")
 eq(biker.tier, 2, "cargo bike: tier 2")
@@ -67,7 +66,10 @@ eq(vet.tier, 3, "van and rocket scooter: tier 3")
 eq(vet.licences["2"] and vet.licences["3"], true, "both licences granted")
 eq(vet.coins, 98000, "coins kept")
 eq(vet.rank, 3, "promotion stars kept (converted in step 18)")
-eq(vet.upgrades.engine, 5, "upgrades kept")
+eq(vet.upgrades.Van.engine, 5, "upgrades kept, on each vehicle they own")
+eq(vet.upgrades.engine, nil, "no shared upgrades left")
+vet.upgrades.Van.engine = 1
+eq(vet.upgrades.Scooter.engine, 5, "each its own copy")
 eq(vet.passes.VIP, true, "passes kept")
 eq(#vet.receipts, 12, "receipts kept")
 eq(biker.stats.bestPay, 412, "stats kept")
@@ -80,7 +82,7 @@ assert(Profile.migrate(again, tierOf), "v2 loads")
 eq(again.tier, 3, "migration runs once")
 -- new players and newer saves
 assert(Profile.migrate({}, tierOf), "brand new")
-eq(Profile.reconcile({}, Profile.default()).version, 2, "new saves are v2")
+eq(Profile.reconcile({}, Profile.default()).version, 3, "new saves are v3")
 eq(Profile.migrate({ version = Profile.VERSION + 1 }, tierOf), false, "a newer save is refused")
 
 -- save size: trimmed past the budget, refused past the limit

@@ -1,8 +1,6 @@
 ---
-tags: [progression, economy]
+tags: [progression, retired]
 ---
-# Promotions
+# Promotions (retired)
 
-The late-game coin sink: promotion stars, each +10% pay for good.
-
-Code: `Config.Promotion`, `src/shared/Shop.luau` · Paced in: [[Economy]]
+The star button is gone: licences ([[Garage and Upgrades]]) are the ladder now. Stars already bought keep their +10% pay each.

@@ -82,7 +82,8 @@ function Data.load(player: Player): { [string]: any }
 	end
 	loading[player] = true
 	local profile: { [string]: any }? = nil
-	-- Studio testing: workspace attribute FreshPlayer = true plays as a brand-new player and never touches the save
+	-- Studio testing: workspace attribute FreshPlayer = true plays as a brand-new player and never touches the save.
+	-- FreshXp = lifetime XP to start that player on, for trying the late game (about 160 jobs, everything open to them).
 	local fresh = RunService:IsStudio() and workspace:GetAttribute("FreshPlayer") == true
 	if store and not offline and not fresh then
 		for _ = 1, 6 do -- if another server still holds the lock (the player just hopped), give it time to save
@@ -137,6 +138,10 @@ function Data.load(player: Player): { [string]: any }
 		return Profile.reconcile({}, Profile.default())
 	end
 	local live = Profile.reconcile(profile or {}, Profile.default())
+	local freshXp = if fresh then workspace:GetAttribute("FreshXp") else nil
+	if freshXp then
+		live.xp, live.deliveries, live.coins = freshXp, 160, 50000
+	end
 	live.lock = nil -- the lock lives in the store, not in the game's copy
 	loading[player] = nil
 	if player.Parent then

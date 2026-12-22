@@ -33,6 +33,7 @@ for round = 1, 200 do
 	assert(e and e.id, "an event every round")
 	assert(e ~= last, "never the same kind twice in a row")
 	seen[e.id] = true
+	assert((e.id == "contract") == (round % 2 == 0), "a Hot Contract every other event")
 	last = e
 end
 for _, k in C.ServerEvents.kinds do

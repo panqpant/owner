@@ -8,8 +8,9 @@ Daily.KINDS = {
 	{ kind = "rare", target = 2, reward = 500, text = "Deliver %d Rare or better" },
 	{ kind = "perfect", target = 2, reward = 400, text = "Deliver %d at 95%%+ condition" },
 	{ kind = "nearmiss", target = 5, reward = 250, text = "Get %d near misses" },
-	{ kind = "customer", target = 1, reward = 350, text = "Hand %d parcel to a customer" },
-	{ kind = "thief", target = 1, reward = 400, text = "Catch %d parcel thief" },
+	{ kind = "twist", target = 3, reward = 350, text = "Keep to %d job twists" },
+	{ kind = "mastery", target = 2, reward = 400, text = "Go up %d mastery ranks" },
+	{ kind = "slam", target = 3, reward = 400, text = "Land %d launch deliveries" },
 	{ kind = "coins", target = 1500, reward = 300, text = "Earn %d coins from deliveries" },
 	{ kind = "streak", target = 3, reward = 450, text = "Make %d clean deliveries in a row" },
 }

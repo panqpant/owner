@@ -591,6 +591,8 @@ local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 remote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "Job" then
 		drop, dropLabel = data.zonePos, data.label
+	elseif kind == "Stop" then
+		drop = data.zonePos
 	elseif kind == "Delivered" or kind == "Lost" or kind == "Offers" then
 		drop = nil
 	end

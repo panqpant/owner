@@ -35,6 +35,7 @@ ICONS = (
         ("upgrade_engine", "Item_Engine", None, None),
         ("upgrade_cargo", "Parcel_Post", "+", "43b85c"),
         ("upgrade_brakes", "Item_Brake", None, None),
+        ("upgrade_tyres", "Item_Tyre", None, None),
         ("pass_2xpay", "Item_CoinsLarge", "2x", "43b85c"),
         ("pass_foam_packing", "Parcel_Post", "FOAM", "1fb5a8"),  # was bubble wrap + PRO: flagged as pills
         ("pass_vip", "Item_Crown", "VIP", "8b5cf6"),
@@ -62,7 +63,20 @@ ICONS = (
         ("menu_reset", "Parcel_TrafficCone", None, None),
         ("menu_top", "Parcel_Trophy", None, None),
         ("menu_invite", "Parcel_Balloons", None, None),
+        ("menu_career", "Parcel_GrandTrophy", None, None),
+        ("overtime", "Item_Hourglass", None, None),
     ]
+    + [(f"twist_{k}", a, None, None) for k, a in (  # src/shared/Twists.luau
+        ("rush", "Parcel_AlarmClock"), ("glass", "Parcel_Teacups"), ("showoff", "Parcel_Skateboard"), ("heavy", "Parcel_Fridge"),
+        ("alive", "Parcel_Octopus"), ("blind", "Parcel_Globe"), ("slick", "Item_BananaPeel"), ("soup", "Parcel_Goldfish"),
+        ("hot", "Parcel_Pizza"), ("rounds", "Item_RoutePin"), ("daredevil", "Parcel_BikeHelmet"), ("moon", "Parcel_Balloons"),
+        ("wobbly", "Parcel_WeddingCake"), ("fuse", "Parcel_Firework"), ("mint", "Parcel_GoldStatue"), ("sprint", "Parcel_Rollerskates"),
+        ("oneshot", "Parcel_Eggs"))]
+    + [(f"skill_{k}", a, None, None) for k, a in (  # src/shared/Growth.luau
+        ("balance", "Parcel_Hoverboard"), ("launch", "Parcel_Jetpack"), ("topend", "Item_Engine"), ("bounce", "Item_Spring"),
+        ("padding", "Parcel_Pillow"), ("grip", "Parcel_Backpack"), ("salvage", "Parcel_Toolbox"), ("lucky", "Parcel_MagicLamp"),
+        ("haggle", "Parcel_PiggyBank"), ("tips", "Parcel_CookieJar"), ("nose", "Parcel_RobotDog"), ("reroll", "Parcel_PuzzleCube"),
+        ("study", "Parcel_Books"), ("chain", "Parcel_Clock"), ("manager", "Parcel_Phone"), ("night", "Parcel_LavaLamp"))]
 )
 
 

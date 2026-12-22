@@ -2,7 +2,8 @@
 -- second prestige, using the real delivery pay chain (Offers, Formula, Bonuses, Session) and the numbers in
 -- src/shared/Career.luau. One 60-minute session a day; fleet income also comes in while away. Errors (non-zero
 -- exit) when a pacing target in Career.Pacing is missed, so it's a gate, not just a printout.
--- shortcut: today's economy.sim models the live game; merge the two when step 12 moves the game onto Career.
+-- FLEET turns on hired couriers and buildings, which the live game doesn't have yet (Career.Fleet, Career.Buildings).
+local FLEET = false
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -17,6 +18,8 @@ local Progress = require("../src/shared/Progress"); Progress.config = Config
 local Formula = require("../src/shared/Formula")
 local Bonuses = require("../src/shared/Bonuses"); Bonuses.config = Config
 local Session = require("../src/shared/Session"); Session.config = Config
+local Twists = require("../src/shared/Twists")
+local Growth = require("../src/shared/Growth")
 local r = math.random
 local P, F, B = Career.Prestige, Career.Fleet, Career.Buildings
 local SESSION = Career.Pacing.sessionMinutes * 60
@@ -45,7 +48,7 @@ local function play(runNo)
 	local start = t
 	local xp, coins = 0, perks.HeadStart * P.perks.HeadStart.coins
 	local tier, vehicle, owned = 1, Career.Tiers[1].vehicles[1], { Moped = true }
-	local upgrades = { engine = 0, suspension = 0, brakes = 0, padding = 0, cargo = 0 }
+	local upgrades, rides, recent = {}, {}, {} -- both by vehicle; the twists on the last job
 	local slots, buildings, buildIncome, value = 0, 0, 0, 0
 	local run = { tierAt = {}, log = {}, sources = {}, seen = {} }
 	local function earn(src, n) coins += n; run.sources[src] = (run.sources[src] or 0) + n end
@@ -55,7 +58,7 @@ local function play(runNo)
 	while t - start < 200 * 3600 do
 		local level = Progress.level(xp)
 		local T = Career.Tiers[tier]
-		local fleetRate = if tier >= F.fromTier then slots * F.perMinute * F.tierMult[tier] else 0 -- coins a minute
+		local fleetRate = if FLEET and tier >= F.fromTier then slots * F.perMinute * F.tierMult[tier] else 0 -- coins a minute
 		local session = t // SESSION
 		if session ~= sessionNo then
 			if sessionNo >= 0 then earn("fleet (away)", fleetRate * F.offlineShare * F.offlineHours * 60) end
@@ -89,6 +92,13 @@ local function play(runNo)
 		local E = Config.ServerEvents
 		local event = if t % E.every < E.length then Session.eventFor(t // E.every + 1) else nil
 		bonus *= Session.chainMult(chain) * Session.eventMult(event, "Suburbs", r() < 0.3, if r() < 0.2 then "Suburbs" else "Hub")
+		-- twists: a middling player keeps 6 in 10; mastery of the vehicle they're on
+		local twists, broken = Twists.roll(level, recent, r), {}
+		for _, id in twists do broken[id] = r() < 0.4 end
+		recent = twists
+		bonus *= Twists.pay(twists, broken) * Growth.masteryPay("vehicle", (Growth.rank("vehicle", rides[vehicle.id] or 0)))
+		rides[vehicle.id] = (rides[vehicle.id] or 0) + 1
+		if vehicle.class ~= "air" and r() < 0.35 then bonus *= 1.5 end -- a landed launch delivery (Slam)
 		local mult = Formula.multiplier(false, false, t < luckyUntil, 0, 0)
 		local p = Formula.delivery(bestPay, condition, 30, 40, crashed, Config.SpeedBonus, Config.CleanBonus, 0, bonus, mult)
 		local scale = T.payMult * jobPay(vehicle) * globalPay
@@ -133,11 +143,14 @@ local function play(runNo)
 				note(v.name)
 			end
 		end
-		for key, lvl in upgrades do
-			local cost = Config.Upgrades[key].cost * (lvl + 1) ^ 2
-			if lvl < Config.UpgradeMaxLevel and afford(cost + 2000) then upgrades[key] = lvl + 1; coins -= cost end
+		local mine = upgrades[vehicle.id] or {}
+		upgrades[vehicle.id] = mine
+		for _, key in Config.UpgradesFor[vehicle.class or "ground"] do
+			local lvl = mine[key] or 0
+			local cost = Config.Upgrades[key].cost * (lvl + 1) ^ 2 * Career.Tiers[tier].payMult
+			if lvl < Config.UpgradeMaxLevel and afford(cost + 2000) then mine[key] = lvl + 1; coins -= cost end
 		end
-		if tier >= F.fromTier then
+		if FLEET and tier >= F.fromTier then
 			local price = F.slotPrice * F.slotGrowth ^ slots
 			if slots < F.slots + perks.ExtraSlot and afford(price) then
 				slots += 1; coins -= price; value += price; note("courier slot " .. slots)

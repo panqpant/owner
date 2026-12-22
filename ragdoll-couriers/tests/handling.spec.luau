@@ -42,6 +42,13 @@ near(Handling.topSpeed("Scooter", nil), Config.Presets[1].maxSpeed * boost, "sco
 near(Handling.topSpeed("CargoPlane", nil, "air"), Config.ClassTopSpeed.air * boost, "plane: air ceiling")
 near(Handling.topSpeed("Mystery", nil), Config.ClassTopSpeed.ground * boost, "unknown: ground ceiling")
 local Career = require("../src/shared/Career")
+assert(#Career.order == #Config.VehicleOrder, "every career vehicle is in the garage")
+for id, v in Career.of do
+	assert(table.find(Config.VehicleOrder, id), id .. " missing from VehicleOrder")
+	assert(Config.Vehicles[id].price == v.price and Config.Vehicles[id].level == v.level, id .. ": Config and Career disagree")
+end
+near(Handling.flight("CargoPlane", { engine = 2 }).max, Config.Flight.CargoPlane.max * 1.1, "engine levels speed up a plane")
+assert(Handling.flight("Van", nil) == nil, "vans don't fly")
 for _, tier in Career.Tiers do
 	for _, v in tier.vehicles do
 		local top = Handling.topSpeed(v.id, { engine = 5 }, v.class)

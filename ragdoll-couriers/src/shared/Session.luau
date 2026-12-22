@@ -17,9 +17,10 @@ function Session.canClaim(index: number, elapsed: number, claimed: { [number]: b
 end
 
 -- The chain after a delivery: grows if this one came within the window of the last, else starts over at 1.
-function Session.chainNext(chain: number, lastAt: number?, now: number): number
+-- `extra`: more seconds than the usual window (the Momentum skill).
+function Session.chainNext(chain: number, lastAt: number?, now: number, extra: number?): number
 	local C = Session.config.Chain
-	if lastAt and now - lastAt <= C.window then
+	if lastAt and now - lastAt <= C.window + (extra or 0) then
 		return math.min(chain + 1, C.max + 1)
 	end
 	return 1
@@ -34,7 +35,12 @@ end
 -- The event for round `round`: cycles through the kinds in a shuffled order that's the same for everyone
 -- (seeded by the round), never the same kind twice in a row.
 function Session.eventFor(round: number): any
-	local kinds = Session.config.ServerEvents.kinds
+	local E = Session.config.ServerEvents
+	if round % 2 == 0 then
+		return E.contract
+	end
+	round = (round + 1) // 2
+	local kinds = E.kinds
 	local function pick(r: number): number
 		return (r * 2654435761 // 65536) % #kinds + 1 -- a cheap integer hash: scrambled but repeatable
 	end

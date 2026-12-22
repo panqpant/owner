@@ -18,7 +18,7 @@ local TIPS = {
 	follow = "FOLLOW THE GREEN LIGHT!",
 	jolt = "BUMPS HURT THE PARCEL!",
 	crash = "OOF! GRAB YOUR PARCEL!",
-	arrive = "RIDE INTO THE CIRCLE!",
+	arrive = if touch then "GO FAST, THEN HIT LAUNCH!" else "GO FAST, THEN PRESS F TO LAUNCH!",
 	done = "LEVEL UP! PICK YOUR NEXT JOB!",
 }
 
@@ -30,17 +30,17 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local banner = Instance.new("TextLabel")
 banner.Size = UDim2.new(0.5, 0, 0, 56)
 banner.Position = UDim2.new(0.25, 0, 0.2, 0) -- set per tip (see tip): clear of whatever's on screen
-banner.BackgroundColor3 = Color3.fromRGB(255, 248, 236) -- the cream card look of every other screen (Ui.luau)
+banner.BackgroundColor3 = Color3.fromRGB(12, 14, 20) -- as every other screen (Ui.luau)
 banner.BackgroundTransparency = 0
-banner.Font = Enum.Font.FredokaOne
+banner.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 banner.TextScaled = true
-banner.TextColor3 = Color3.fromRGB(26, 26, 32)
+banner.TextColor3 = Color3.new(1, 1, 1)
 banner.Visible = false
 banner.Parent = gui
-Instance.new("UICorner", banner).CornerRadius = UDim.new(0, 16)
+Instance.new("UICorner", banner).CornerRadius = UDim.new(0, 6)
 local stroke = Instance.new("UIStroke", banner)
-stroke.Thickness = 4
-stroke.Color = Color3.fromRGB(26, 26, 32)
+stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(255, 154, 46)
 stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 local pad = Instance.new("UIPadding", banner)
 pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
@@ -99,7 +99,7 @@ RunService.Heartbeat:Connect(function()
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root and (root.Position - drop).Magnitude < 60 then
+	if root and (root.Position - drop).Magnitude < 170 then
 		tip("arrive")
 	end
 end)

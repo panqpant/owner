@@ -1,4 +1,4 @@
--- The menus: Garage, Store, Delivery Dex, Daily and Settings. Moved out of Courier.client so each
+-- The menus: Store, Delivery Dex, Daily and Settings. Moved out of Courier.client so each
 -- file stays readable; Courier.client creates them with what they need from it (see Menus.new).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Items = require(Shared:WaitForChild("Items"))
-local Shop = require(Shared:WaitForChild("Shop"))
 local UiIcons = require(Shared:WaitForChild("UiIcons"))
 local Daily = require(Shared:WaitForChild("Daily"))
 local Season = require(Shared:WaitForChild("Season"))
@@ -30,239 +29,6 @@ export type Context = {
 function Menus.new(ctx: Context)
 	local root, remote, player, commas, backToBoard = ctx.root, ctx.remote, ctx.player, ctx.commas, ctx.backToBoard
 
-	-- The garage: vehicles down the left; the selected one's stats, its button, and the upgrades on the right.
-	local garageSelected: string? = nil
-	local UPGRADE_ORDER = { "engine", "suspension", "brakes", "padding", "cargo" }
-	local STATS = {
-		{
-			"Speed",
-			C.red,
-			function(v)
-				return v.speed
-			end,
-		},
-		{
-			"Acceleration",
-			C.orange,
-			function(v)
-				return v.accel
-			end,
-		},
-		{
-			"Handling",
-			C.blue,
-			function(v)
-				return (v.turn + v.grip) / 2
-			end,
-		},
-		{
-			"Toughness",
-			C.green,
-			function(v)
-				return (v.upright + v.crashResist) / 2
-			end,
-		},
-		{
-			"Protection",
-			C.purple,
-			function(v)
-				return v.protect
-			end,
-		},
-	}
-	local statMax = {}
-	for k, stat in STATS do
-		statMax[k] = 0
-		for _, v in Config.Vehicles do
-			statMax[k] = math.max(statMax[k], stat[3](v))
-		end
-	end
-
-	local function showGarage(profile: any)
-		local s = Ui.screen(root, "GARAGE", nil, backToBoard)
-		garageSelected = garageSelected or profile.equipped
-		for k, id in Config.VehicleOrder do
-			local v = Config.Vehicles[id]
-			local on = id == garageSelected
-			local row = make("TextButton", {
-				Size = UDim2.fromOffset(300, 80),
-				Position = UDim2.new(0.5, -575, 0, 100 + (k - 1) * 92),
-				BackgroundColor3 = if on then Color3.fromRGB(255, 236, 190) else C.cream,
-				Text = "",
-				AutoButtonColor = true,
-				Parent = s,
-			}, { Ui.corner(14), Ui.outline(if on then 5 else 3, if on then C.gold else C.ink) })
-			Ui.icon(
-				row,
-				"vehicle_" .. string.lower(id),
-				UDim2.fromOffset(64, 64),
-				UDim2.fromOffset(8, 8),
-				string.sub(v.name, 1, 1),
-				C.orange
-			)
-			Ui.text({
-				Size = UDim2.new(1, -96, 0, 32),
-				Position = UDim2.fromOffset(84, 8),
-				Text = v.name,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = row,
-			}, true)
-			local tags = Ui.row(row, UDim2.new(1, -96, 0, 26), UDim2.fromOffset(82, 44))
-			if id == profile.equipped then
-				Ui.pill(tags, "RIDING", C.green, 24)
-			elseif profile.vehicles[id] then
-				Ui.pill(tags, "OWNED", C.blue, 24)
-			elseif profile.level < v.level then
-				Ui.pill(tags, "LEVEL " .. v.level, C.grey, 24)
-			else
-				Ui.pill(tags, commas(v.price), C.orange, 24)
-			end
-			row.Activated:Connect(function()
-				garageSelected = id
-				showGarage(profile)
-			end)
-		end
-		-- promotions: the coin sink that never runs out (a star on your name tag, +10% pay each, for good)
-		local canPromote, promoteCost, promoteWhy = Shop.canPromote(profile)
-		local rank = profile.rank or 0
-		local promoteLabel = if not promoteCost
-			then `★{rank}: TOP RANK`
-			elseif canPromote then `PROMOTE TO ★{rank + 1}: {commas(promoteCost)}`
-			else `★{rank + 1}: {string.upper(tostring(promoteWhy))}`
-		local promote = Ui.button(s, promoteLabel, C.gold, UDim2.fromOffset(300, 60), UDim2.new(0.5, -575, 0, 568))
-		if canPromote then
-			promote.Activated:Connect(function()
-				remote:FireServer("Promote")
-			end)
-		else
-			Ui.disable(promote)
-		end
-		Ui.text({
-			Size = UDim2.fromOffset(300, 22),
-			Position = UDim2.new(0.5, -575, 0, 634),
-			Text = "Each star: +10% pay, for good",
-			Parent = s,
-		})
-
-		local id = garageSelected :: string
-		local v = Config.Vehicles[id]
-		local panel = Ui.card(s, UDim2.fromOffset(820, 540), UDim2.new(0.5, -245, 0, 100))
-		Ui.text({
-			Size = UDim2.fromOffset(400, 44),
-			Position = UDim2.fromOffset(24, 14),
-			Text = v.name,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = panel,
-		}, true)
-		Ui.coin(panel, 28, UDim2.new(1, -230, 0, 22))
-		Ui.text({
-			Size = UDim2.fromOffset(190, 30),
-			Position = UDim2.new(1, -196, 0, 21),
-			Text = commas(profile.coins),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.gold,
-			Parent = panel,
-		})
-		for k, stat in STATS do
-			local y = 66 + (k - 1) * 30
-			Ui.text({
-				Size = UDim2.fromOffset(150, 22),
-				Position = UDim2.fromOffset(24, y),
-				Text = stat[1],
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = panel,
-			}, true)
-			local fill = Ui.bar(panel, UDim2.fromOffset(300, 20), UDim2.fromOffset(180, y + 1), stat[2])
-			fill.Size = UDim2.fromScale(math.max(0.06, stat[3](v) / math.max(statMax[k], 1e-6)), 1)
-		end
-		-- the selected vehicle's button
-		local label, colour, go = "", C.grey, nil
-		if id == profile.equipped then
-			label = "RIDING"
-		elseif profile.vehicles[id] then
-			local can, why = Shop.canEquip(profile, id, ctx.getJob() ~= nil)
-			label, colour = if can then "RIDE IT" else string.upper(tostring(why)), C.green
-			go = if can
-				then function()
-					remote:FireServer("Equip", id)
-				end
-				else nil
-		else
-			local can, why = Shop.canBuyVehicle(profile, id)
-			label, colour = if can then "BUY " .. commas(v.price) else string.upper(tostring(why)), C.orange
-			go = if can
-				then function()
-					remote:FireServer("BuyVehicle", id)
-				end
-				else nil
-		end
-		local action = Ui.button(panel, label, colour, UDim2.fromOffset(280, 64), UDim2.new(1, -310, 0, 90))
-		if go then
-			action.Activated:Connect(go)
-		else
-			Ui.disable(action)
-		end
-		Ui.text({
-			Size = UDim2.fromOffset(280, 20),
-			Position = UDim2.new(1, -310, 0, 160),
-			Text = "Upgrades work on every vehicle",
-			TextColor3 = Color3.fromRGB(110, 110, 120),
-			Parent = panel,
-		}, true)
-		Ui.text({ -- paint and finishes moved to the tuning garage at the Hub
-			Size = UDim2.fromOffset(280, 34),
-			Position = UDim2.new(1, -310, 0, 190),
-			Text = "Paint and finishes: " .. Config.Tuning.name .. " at the Hub",
-			TextColor3 = C.blue,
-			TextWrapped = true,
-			Parent = panel,
-		}, true)
-		-- upgrades
-		for k, key in UPGRADE_ORDER do
-			local u = Config.Upgrades[key]
-			local y = 236 + (k - 1) * 58
-			local lvl = profile.upgrades[key] or 0
-			Ui.icon(panel, "upgrade_" .. key, UDim2.fromOffset(42, 42), UDim2.fromOffset(20, y + 2)) -- no tile: the name says it
-			Ui.text({
-				Size = UDim2.fromOffset(160, 30),
-				Position = UDim2.fromOffset(68, y + 8),
-				Text = u.name,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = panel,
-			}, true)
-			for pip = 1, Config.UpgradeMaxLevel do
-				make("Frame", {
-					Size = UDim2.fromOffset(28, 28),
-					Position = UDim2.fromOffset(230 + (pip - 1) * 36, y + 9),
-					BackgroundColor3 = if pip <= lvl then C.blue else C.creamDark,
-					Parent = panel,
-				}, { Ui.corner(7), Ui.outline(2) })
-			end
-			local can, cost, why = Shop.canBuyUpgrade(profile, key)
-			if not cost then
-				Ui.pill(Ui.row(panel, UDim2.fromOffset(220, 46), UDim2.fromOffset(470, y), true), "MAXED", C.grey, 30)
-			else
-				local b =
-					Ui.button(panel, "  " .. commas(cost), C.green, UDim2.fromOffset(220, 46), UDim2.fromOffset(470, y))
-				Ui.coin(b, 26, UDim2.fromOffset(16, 8))
-				if can then
-					b.Activated:Connect(function()
-						remote:FireServer("BuyUpgrade", key)
-					end)
-				else
-					Ui.disable(b)
-					Ui.text({
-						Size = UDim2.fromOffset(110, 20),
-						Position = UDim2.fromOffset(700, y + 13),
-						Text = tostring(why),
-						TextColor3 = Color3.fromRGB(160, 60, 60),
-						Parent = panel,
-					}, true)
-				end
-			end
-		end
-	end
-
 	-- The store: game passes and products with their real Robux prices (looked up from Roblox).
 	local MarketplaceService = game:GetService("MarketplaceService")
 	local prices: { [number]: number } = {}
@@ -272,7 +38,7 @@ function Menus.new(ctx: Context)
 		local tabs = Ui.row(s, UDim2.fromOffset(600, 44), UDim2.new(0.5, -300, 0, 88), true)
 		for _, t in { { "passes", "PASSES" }, { "products", "ITEMS" } } do
 			local b, holder =
-				Ui.button(tabs, t[2], if storeTab == t[1] then C.pink else C.grey, UDim2.fromOffset(160, 44))
+				Ui.button(tabs, t[2], if storeTab == t[1] then C.pink else C.raised, UDim2.fromOffset(160, 44))
 			holder.LayoutOrder = if t[1] == "passes" then 1 else 2
 			b.Activated:Connect(function()
 				storeTab = t[1]
@@ -326,7 +92,7 @@ function Menus.new(ctx: Context)
 				Size = UDim2.new(1, -24, 0, 40),
 				Position = UDim2.fromOffset(12, 136),
 				Text = p.blurb,
-				TextColor3 = Color3.fromRGB(100, 100, 110),
+				TextColor3 = C.muted,
 				Parent = c,
 			}, true)
 			local buy = Ui.button(
@@ -401,7 +167,7 @@ function Menus.new(ctx: Context)
 	): TextButton
 		local t = make(
 			"TextButton",
-			{ BackgroundColor3 = C.cream, Text = "", AutoButtonColor = true, Parent = parent },
+			{ BackgroundColor3 = if dark then C.line else C.raised, Text = "", AutoButtonColor = true, Parent = parent },
 			{
 				Ui.corner(12),
 				Ui.outline(4, colour),
@@ -437,7 +203,7 @@ function Menus.new(ctx: Context)
 		}, true)
 		local tabs = Ui.row(panel, UDim2.fromOffset(480, 44), UDim2.fromOffset(16, 12))
 		local function tabButton(label: string, on: boolean, order: number, go: () -> ())
-			local b, holder = Ui.button(tabs, label, if on then C.teal else C.grey, UDim2.fromOffset(112, 42))
+			local b, holder = Ui.button(tabs, label, if on then C.teal else C.raised, UDim2.fromOffset(112, 42))
 			holder.LayoutOrder = order
 			b.Activated:Connect(go)
 		end
@@ -462,7 +228,7 @@ function Menus.new(ctx: Context)
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			CanvasSize = UDim2.new(),
 			ScrollBarThickness = 10,
-			ScrollBarImageColor3 = C.ink,
+			ScrollBarImageColor3 = C.teal,
 			Parent = panel,
 		})
 		if tab == "shelf" and dex.shelf then
@@ -490,7 +256,7 @@ function Menus.new(ctx: Context)
 				Size = UDim2.new(1, -300, 0, 22),
 				Position = UDim2.fromOffset(20, 136),
 				Text = `Earns while you're away, up to {shelf.capHours} hours. More slots every 5 levels.`,
-				TextColor3 = Color3.fromRGB(110, 110, 120),
+				TextColor3 = C.muted,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = panel,
 			}, true)
@@ -537,7 +303,7 @@ function Menus.new(ctx: Context)
 				local item = Items.get(h.i) :: any
 				local r = make(
 					"Frame",
-					{ Size = UDim2.new(1, -16, 0, 52), BackgroundColor3 = C.creamDark, Parent = scroll },
+					{ Size = UDim2.new(1, -16, 0, 52), BackgroundColor3 = C.raised, Parent = scroll },
 					{ Ui.corner(10) }
 				)
 				if item then
@@ -703,7 +469,7 @@ function Menus.new(ctx: Context)
 			local b = Ui.button(
 				c,
 				string.upper(preset.name),
-				if k == ctx.getPreset() then C.purple else C.grey,
+				if k == ctx.getPreset() then C.purple else C.raised,
 				UDim2.fromOffset(110, 50),
 				UDim2.fromOffset(250 + (k - 1) * 120, 24)
 			)
@@ -719,7 +485,7 @@ function Menus.new(ctx: Context)
 			local b = Ui.button(
 				c,
 				if isOn then "ON" else "OFF",
-				if isOn then C.green else C.grey,
+				if isOn then C.green else C.raised,
 				UDim2.fromOffset(150, 50),
 				UDim2.fromOffset(250, y)
 			)
@@ -742,12 +508,13 @@ function Menus.new(ctx: Context)
 		local box = make("TextBox", {
 			Size = UDim2.fromOffset(190, 46),
 			Position = UDim2.fromOffset(250, 422),
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundColor3 = C.ink,
+			PlaceholderColor3 = C.muted,
 			PlaceholderText = "Enter a code",
 			Text = "",
-			Font = Enum.Font.FredokaOne,
+			FontFace = Ui.font(Enum.FontWeight.Bold),
 			TextSize = 22,
-			TextColor3 = C.ink,
+			TextColor3 = C.text,
 			ClearTextOnFocus = false,
 			Parent = c,
 		}, { Ui.corner(12), Ui.outline(3) })
@@ -762,7 +529,7 @@ function Menus.new(ctx: Context)
 			Size = UDim2.new(1, -40, 0, 22),
 			Position = UDim2.new(0, 20, 1, -40),
 			Text = "Everything here is saved with your courier.",
-			TextColor3 = Color3.fromRGB(110, 110, 120),
+			TextColor3 = C.muted,
 			Parent = c,
 		}, true)
 	end
@@ -789,7 +556,7 @@ function Menus.new(ctx: Context)
 				Size = UDim2.new(1, -20, 0, 36),
 				Position = UDim2.fromOffset(10, 10),
 				Text = b.title,
-				TextColor3 = if k == 1 then C.pink else C.ink,
+				TextColor3 = if k == 1 then C.pink else C.text,
 				Parent = card,
 			}, true)
 			local MEDAL = { C.gold, Color3.fromRGB(200, 205, 215), Color3.fromRGB(215, 140, 80) }
@@ -800,14 +567,14 @@ function Menus.new(ctx: Context)
 				local row = make("Frame", {
 					Size = UDim2.new(1, -20, 0, 40),
 					Position = UDim2.fromOffset(10, y),
-					BackgroundColor3 = if r % 2 == 1 then C.creamDark else C.cream,
+					BackgroundColor3 = if r % 2 == 1 then C.raised else C.panel,
 					BackgroundTransparency = if name then 0 else 0.5,
 					Parent = card,
 				}, { Ui.corner(10) })
 				local medal = make("Frame", {
 					Size = UDim2.fromOffset(30, 30),
 					Position = UDim2.fromOffset(6, 5),
-					BackgroundColor3 = MEDAL[r] or C.grey,
+					BackgroundColor3 = MEDAL[r] or C.line,
 					Parent = row,
 				}, { Ui.corner(15), Ui.outline(2) })
 				Ui.text({
@@ -821,7 +588,7 @@ function Menus.new(ctx: Context)
 					Position = UDim2.fromOffset(44, 7),
 					Text = name or (if line and not name then line else "-"),
 					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = if name then C.ink else C.grey,
+					TextColor3 = if name then C.text else C.muted,
 					Parent = row,
 				}, true)
 				Ui.text({
@@ -829,7 +596,7 @@ function Menus.new(ctx: Context)
 					Position = UDim2.new(0.62, 0, 0, 7),
 					Text = score or "",
 					TextXAlignment = Enum.TextXAlignment.Right,
-					TextColor3 = if r <= 3 then C.orange else C.ink,
+					TextColor3 = if r <= 3 then C.orange else C.text,
 					Parent = row,
 				}, true)
 			end
@@ -844,10 +611,6 @@ function Menus.new(ctx: Context)
 
 	return {
 		showBoards = showBoards,
-		select = function(vehicle: string) -- the next time the garage opens, it shows this vehicle
-			garageSelected = vehicle
-		end,
-		showGarage = showGarage,
 		showStore = showStore,
 		showDex = showDex,
 		showDaily = showDaily,

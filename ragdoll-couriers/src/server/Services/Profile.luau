@@ -3,7 +3,7 @@
 
 local Profile = {}
 
-Profile.VERSION = 2
+Profile.VERSION = 3
 
 -- Roblox refuses a save over 4 MB. Past BUDGET the save is trimmed (history, receipts) before writing.
 Profile.LIMIT = 4194304
@@ -24,8 +24,8 @@ function Profile.default(): { [string]: any }
 		xp = 0,
 		level = 1,
 		deliveries = 0,
-		vehicles = { Scooter = true }, -- owned
-		equipped = "Scooter",
+		vehicles = { Moped = true }, -- owned
+		equipped = "Moped",
 		paint = "", -- vehicle colour (Config.Paints hex); "" = each vehicle's factory colour
 		seasonPaints = {}, -- hexes of Config.SeasonPaints earned (they stay once earned)
 		tuning = {}, -- vehicle -> { primary, trim, box, finish } from the tuning garage (src/shared/Tuning.luau)
@@ -35,9 +35,12 @@ function Profile.default(): { [string]: any }
 		codes = {}, -- code -> true once redeemed
 		gnomes = {}, -- tostring(gnome id) -> true once found (Secrets.server)
 		trials = {}, -- time trial name -> best seconds
+		skills = {}, -- Growth skill id -> rank
+		vehicleJobs = {}, -- vehicle id -> jobs ridden on it (Growth mastery; districtCounts is the districts')
+		overtime = { best = 0, on = 0 }, -- the hardest cleared, and the one they've picked (Twists.overtime)
 		lastSeen = 0, -- os.time() of the last save, for tips while away (0: never played)
 		shelf = { at = 0 }, -- os.time() the Shelf was last collected (Shelf.luau); 0: never
-		upgrades = { suspension = 0, padding = 0, engine = 0, cargo = 0, brakes = 0 },
+		upgrades = {}, -- vehicle -> { engine = level, ... } (Config.Upgrades)
 		districts = { Hub = true, Suburbs = true }, -- unlocked
 		settings = { feel = 2, music = true, sfx = true, motion = true },
 		stats = {
@@ -50,6 +53,8 @@ function Profile.default(): { [string]: any }
 			bestStreak = 0,
 			coinsEarned = 0,
 			bestWipeout = 0, -- metres
+			slams = 0, -- launch deliveries landed
+			contracts = 0, -- Hot Contracts won
 			bestAir = 0, -- tenths of a second
 			goldenFound = 0, -- golden parcels grabbed around the city
 		},
@@ -121,6 +126,18 @@ function Profile.migrate(data: { [string]: any }, tierOf: { [string]: number }):
 			data.licences[tostring(t)] = true
 		end
 		data.version = 2
+	end
+	if v < 3 then
+		-- v2 -> v3: upgrades used to work on every vehicle; now each has its own. They keep what they paid for on
+		-- every vehicle they own.
+		local shared, each = data.upgrades or {}, {}
+		for id, owned in data.vehicles or {} do
+			if owned then
+				each[id] = table.clone(shared)
+			end
+		end
+		data.upgrades = each
+		data.version = 3
 	end
 	return true
 end

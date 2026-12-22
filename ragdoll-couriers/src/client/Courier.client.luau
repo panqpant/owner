@@ -22,40 +22,8 @@ local earlyListener = remote.OnClientEvent:Connect(function(...)
 	table.insert(early, table.pack(...))
 end)
 local player = Players.LocalPlayer
--- Old Roblox copies PlayerModule into PlayerScripts (with GetControls). Newer Roblox runs it from StarterPlayer
--- with no GetControls; don't require that one ourselves (getMoveVector reads input directly instead).
-local legacyModule = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)
-local legacyApi = if legacyModule then require(legacyModule) :: any else nil
-local controls = if type(legacyApi) == "table" and legacyApi.GetControls then legacyApi:GetControls() else nil
 local camera = workspace.CurrentCamera
-
--- Move input in camera space (-Z forward, +X right), from keyboard, gamepad or the touch thumbstick.
-local function getMoveVector(): Vector3
-	if controls then
-		return controls:GetMoveVector()
-	end
-	-- new PlayerModule has no GetControls: read WASD/arrows ourselves (not while typing in chat)...
-	if not UserInputService:GetFocusedTextBox() then
-		local function held(a: Enum.KeyCode, b: Enum.KeyCode): number
-			return if UserInputService:IsKeyDown(a) or UserInputService:IsKeyDown(b) then 1 else 0
-		end
-		local keys = Vector3.new(
-			held(Enum.KeyCode.D, Enum.KeyCode.Right) - held(Enum.KeyCode.A, Enum.KeyCode.Left),
-			0,
-			held(Enum.KeyCode.S, Enum.KeyCode.Down) - held(Enum.KeyCode.W, Enum.KeyCode.Up)
-		)
-		if keys.Magnitude > 0 then
-			return keys
-		end
-	end
-	-- ...and for touch/gamepad, undo the camera-relative world direction the controls give the humanoid
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	local flat = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if not humanoid or flat.Magnitude < 1e-3 then
-		return Vector3.zero
-	end
-	return CFrame.lookAt(Vector3.zero, flat):VectorToObjectSpace(humanoid.MoveDirection)
-end
+local getMoveVector: () -> Vector3 = require(script.Parent:WaitForChild("MoveVector"))
 
 local presetIndex = Config.DefaultPreset
 local tune = Config.Presets[presetIndex]
@@ -68,6 +36,10 @@ local cleanCombo = 0
 ---------------------------------------------------------------------------- HUD
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local JobBoard = require(script.Parent:WaitForChild("JobBoard"))
+local GarageScreen = require(script.Parent:WaitForChild("GarageScreen"))
+local CareerMenu = require(script.Parent:WaitForChild("CareerMenu"))
+local Twists = require(ReplicatedStorage.Shared:WaitForChild("Twists"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 Ui.onClick = function()
 	Audio.play("click", 1, 0.5)
@@ -212,6 +184,11 @@ task.spawn(function()
 	while true do
 		local count, target = workspace:GetAttribute("CoopCount") or 0, workspace:GetAttribute("CoopTarget") or 1
 		local left = math.max(0, math.floor((workspace:GetAttribute("CoopEnds") or 0) - workspace:GetServerTimeNow()))
+		-- riding: only what matters to the ride
+		local calm = job == nil
+		nextChip.Visible = calm
+		local coopBar = coopFill.Parent :: Frame
+		coopBar.Visible = calm
 		coopFill.Size = UDim2.fromScale(math.clamp(count / target, 0, 1), 1)
 		coopLabel.Text = if workspace:GetAttribute("CoopDone")
 			then `SERVER GOAL DONE!  Next in {left // 60}:{string.format("%02d", left % 60)}`
@@ -223,10 +200,13 @@ task.spawn(function()
 		end
 		local eventName = workspace:GetAttribute("EventName")
 		if eventName then
+			eventChip.Visible = true
 			eventChip.Text = `{eventName}  {clock((workspace:GetAttribute("EventUntil") or now) - now)}`
 			eventSub.Text = workspace:GetAttribute("EventText") or ""
 			eventChip.TextColor3 = if math.floor(now * 2) % 2 == 0 then C.gold else C.orange -- it flashes: it's on now
 		else
+			local soon = (workspace:GetAttribute("EventNext") or now) - now
+			eventChip.Visible = calm and soon < 60
 			eventChip.Text = `NEXT EVENT IN {clock((workspace:GetAttribute("EventNext") or now) - now)}`
 			eventSub.Text = ""
 			eventChip.TextColor3 = Color3.fromRGB(200, 205, 220)
@@ -278,9 +258,80 @@ local distLabel = Ui.text({
 	Position = UDim2.fromOffset(98, 69),
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	TextColor3 = Color3.fromRGB(90, 90, 100),
+	TextColor3 = C.muted,
 	Parent = card,
 }, true)
+
+-- the twists you're riding with, under the job card: a chip each, green when done, red when broken, clocks ticking
+local twistRow = Ui.row(root, UDim2.fromOffset(700, 34), UDim2.new(0.5, -350, 0, 116), true)
+local twistChips: { [string]: { box: Frame, text: TextLabel, label: string, till: number?, over: boolean? } } = {}
+local function showTwists(data: any?)
+	for _, c in twistChips do
+		c.box:Destroy()
+	end
+	table.clear(twistChips)
+	if not data then
+		return
+	end
+	local function chip(id: string, icon: string, label: string, till: number?)
+		local box = make("Frame", {
+			Size = UDim2.fromOffset(0, 34),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = C.ink,
+			BackgroundTransparency = 0.15,
+			Parent = twistRow,
+		}, { Ui.corner(4), make("UIStroke", { Color = C.orange, Thickness = 1.5 }) })
+		Ui.icon(box, icon, UDim2.fromOffset(28, 28), UDim2.fromOffset(4, 3))
+		local text = Ui.text({
+			Size = UDim2.fromOffset(0, 34),
+			Position = UDim2.fromOffset(38, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextScaled = false,
+			TextSize = 14,
+			Text = label,
+			Stroke = 0,
+			Parent = box,
+		})
+		make("UIPadding", { PaddingRight = UDim.new(0, 10), Parent = box })
+		twistChips[id] = { box = box, text = text, label = label, till = till }
+	end
+	for _, id in data.twists or {} do
+		local t = Twists.get(id)
+		chip(
+			id,
+			"twist_" .. string.lower(id),
+			t.name,
+			if t.group == "time" and data.seconds then os.clock() + data.seconds else nil
+		)
+	end
+	if data.overtime and data.overtime > 0 then
+		chip("Overtime", "overtime", `OVERTIME {data.overtime}`, os.clock() + data.overtimeSeconds)
+	end
+end
+local function markTwist(id: string, colour: Color3, label: string)
+	local c = twistChips[id]
+	if c then
+		c.over = true
+		c.text.Text, c.text.TextColor3 = label, colour;
+		(c.box:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = colour
+	end
+end
+task.spawn(function()
+	while true do
+		for id, c in twistChips do
+			if c.till and not c.over then
+				local left = c.till - os.clock()
+				if left <= 0 then
+					markTwist(id, C.red, c.label .. "  TOO LATE")
+				else
+					c.text.Text = string.format("%s  %d:%02d", c.label, left // 60, left % 60)
+					c.text.TextColor3 = if left < 10 then C.red else C.text
+				end
+			end
+		end
+		task.wait(0.2)
+	end
+end)
 
 local function showJobCard(data: any?)
 	if cardIcon then
@@ -294,6 +345,7 @@ local function showJobCard(data: any?)
 	end
 	card.Visible = data ~= nil
 	if not data then
+		showTwists(nil)
 		return
 	end
 	local colour = Ui.rarity[data.rarity] or Ui.rarity.Common
@@ -309,6 +361,7 @@ local function showJobCard(data: any?)
 		Ui.pill(cardTags, "EXPRESS", C.gold, 20)
 	end
 	Ui.pop(card)
+	showTwists(data)
 end
 
 -- popups: big words in the middle of the screen (crashes, bonuses, level ups)
@@ -350,31 +403,34 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
--- menu buttons (right side): round, colour-coded, labelled
+-- menu buttons (right side)
 local menu = make("Frame", {
 	Size = UDim2.fromOffset(80, 470),
 	Position = UDim2.new(1, -96, 0, 90),
 	BackgroundTransparency = 1,
 	Parent = root,
 })
--- a column of buttons; on short screens it wraps into more columns, clear of the thumb buttons
-local menuGrid = make("UIGridLayout", {
-	CellSize = UDim2.fromOffset(80, 78),
-	CellPadding = UDim2.fromOffset(4, 8),
-	FillDirection = Enum.FillDirection.Vertical,
-	SortOrder = Enum.SortOrder.LayoutOrder,
-	Parent = menu,
+-- What you use all the time is a labelled tile; the rest are small icons underneath. On a job it all folds into one
+-- MENU tile, so the road is clear.
+local tiles = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menu }, {
+	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local smalls = make("Frame", {
+	Size = UDim2.new(1, 0, 0, 100),
+	BackgroundTransparency = 1,
+	LayoutOrder = 100,
+	Parent = tiles,
+}, {
+	make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(48, 48),
+		CellPadding = UDim2.fromOffset(6, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
 })
 Ui.onResize(function(_, height)
-	-- on PC, start below Roblox's player list (top right, a row per player): at 90 it hid JOBS in the live game.
-	-- shortcut: room for about 8 rows of players; a fuller list scrolls over the top buttons, toggle it with Tab.
-	-- Phones collapse the list behind a button, so they keep the top spot.
-	local top = if Ui.touch then 90 else math.max(90, math.floor(height * 0.36))
-	local rows = math.max(2, math.floor((height - top - (if Ui.touch then 220 else 20)) / 86))
-	local cols = math.ceil(10 / rows) -- (ten buttons, two of them only sometimes shown)
-	menuGrid.FillDirectionMaxCells = rows
-	menu.Size = UDim2.fromOffset(cols * 84, rows * 86)
-	menu.Position = UDim2.new(1, -16 - cols * 84, 0, top)
+	-- on PC, start below Roblox's player list (top right, a row per player); phones collapse the list behind a button
+	menu.Size = UDim2.fromOffset(156, 420)
+	menu.Position = UDim2.new(1, -172, 0, if Ui.touch then 84 else math.max(84, math.floor(height * 0.36)))
 end)
 
 -- Roblox's chat window opens top left, over the coins and level. On PC it goes bottom left, which is free;
@@ -386,51 +442,146 @@ if not Ui.touch then
 	end
 end
 local menuCount = 0
-local function menuButton(label: string, colour: Color3, icon: string, letter: string): (TextButton, Frame)
+-- A menu tile. `small`: just its picture.
+local function menuButton(
+	label: string,
+	colour: Color3,
+	icon: string,
+	letter: string,
+	small: boolean?
+): (TextButton, Frame)
 	menuCount += 1
-	local slot = make(
-		"Frame",
-		{ Size = UDim2.fromOffset(80, 78), BackgroundTransparency = 1, LayoutOrder = menuCount, Parent = menu }
-	)
-	local face, holder = Ui.button(slot, letter, colour, UDim2.fromOffset(58, 58), UDim2.fromOffset(11, 0)) -- ~42 px on a phone
-	holder:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 29);
-	(face:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 29)
-	if Ui.icon(face, "menu_" .. icon, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.1, 0.06)) then
-		(face:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false -- the picture replaces the letter
+	local slot = make("Frame", {
+		Size = UDim2.new(1, 0, 0, 54),
+		BackgroundTransparency = 1,
+		LayoutOrder = menuCount,
+		Parent = if small then smalls else tiles,
+	})
+	local face = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.panel,
+		BackgroundTransparency = 0.08,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = slot,
+	}, { Ui.corner(6) })
+	local edge = make("UIStroke", {
+		Color = C.line,
+		Thickness = 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = face,
+	})
+	if small then
+		Ui.icon(face, "menu_" .. icon, UDim2.fromOffset(38, 38), UDim2.fromOffset(5, 5), letter, colour)
+	else
+		make("Frame", {
+			Size = UDim2.new(0, 4, 1, 0),
+			BackgroundColor3 = colour,
+			BorderSizePixel = 0,
+			Parent = face,
+		})
+		Ui.icon(face, "menu_" .. icon, UDim2.fromOffset(44, 44), UDim2.fromOffset(9, 5), letter, colour)
+		Ui.text({
+			Size = UDim2.new(1, -66, 0, 20),
+			Position = UDim2.fromOffset(58, 17),
+			Text = label,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Stroke = 0,
+			Parent = face,
+		})
 	end
-	Ui.text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 58), Text = label, Parent = slot })
+	local function lit(on: boolean)
+		face.BackgroundColor3 = if on then C.raised else C.panel
+		edge.Color = if on then colour else C.line
+	end
+	face.MouseEnter:Connect(function()
+		lit(true)
+	end)
+	face.MouseLeave:Connect(function()
+		lit(false)
+	end)
+	face.MouseButton1Down:Connect(function()
+		if Ui.onClick then
+			Ui.onClick()
+		end
+	end)
 	return face, slot
 end
+local foldButton, foldSlot = menuButton("MENU", C.orange, "jobs", "=")
+local resetButton, resetSlot = menuButton("RESET", C.red, "reset", "R") -- on a job: that's when you get stuck
 local jobsButton, jobsSlot = menuButton("JOBS", C.green, "jobs", "!")
 local garageButton, garageSlot = menuButton("GARAGE", C.orange, "garage", "G")
-local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
-local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D")
-local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
-local giftsButton, giftsSlot = menuButton("GIFTS", C.pink, "gifts", "\u{1F381}")
-local topButton, topSlot = menuButton("TOP", C.blue, "top", "#")
-local inviteButton, inviteSlot = menuButton("INVITE", C.teal, "invite", "+")
-inviteSlot.Visible = false -- until we know this player can send invites
-local settingsButton = menuButton("SETTINGS", C.purple, "settings", "S")
-local resetButton = menuButton("RESET", C.grey, "reset", "R")
-jobsSlot.Visible = false
--- New players see only what they need: the menus appear after the first delivery (a little reveal).
-local function revealMenus(animate: boolean)
-	local deliveries = player:GetAttribute("Deliveries") or 0
-	local open = deliveries >= 1
-	-- the pop is for the first delivery only; a returning player's menus just appear when their save loads
-	animate = animate and deliveries == 1
-	for _, slot in { garageSlot, storeSlot, dexSlot, dailySlot, giftsSlot, topSlot } do
-		if open and animate and not slot.Visible then
-			task.delay(3, function() -- after the Delivered screen has had its moment
-				Ui.pop(slot, 0.4)
-			end)
-		end
-		slot.Visible = open
-	end
+local careerButton, careerSlot = menuButton("CAREER", C.blue, "career", "^")
+local pointsBadge = make("Frame", { -- skill points waiting
+	Size = UDim2.fromOffset(26, 26),
+	Position = UDim2.new(1, -18, 0, -8),
+	BackgroundColor3 = C.red,
+	Visible = false,
+	ZIndex = 5,
+	Parent = careerSlot,
+}, { Ui.corner(18), Ui.outline(3, Color3.new(1, 1, 1)) })
+local pointsLabel = Ui.text({
+	Size = UDim2.fromScale(0.8, 0.7),
+	Position = UDim2.fromScale(0.1, 0.15),
+	Text = "",
+	Stroke = 0,
+	ZIndex = 6,
+	Parent = pointsBadge,
+})
+local function showPoints()
+	local n = player:GetAttribute("Points") or 0
+	pointsBadge.Visible = n > 0
+	pointsLabel.Text = tostring(n)
 end
-revealMenus(false)
+showPoints()
+player:GetAttributeChangedSignal("Points"):Connect(showPoints)
+careerButton.Activated:Connect(function()
+	remote:FireServer("GetCareer") -- the screen opens when the numbers arrive
+end)
+local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
+local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
+local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D", true)
+local topButton, topSlot = menuButton("TOP", C.blue, "top", "#", true)
+local settingsButton, settingsSlot = menuButton("SETTINGS", C.purple, "settings", "S", true)
+local resetSmall, resetSmallSlot = menuButton("RESET", C.red, "reset", "R", true) -- between jobs
+local inviteButton, inviteSlot = menuButton("INVITE", C.teal, "invite", "+", true)
+local giftsButton, giftsSlot = menuButton("GIFTS", C.pink, "gifts", "!", true) -- only when there's one to claim
+local canInvite, giftWaiting = false, false
+local unfolded = false -- the menu opened by hand while on a job
+jobsSlot.Visible = false
+-- What shows when: a new player only gets SETTINGS until their first delivery; on a job it's all behind MENU.
+local function showMenu()
+	local open = (player:GetAttribute("Deliveries") or 0) >= 1
+	local folded = job ~= nil and not unfolded
+	foldSlot.Visible = open and job ~= nil
+	for _, slot in { careerSlot, garageSlot, storeSlot, dexSlot, dailySlot, topSlot } do
+		slot.Visible = open and not folded
+	end
+	settingsSlot.Visible = not (open and folded)
+	resetSlot.Visible = open and folded
+	resetSmallSlot.Visible = not resetSlot.Visible
+	inviteSlot.Visible = canInvite and not folded
+	giftsSlot.Visible = open and giftWaiting and not folded
+end
+for _, b in { resetButton, resetSmall } do
+	b.Activated:Connect(function()
+		remote:FireServer("Reset")
+	end)
+end
+foldButton.Activated:Connect(function()
+	unfolded = not unfolded
+	showMenu()
+end)
+showMenu()
 player:GetAttributeChangedSignal("Deliveries"):Connect(function()
-	revealMenus(true)
+	if player:GetAttribute("Deliveries") == 1 then -- a little reveal, after the Delivered screen has had its moment
+		task.delay(3, function()
+			for _, slot in { garageSlot, careerSlot, dailySlot, storeSlot } do
+				Ui.pop(slot, 0.4)
+			end
+		end)
+	end
+	showMenu()
 end)
 -- the handling feel is saved with the player (attribute Feel, set by the server)
 local function applyFeel()
@@ -442,9 +593,6 @@ local function applyFeel()
 end
 applyFeel()
 player:GetAttributeChangedSignal("Feel"):Connect(applyFeel)
-resetButton.Activated:Connect(function()
-	remote:FireServer("Reset")
-end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then
 		remote:FireServer("Reset")
@@ -667,7 +815,7 @@ local function reveal(data: any, done: () -> ())
 	local disc = make("Frame", {
 		Size = UDim2.fromOffset(190, 190),
 		Position = UDim2.new(0.5, -95, 0.5, -95),
-		BackgroundColor3 = C.cream,
+		BackgroundColor3 = C.panel,
 		ZIndex = 42,
 		Parent = centre,
 	}, { Ui.corner(95), Ui.outline(6, colour) })
@@ -858,6 +1006,7 @@ end)
 ---------------------------------------------------------------------------- driving physics
 
 local rollUntil: number? = nil -- a brand-new player's scooter is already rolling: until they steer, or this time
+local nextKick = 0 -- IT'S ALIVE: when the cargo next lurches
 local airSince: number? = nil -- when all four suspension rays lost the ground
 local wasOnRamp = false -- a suspension ray touched the top of a Ramp last step (leaving it launches you)
 -- A ray hit near the top end of a Ramp. Only there: a bounce at the ramp's foot used to get the full kick too.
@@ -1030,7 +1179,7 @@ RunService.PreSimulation:Connect(function(dt)
 		return
 	end
 	local medium = body:GetAttribute("Medium") :: string?
-	local flight = Config.Flight[body:GetAttribute("Vehicle") or ""]
+	local flight = Handling.flight(body:GetAttribute("Vehicle") or "", { engine = body:GetAttribute("Upgrade_engine") })
 	local ignore = { model, player.Character :: Instance, workspace:FindFirstChild("Parcels") :: Instance }
 	if medium ~= "water" and medium ~= "both" then
 		findWater()
@@ -1067,6 +1216,23 @@ RunService.PreSimulation:Connect(function(dt)
 	if boostUntil and workspace:GetServerTimeNow() < boostUntil then
 		tune.maxSpeed *= Config.Products.RocketBoost.speed
 		tune.accel *= Config.Products.RocketBoost.speed
+	end
+
+	tune.accel *= 1 + (player:GetAttribute("Skill_Launch") or 0)
+	tune.maxSpeed *= 1 + (player:GetAttribute("Skill_TopEnd") or 0)
+	-- what's aboard changes how it rides (Twists: HEAVY LOAD, GREASY BOX, TOP HEAVY, FLOATY, IT'S ALIVE)
+	local load = if job then job.rules or {} else {}
+	tune.accel *= load.accel or 1
+	tune.grip *= load.grip or 1
+	tune.upright *= load.upright or 1
+	if load.kick and os.clock() > nextKick then
+		if nextKick > 0 and body.AssemblyLinearVelocity.Magnitude > 12 then
+			local side = if math.random() < 0.5 then -1 else 1
+			body.AssemblyLinearVelocity += body.CFrame.RightVector * load.kick * side
+			shake = math.min(1, shake + 0.3)
+			Audio.play("hit", 0.7, 0.3)
+		end
+		nextKick = os.clock() + 2.5 + math.random() * 2.5
 	end
 
 	-- (wheels spin and steer in Rider.client, for every vehicle on screen)
@@ -1136,7 +1302,7 @@ RunService.PreSimulation:Connect(function(dt)
 				local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 				body.AssemblyLinearVelocity = vel + Vector3.yAxis * speed * Config.Air.rampKick
 			end
-			body:ApplyImpulse(Vector3.yAxis * mass * g * (1 - Config.Air.gravity) * dt)
+			body:ApplyImpulse(Vector3.yAxis * mass * g * (1 - Config.Air.gravity * (load.gravity or 1)) * dt)
 		elseif airSince and up.Y > 0.85 then
 			local vel = body.AssemblyLinearVelocity
 			body.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, -Config.Air.landSpeed), vel.Z)
@@ -1335,7 +1501,10 @@ local function updateGuide()
 			d.CFrame = CFrame.new(job.zonePos + Vector3.new(0, 0.3 + k * 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90))
 		end
 	end
-	if not job or not body then
+	if not job or not body or (job.rules and job.rules.blind) then -- NO DIRECTIONS: no line, no light
+		if job then
+			distLabel.Text = "Find it on the map (M)"
+		end
 		if guideBeam then
 			guideBeam.Enabled = false
 		end
@@ -1497,6 +1666,8 @@ local resultOpen = false
 
 local function refreshJobsButton()
 	jobsSlot.Visible = pendingOffers ~= nil and job == nil
+	unfolded = false
+	showMenu()
 end
 
 -- The job board: three cards, rarity-coloured. A vehicle-locked offer says which vehicle it needs:
@@ -1508,150 +1679,28 @@ local function backToBoard()
 	end
 end
 
+local rerollSkill = 0 -- ranks of Picky (the server sends them with the CAREER screen)
 local lastReroll = -math.huge -- the server enforces Config.RerollSeconds; this just keeps the button honest
 local openGarageOn: (vehicle: string) -> () = function() end -- set once the menus exist (below)
 local askedNotify = false -- Roblox notification opt-in: asked once, after the first level-up
 showBoard = function(offers: { any })
-	local s = Ui.screen(root, "PICK A JOB")
-	local n = #offers -- 3, or 4 with the +1 Job Offer pass
-	local width, gap = if n > 3 then 280 else 300, if n > 3 then 18 else 30
-	local left = 640 - (n * width + (n - 1) * gap) / 2
-	for k, o in offers do
-		local colour = Ui.rarity[o.rarity] or Ui.rarity.Common
-		local locked = o.needs ~= nil and not o.owned
-		local c = Ui.card(s, UDim2.fromOffset(width, 400), UDim2.new(0.5, left - 640 + (k - 1) * (width + gap), 0, 100))
-		-- header: rarity colour, item name
-		local head = make(
-			"Frame",
-			{ Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = colour, Parent = c },
-			{ Ui.corner(14) }
-		)
-		make("Frame", {
-			Size = UDim2.new(1, 0, 0, 16),
-			Position = UDim2.new(0, 0, 1, -16),
-			BackgroundColor3 = colour,
-			BorderSizePixel = 0,
-			Parent = head,
-		})
-		Ui.text({
-			Size = UDim2.new(1, -20, 0, 38),
-			Position = UDim2.fromOffset(10, 7),
-			Text = string.upper(o.name),
-			Parent = head,
-		})
-		Ui.itemIcon(c, o.itemId, o.name, colour, UDim2.fromOffset(120, 120), UDim2.new(0.5, -60, 0, 62), false)
-		Ui.text(
-			{ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(10, 188), Text = o.label, Parent = c },
-			true
-		)
-		Ui.text({
-			Size = UDim2.new(1, -20, 0, 18),
-			Position = UDim2.fromOffset(10, 212),
-			Text = `{o.distance} m`,
-			TextColor3 = Color3.fromRGB(110, 110, 120),
-			Parent = c,
-		}, true)
-		Ui.coin(c, 34, UDim2.new(0.5, -70, 0, 236))
-		Ui.text({
-			Size = UDim2.fromOffset(110, 40),
-			Position = UDim2.new(0.5, -32, 0, 233),
-			Text = commas(o.pay),
-			TextColor3 = C.gold,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Stroke = 3,
-			Parent = c,
-		})
-		local tags = Ui.row(c, UDim2.new(1, -16, 0, 24), UDim2.fromOffset(8, 280), true)
-		-- the rarity, then the two tags that matter most (more won't fit a card on a phone)
-		local extra = {}
-		local function tag(text: string, colour3: Color3)
-			if #extra < 2 then
-				table.insert(extra, { text, colour3 })
-			end
-		end
-		if o.express then
-			tag("EXPRESS", C.gold)
-		end
-		if (o.drops or 1) > 1 then
-			tag("2 DROPS", C.purple)
-		end
-		if o.event then
-			tag("EVENT x2", C.red) -- short: the widest three tags must fit a 284 px row (measured)
-		end
-		if o.featured then
-			tag("x3 TODAY", C.pink)
-		end
-		if o.kind == "customer" then
-			tag("ON FOOT", C.green)
-		elseif o.fragile then
-			tag("FRAGILE", C.orange)
-		end
-		if o.new then
-			tag("NEW", C.teal)
-		end
-		local size = if #extra == 2 then 18 else 22 -- three tags: 12 px text, widest row 260 of 284 px
-		Ui.pill(tags, string.upper(o.rarity), colour, size)
-		for _, t in extra do
-			Ui.pill(tags, t[1], t[2], size)
-		end
-		local label, btnColour = "TAKE JOB", C.green
-		if o.needs and o.owned then
-			label, btnColour = "TAKE: " .. string.upper(o.needsName), C.blue
-		end
-		local take, takeHolder = Ui.button(c, label, btnColour, UDim2.new(1, -40, 0, 54), UDim2.new(0, 20, 1, -66))
-		takeHolder.ZIndex = 3 -- above the locked shade
-		if o.needs then
-			-- the reason it's special, right above the button
-			local why = Ui.row(c, UDim2.new(1, -16, 0, 22), UDim2.fromOffset(8, 308), true)
-			why.ZIndex = 3
-			Ui.pill(
-				why,
-				if locked
-					then "LOCKED: NEEDS " .. string.upper(o.needsName)
-					else "SWITCHES TO " .. string.upper(o.needsName),
-				if locked then C.red else C.blue
-			)
-		end
-		if locked then
-			-- not a dead end: straight to the vehicle it needs, in the garage
-			local why = take:FindFirstChildOfClass("TextLabel") :: TextLabel
-			why.Text = "SEE THE " .. string.upper(o.needsName)
-			take.BackgroundColor3 = C.orange;
-			(take.Parent :: Frame).BackgroundColor3 = Ui.darker(C.orange)
-			take.Activated:Connect(function()
-				openGarageOn(o.needs)
-			end)
-			make("Frame", {
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = C.ink,
-				BackgroundTransparency = 0.55,
-				ZIndex = 2,
-				Parent = c,
-			}, { Ui.corner(14) })
-		else
-			take.Activated:Connect(function()
-				Ui.close()
-				remote:FireServer("Pick", k)
-			end)
-		end
-		Ui.pop(c, 0.2 + k * 0.05)
-	end
-	local cooldown = math.ceil(Config.RerollSeconds - (os.clock() - lastReroll))
-	local reroll = Ui.button(
-		s,
-		if cooldown > 0 then `NEW JOBS IN {cooldown}s` else "NEW JOBS",
-		C.blue,
-		UDim2.fromOffset(260, 54),
-		UDim2.new(0.5, -130, 0, 520)
-	)
-	if cooldown > 0 then
-		Ui.disable(reroll)
-	else
-		reroll.Activated:Connect(function()
+	JobBoard.show({
+		root = root,
+		commas = commas,
+		pick = function(k: number)
+			remote:FireServer("Pick", k)
+		end,
+		reroll = function()
 			lastReroll = os.clock()
 			remote:FireServer("Reroll")
-		end)
-	end
+		end,
+		rerollIn = function(): number
+			return math.max(0, Config.RerollSeconds - 6 * rerollSkill - (os.clock() - lastReroll))
+		end,
+		seeVehicle = function(vehicle: string)
+			openGarageOn(vehicle)
+		end,
+	}, offers)
 end
 
 jobsButton.Activated:Connect(backToBoard)
@@ -1682,11 +1731,19 @@ local tuningGarage = require(script.Parent:WaitForChild("Garage")).new({
 		return job
 	end,
 })
-local showGarage, showStore, showDex, showDaily, showSettings =
-	menus.showGarage, menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
+local showStore, showDex, showDaily, showSettings = menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
+local garageContext = {
+	root = root,
+	remote = remote,
+	commas = commas,
+	backToBoard = backToBoard,
+	getJob = function(): any?
+		return job
+	end,
+}
 settingsButton.Activated:Connect(showSettings)
 openGarageOn = function(vehicle: string)
-	menus.select(vehicle)
+	GarageScreen.select(vehicle)
 	remote:FireServer("GetProfile") -- the garage opens when the profile arrives
 end
 
@@ -1695,11 +1752,10 @@ end
 -- platform doesn't offer them, the buttons just don't appear.
 local SocialService = game:GetService("SocialService")
 local CaptureService = game:GetService("CaptureService")
-local canInvite = false
 task.spawn(function()
 	local ok, yes = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
 	canInvite = ok and yes == true
-	inviteSlot.Visible = canInvite
+	showMenu()
 end)
 local function invite()
 	pcall(SocialService.PromptGameInvite, SocialService, player)
@@ -1788,36 +1844,64 @@ local function showResult(data: any)
 		table.insert(lines, { "In person", "+" .. data.handoffBonus })
 	end
 	for _, line in data.bonuses or {} do
-		table.insert(lines, { line, "" })
+		local what, much = string.match(line, "^(.-) ([%+x][%d%.]+%%?)$")
+		table.insert(lines, { what or line, much or "", if what then C.gold else nil })
 	end
 	for _, record in data.records or {} do
 		table.insert(lines, 1, { "NEW RECORD! " .. record, "" }) -- at the top: it's the news
+	end
+	for _, id in data.twists or {} do
+		local t = Twists.get(id)
+		local missed = data.broken[id]
+		table.insert(lines, {
+			t.name,
+			if missed then "MISSED" else `+{math.floor(t.pay * 100 + 0.5)}%`,
+			if missed then C.red else C.green,
+		})
+	end
+	if (data.overtime or 0) > 0 then
+		table.insert(lines, {
+			`Overtime {data.overtime}`,
+			if data.overtimeKept then "CLEARED" else "MISSED",
+			if data.overtimeKept then C.green else C.red,
+		})
+	end
+	for _, g in data.grown or {} do
+		local name = if g.kind == "vehicle" then Config.Vehicles[g.id].name else g.id
+		table.insert(lines, {
+			if g.up
+				then `{name}: RANK {g.rank}!{if g.prize then `  +{commas(g.prize)} coins` else ""}`
+				else `{name} rank {g.rank}`,
+			`{g.into}/{g.need}`,
+			if g.up then C.gold else C.muted,
+		})
 	end
 	if (data.multiplier or 1) > 1 then
 		table.insert(lines, { "Bonus", "x" .. (math.floor(data.multiplier * 10 + 0.5) / 10) })
 	end
 	local listY = 168
 	for k, line in lines do
-		if k > 10 then
+		if k > 12 then
 			break
 		end
-		local y = listY + (k - 1) * 25 -- ten lines fit: records, the bonuses, chain and event
+		local y = listY + (k - 1) * 23 -- ten lines fit: records, the bonuses, chain and event
 		Ui.text({
-			Size = UDim2.fromOffset(220, 23),
+			Size = UDim2.fromOffset(230, 19),
 			Position = UDim2.fromOffset(132, y),
 			Text = line[1],
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = c,
 		}, true)
 		Ui.text({
-			Size = UDim2.fromOffset(70, 23),
-			Position = UDim2.new(1, -94, 0, y),
+			Size = UDim2.fromOffset(90, 19),
+			Position = UDim2.new(1, -110, 0, y),
 			Text = line[2],
+			TextColor3 = line[3],
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = c,
 		}, true)
 	end
-	local y = math.max(listY + 100, listY + math.min(#lines, 10) * 25) + 10
+	local y = math.max(listY + 100, listY + math.min(#lines, 12) * 23) + 8
 	make("Frame", {
 		Size = UDim2.new(1, -60, 0, 3),
 		Position = UDim2.fromOffset(30, y),
@@ -1967,25 +2051,16 @@ giftsButton.Activated:Connect(function()
 	remote:FireServer("GetGifts")
 end)
 task.spawn(function()
-	local label = giftsSlot:FindFirstChildOfClass("TextLabel") :: TextLabel
 	while true do
 		task.wait(1)
-		local nextLeft, ready = nil, false
+		local ready = false
 		for k, g in Config.PlaytimeGifts do
-			if not giftClaimed[k] then
-				local left = g.minutes * 60 - giftElapsed()
-				if left <= 0 then
-					ready = true
-				elseif not nextLeft or left < nextLeft then
-					nextLeft = left
-				end
-			end
+			ready = ready or (not giftClaimed[k] and g.minutes * 60 <= giftElapsed())
 		end
-		label.Text = if ready
-			then "CLAIM!"
-			elseif nextLeft then string.format("%d:%02d", nextLeft // 60, math.floor(nextLeft) % 60)
-			else "GIFTS"
-		label.TextColor3 = if ready then C.gold else Color3.new(1, 1, 1)
+		if ready ~= giftWaiting then
+			giftWaiting = ready
+			showMenu()
+		end
 		if ready then
 			Ui.pop(giftsSlot, 0.3) -- a little bounce every second until they look
 		end
@@ -2011,7 +2086,7 @@ local function onMessage(kind: string, data: any)
 	if kind == "Boards" then
 		menus.showBoards(data)
 	elseif kind == "Profile" then
-		showGarage(data)
+		GarageScreen.show(garageContext, data)
 	elseif kind == "Garage" then
 		Ui.close() -- any open menu
 		tuningGarage.open(data)
@@ -2077,6 +2152,7 @@ local function onMessage(kind: string, data: any)
 		showStore(data)
 	elseif kind == "Offers" then
 		job = nil
+		refreshJobsButton()
 		showJobCard(nil)
 		pendingOffers = data
 		refreshJobsButton()
@@ -2123,6 +2199,26 @@ local function onMessage(kind: string, data: any)
 				showPopup("FRAGILE!", "Go easy on bumps!", C.orange, 2)
 			end
 		end)
+	elseif kind == "Stop" then
+		if job then
+			job.zonePos = data.zonePos
+		end
+	elseif kind == "Twist" then
+		if data.broken then
+			markTwist(data.id, C.red, Twists.get(data.id).name .. "  MISSED")
+			showPopup(string.upper(data.why), "The rest of the job still pays", C.red, 1.6)
+		elseif data.done then
+			markTwist(data.id, C.green, Twists.get(data.id).name .. "  DONE")
+			Audio.play("star", 1.3, 0.6)
+		else
+			local c = twistChips[data.id]
+			if c then
+				c.text.Text = `{c.label}  {math.floor(data.count * 10) / 10}`
+			end
+		end
+	elseif kind == "Career" then
+		rerollSkill = data.skills.Reroll or 0
+		CareerMenu.show(root, data, remote, backToBoard)
 	elseif kind == "Hit" then
 		shake = math.min(1, shake + data / 15)
 		Audio.play("hit", 1 + math.random() * 0.3)
@@ -2222,6 +2318,7 @@ local function onMessage(kind: string, data: any)
 		cleanCombo = if data.cleanBonus > 0 then cleanCombo + 1 else 0
 		Audio.play("deliver", 1 + math.min(cleanCombo, 8) * 0.06) -- rising pitch on a clean streak
 		job = nil
+		refreshJobsButton()
 		showJobCard(nil)
 		showResult(data)
 	elseif kind == "Lost" then

@@ -11,38 +11,64 @@ Shop.config, Shop.handling = Config, Handling
 local Profile = require("../src/server/Services/Profile")
 
 local p = Profile.reconcile({}, Profile.default())
-local ok, why = Shop.canBuyVehicle(p, "EBike")
-assert(not ok and why == "Level 3", "level gate first: " .. tostring(why))
-p.level = 3
-ok, why = Shop.canBuyVehicle(p, "EBike")
-assert(not ok and why == "Need 3000", "then coins: " .. tostring(why))
-p.coins = 3000
-assert(Shop.canBuyVehicle(p, "EBike"), "affordable")
-assert(not Shop.canBuyVehicle(p, "Scooter"), "already owned")
+local ok, why = Shop.canBuyVehicle(p, "Scooter")
+assert(not ok and why == "Level 2", "level gate first: " .. tostring(why))
+p.level = 2
+ok, why = Shop.canBuyVehicle(p, "Scooter")
+assert(not ok and why == "Need 600", "then coins: " .. tostring(why))
+p.coins = 600
+assert(Shop.canBuyVehicle(p, "Scooter"), "affordable")
+assert(not Shop.canBuyVehicle(p, "Moped"), "already owned")
 assert(not Shop.canBuyVehicle(p, "Hoverboard"), "unknown vehicle")
+
+-- licences open tiers, one at a time
+p.level, p.coins = 99, 1e9
+ok, why = Shop.canBuyVehicle(p, "CargoBike")
+assert(not ok and why == "Bike Courier licence first", "tier gate: " .. tostring(why))
+local tier
+ok, tier = Shop.canBuyLicence(p)
+assert(ok and tier == 2, "the next licence is tier 2's")
+p.level = 4
+ok, tier, why = Shop.canBuyLicence(p)
+assert(not ok and why == "Level 5", "licence level gate")
+p.level, p.tier = 99, 2
+assert(Shop.canBuyVehicle(p, "CargoBike"), "tier open")
+p.tier = 6
+assert(select(2, Shop.canBuyLicence(p)) == nil, "no licence past the top")
+p.tier, p.coins = 1, 1200
 
 assert(not Shop.canEquip(p, "EBike", false), "can't ride what you don't own")
 p.vehicles.EBike = true
 assert(Shop.canEquip(p, "EBike", false), "owned, between jobs")
 assert(not Shop.canEquip(p, "EBike", true), "not mid-job")
-assert(not Shop.canEquip(p, "Scooter", false), "already riding it")
+assert(not Shop.canEquip(p, "Moped", false), "already riding it")
 
+-- upgrades: each vehicle its own, dearer up the career, and only what that kind of vehicle has
 local cost
-ok, cost = Shop.canBuyUpgrade(p, "engine")
+ok, cost = Shop.canBuyUpgrade(p, "Moped", "engine")
 assert(ok and cost == 300, "first engine level")
-p.upgrades.engine = Config.UpgradeMaxLevel
-ok, cost, why = Shop.canBuyUpgrade(p, "engine")
+p.upgrades.Moped = { engine = Config.UpgradeMaxLevel }
+ok, cost, why = Shop.canBuyUpgrade(p, "Moped", "engine")
 assert(not ok and cost == nil and why == "Maxed", "maxed")
+ok, cost = Shop.canBuyUpgrade(p, "EBike", "engine")
+assert(ok and cost == 390, "the E-Bike's is its own, x1.3")
+ok, cost, why = Shop.canBuyUpgrade(p, "Van", "engine")
+assert(not ok and cost == 600 and why == "Not yours yet", "must own it")
+assert(not Shop.canBuyUpgrade(p, "CargoBoat", "tyres"), "boats have no tyres")
+assert(not Shop.canBuyUpgrade(p, "Nonsense", "engine"), "unknown vehicle")
 p.coins = 0
-ok, cost, why = Shop.canBuyUpgrade(p, "brakes")
+ok, cost, why = Shop.canBuyUpgrade(p, "Moped", "brakes")
 assert(not ok and cost == 200 and why == "Need 200", "broke")
--- promotions: growing costs, level gate, top rank
-assert(
-	Shop.promotionCost(0) == 40000 and Shop.promotionCost(1) == 64000 and Shop.promotionCost(20) == nil,
-	"promotion costs"
-)
-assert(Shop.promotionCost(5) > Shop.promotionCost(4), "each star costs more")
-assert(not Shop.canPromote({ rank = 0, level = 14, coins = 1e9 }), "level 15 first")
-assert(not Shop.canPromote({ rank = 0, level = 20, coins = 39999 }), "not enough coins")
-assert(Shop.canPromote({ rank = 0, level = 20, coins = 40000 }), "can promote")
+-- the loaner of the day: free to ride that day, never your own, and it pays like your own tier
+local Career = require("../src/shared/Career")
+local seen, n = {}, 0
+for day = 20000, 20011 do
+	local id = Career.loaner(day)
+	assert(Career.of[id].tier >= 3 and Shop.canEquip(p, id, false, day), "today's loaner can be ridden")
+	assert(p.vehicles[id] or not Shop.canEquip(p, id, false, day + 1), "but not tomorrow")
+	n += if seen[id] then 0 else 1
+	seen[id] = true
+end
+assert(n == 12, "twelve days, twelve different loaners: " .. n)
+assert(Career.payFor("CargoPlane", false, 1) == 1.4 and Career.payFor("CargoPlane", true, 1) == 28, "loaner pay")
 print("shop ok")

@@ -6,14 +6,17 @@ local Shop = {}
 -- Lune tests set these themselves (there's no `script` outside Roblox).
 Shop.config = if script then require(script.Parent.Config) else nil :: any
 Shop.handling = if script then require(script.Parent.Handling) else nil :: any
+local Career = if script then require(script.Parent.Career) else require("./Career")
 
 -- ok, and why not
 function Shop.canBuyVehicle(profile: any, name: string): (boolean, string?)
-	local v = Shop.config.Vehicles[name]
+	local v = Career.of[name]
 	if not v then
 		return false, "No such vehicle"
 	elseif profile.vehicles[name] then
 		return false, "Owned"
+	elseif profile.tier < v.tier then
+		return false, Career.Tiers[v.tier].name .. " licence first"
 	elseif profile.level < v.level then
 		return false, "Level " .. v.level
 	elseif profile.coins < v.price then
@@ -22,8 +25,23 @@ function Shop.canBuyVehicle(profile: any, name: string): (boolean, string?)
 	return true, nil
 end
 
-function Shop.canEquip(profile: any, name: string, onJob: boolean): (boolean, string?)
-	if not profile.vehicles[name] then
+-- The next career licence: ok, its tier (nil at the top), and why not. It opens the tier and comes with its first vehicle.
+function Shop.canBuyLicence(profile: any): (boolean, number?, string?)
+	local t = profile.tier + 1
+	local tier = Career.Tiers[t]
+	if not tier then
+		return false, nil, "Top of the career"
+	elseif profile.level < tier.level then
+		return false, t, "Level " .. tier.level
+	elseif profile.coins < tier.licence then
+		return false, t, "Need " .. tier.licence
+	end
+	return true, t, nil
+end
+
+-- `day`: os.time() // 86400, for the loaner of the day (Career.loaner)
+function Shop.canEquip(profile: any, name: string, onJob: boolean, day: number?): (boolean, string?)
+	if not profile.vehicles[name] and not (day and Career.loaner(day) == name) then
 		return false, "Not owned"
 	elseif profile.equipped == name then
 		return false, "Riding it"
@@ -33,36 +51,25 @@ function Shop.canEquip(profile: any, name: string, onJob: boolean): (boolean, st
 	return true, nil
 end
 
+-- This vehicle's upgrade levels, and which upgrades it has.
+function Shop.upgradesOf(profile: any, vehicle: string): { [string]: number }
+	return profile.upgrades[vehicle] or {}
+end
+function Shop.upgradesFor(vehicle: string): { string }
+	return Shop.config.UpgradesFor[Career.of[vehicle].class]
+end
+
 -- ok, the cost of the next level (nil when maxed), and why not
-function Shop.canBuyUpgrade(profile: any, key: string): (boolean, number?, string?)
-	if not Shop.config.Upgrades[key] then
+function Shop.canBuyUpgrade(profile: any, vehicle: string, key: string): (boolean, number?, string?)
+	if not Career.of[vehicle] or not table.find(Shop.upgradesFor(vehicle), key) then
 		return false, nil, "No such upgrade"
 	end
-	local cost = Shop.handling.upgradeCost(key, profile.upgrades[key] or 0)
+	local scale = Career.Tiers[Career.of[vehicle].tier].payMult
+	local cost = Shop.handling.upgradeCost(key, Shop.upgradesOf(profile, vehicle)[key] or 0, scale)
 	if not cost then
 		return false, nil, "Maxed"
-	elseif profile.coins < cost then
-		return false, cost, "Need " .. cost
-	end
-	return true, cost, nil
-end
-
--- Promotions (Config.Promotion): ok, the cost of the next star (nil at max), and why not.
-function Shop.promotionCost(rank: number): number?
-	local P = Shop.config.Promotion
-	if rank >= P.max then
-		return nil
-	end
-	return math.floor(P.base * P.growth ^ rank / 1000 + 0.5) * 1000
-end
-
-function Shop.canPromote(profile: any): (boolean, number?, string?)
-	local P = Shop.config.Promotion
-	local cost = Shop.promotionCost(profile.rank or 0)
-	if not cost then
-		return false, nil, "Top rank"
-	elseif profile.level < P.minLevel then
-		return false, cost, "Level " .. P.minLevel
+	elseif not profile.vehicles[vehicle] then
+		return false, cost, "Not yours yet"
 	elseif profile.coins < cost then
 		return false, cost, "Need " .. cost
 	end

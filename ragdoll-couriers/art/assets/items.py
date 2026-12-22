@@ -106,6 +106,15 @@ def brake_disc():
     return _one(m, "icon")
 
 
+def tyre():
+    m = Mesh("Tyre").tire(2.1, 1.5, (0, 0, 2.2), "rubber", "chrome")
+    for k in range(18):  # chunky tread
+        a = k * math.tau / 18
+        for sx in (-1, 1):
+            m.box((0.6, 0.34, 0.2), (sx * 0.33, math.cos(a) * 2.14, 2.2 + math.sin(a) * 2.14), "charcoal", rot=(-math.degrees(a) + 90, 0, 0), bevel=0.05)
+    return _one(m, "icon")
+
+
 def crown():
     m = Mesh("Crown")
     m.cyl(1.6, 1.0, (0, 0, 0.5), "gold", segments=24, bevel=0.1)
@@ -160,6 +169,7 @@ ASSETS = {
     "Item_BubbleWrap": bubble_wrap,
     "Item_Engine": engine,
     "Item_Brake": brake_disc,
+    "Item_Tyre": tyre,
     "Item_Crown": crown,
     "Item_Shield": shield,
     "Item_Hourglass": hourglass,

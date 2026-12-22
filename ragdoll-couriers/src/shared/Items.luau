@@ -89,12 +89,26 @@ local function has(t: { string }, v: string): boolean
 end
 
 -- What a vehicle is allowed to carry, beyond fitting in its box: Bulky and Cold need the Van, Heavy
--- and Live need the Cargo Bike or Van, Precious (Legendary and Mythic) the Van or Rocket Scooter.
+-- and Live need the Cargo Bike or Van, Precious (Legendary and Mythic) the Van or Rocket Scooter. Everything after the
+-- Van in the career takes anything.
+local ALL = { Bulky = true, Heavy = true, Cold = true, Live = true, Precious = true }
 local CARRIES = {
+	Moped = {},
+	StuntBike = {},
+	BoxVan = ALL,
+	PickupTruck = ALL,
+	DeliveryTruck = ALL,
+	Semi = ALL,
+	Snowmobile = ALL,
+	MonsterTruck = ALL,
+	CargoBoat = ALL,
+	Hovercraft = ALL,
+	CargoHeli = ALL,
+	CargoPlane = ALL,
 	Scooter = {},
 	EBike = {},
 	CargoBike = { Heavy = true, Live = true },
-	Van = { Bulky = true, Heavy = true, Cold = true, Live = true, Precious = true },
+	Van = ALL,
 	RocketScooter = { Precious = true },
 }
 Items.CARRIES = CARRIES

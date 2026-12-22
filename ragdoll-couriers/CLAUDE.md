@@ -45,7 +45,6 @@ each script reads its arguments first.
 ```powershell
 lune run tools/syntax.luau (Get-ChildItem -Recurse src -Filter *.luau).FullName   # compile check
 foreach ($t in Get-ChildItem tests -Filter *.spec.luau) { lune run $t.FullName }   # 13 test files, all pass
-lune run tests/economy.sim.luau     # economy timeline; re-run after changing any price or reward
 lune run tests/career.sim.luau      # launch career pacing (Career.luau); errors if a target is missed
 stylua src                          # format (only src: don't reformat tests)
 rojo build -o test.rbxl             # must build
@@ -147,11 +146,8 @@ paid random item shows its odds.
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
 - **Never chain a commit after a patch with `;`.** Twice a patch failed silently and the commit claimed a fix.
   Check that each edit applied.
-- **Economy:** `tests/economy.sim.luau` simulates income. The current pacing (Dec 2026, with the session hooks:
-  gifts, chains, events, golden parcels): E-Bike about 6 min, Cargo about 17, Van about 44, Rocket about 59;
-  promotion stars at about 1.3, 1.5, 2.2 and 3.4 hours. Deliveries make up 87% of
-  income. The co-op goal once paid about 6,000 coins an hour each; now it pays once per round. Re-simulate after
-  any reward change. Season coins (about 16k a month) aren't in the sim yet.
+- **Economy:** `tests/career.sim.luau` simulates income and errors when a pacing target is missed. Medians (Dec 2026): tiers at
+  8, 27, 68, 138 and 290 minutes. Re-run after any price or reward change.
 
 **Map and art pipeline (Blender → Roblox)**
 - Blender (x, y, z) is Roblox (x, z, -y). Asset front +Y in Blender is the Roblox Front face (-Z). Export FBX

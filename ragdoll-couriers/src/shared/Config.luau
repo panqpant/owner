@@ -96,11 +96,10 @@ Config.Places = {
 	Hubtown = 128095984505228,
 }
 
--- Vehicles: each multiplies the chosen Feel preset. price in coins, level needed to buy.
+-- Vehicles: each multiplies the chosen Feel preset. price and level are Career.luau's (handling.spec checks they agree).
 -- protect: share of parcel damage the vehicle soaks up; crashResist: multiplies CrashDeltaV (harder to fall off).
 Config.Vehicles = {
-	-- Tier 1's start vehicle (Career, Design Bible): slow, twitchy, tips easily. Not in VehicleOrder (the Garage)
-	-- until step 12 makes it the start; until then it's ridden from the Studio test panel (RIDE NEXT).
+	-- What everyone starts on (Career, Design Bible): slow, twitchy, tips easily.
 	Moped = {
 		name = "Beat-up Moped",
 		price = 0,
@@ -116,8 +115,8 @@ Config.Vehicles = {
 	},
 	Scooter = {
 		name = "Scooter",
-		price = 0,
-		level = 1,
+		price = 600,
+		level = 2,
 		speed = 1.0,
 		accel = 1.0,
 		turn = 1.0,
@@ -129,8 +128,8 @@ Config.Vehicles = {
 	},
 	EBike = {
 		name = "E-Bike",
-		price = 3000,
-		level = 3,
+		price = 0,
+		level = 5,
 		speed = 1.1,
 		accel = 1.25,
 		turn = 1.1,
@@ -142,8 +141,8 @@ Config.Vehicles = {
 	},
 	CargoBike = {
 		name = "Cargo Bike",
-		price = 6000,
-		level = 6,
+		price = 4000,
+		level = 7,
 		speed = 0.85,
 		accel = 0.8,
 		turn = 0.85,
@@ -155,8 +154,8 @@ Config.Vehicles = {
 	},
 	Van = {
 		name = "Van",
-		price = 18000,
-		level = 10,
+		price = 0,
+		level = 11,
 		speed = 1.05,
 		accel = 0.75,
 		turn = 0.7,
@@ -170,8 +169,8 @@ Config.Vehicles = {
 	-- Ridden from RIDE NEXT until step 12 puts the career vehicles in the Garage.
 	StuntBike = {
 		name = "Stunt BMX",
-		price = 12000,
-		level = 14,
+		price = 8000,
+		level = 9,
 		speed = 1.15,
 		accel = 1.35,
 		turn = 1.25,
@@ -185,8 +184,8 @@ Config.Vehicles = {
 	-- Tier 3: the Van's cab with a tall box for huge loads; slower and heavier than the Van.
 	BoxVan = {
 		name = "Box Van",
-		price = 120000,
-		level = 19,
+		price = 30000,
+		level = 14,
 		speed = 1.0,
 		accel = 0.7,
 		turn = 0.65,
@@ -200,7 +199,7 @@ Config.Vehicles = {
 	PickupTruck = {
 		name = "Pickup Truck",
 		price = 0,
-		level = 26,
+		level = 19,
 		speed = 1.15,
 		accel = 0.9,
 		turn = 0.8,
@@ -213,8 +212,8 @@ Config.Vehicles = {
 	-- Tier 4: the big box truck, slow to turn, hard to tip.
 	DeliveryTruck = {
 		name = "Delivery Truck",
-		price = 800000,
-		level = 30,
+		price = 300000,
+		level = 24,
 		speed = 1.05,
 		accel = 0.65,
 		turn = 0.6,
@@ -228,7 +227,7 @@ Config.Vehicles = {
 	Semi = {
 		name = "Semi with Trailer",
 		price = 0,
-		level = 45,
+		level = 32,
 		speed = 1.1,
 		accel = 0.55,
 		turn = 0.5,
@@ -241,8 +240,8 @@ Config.Vehicles = {
 	-- Tier 6: fast and slidey (low grip), tows a cargo sled.
 	Snowmobile = {
 		name = "Snowmobile",
-		price = 12000000,
-		level = 66,
+		price = 5000000,
+		level = 48,
 		speed = 1.25,
 		accel = 1.2,
 		turn = 1.1,
@@ -255,8 +254,8 @@ Config.Vehicles = {
 	-- Tier 6: shrugs off hits (the highest crash resist) and flattens traffic (Traffic.client).
 	MonsterTruck = {
 		name = "Monster Truck",
-		price = 17000000,
-		level = 70,
+		price = 8000000,
+		level = 52,
 		speed = 1.2,
 		accel = 1.0,
 		turn = 0.75,
@@ -268,8 +267,8 @@ Config.Vehicles = {
 	},
 	RocketScooter = {
 		name = "Rocket Scooter",
-		price = 55000,
-		level = 15,
+		price = 60000,
+		level = 16,
 		speed = 1.35,
 		accel = 1.55,
 		turn = 1.0,
@@ -283,8 +282,8 @@ Config.Vehicles = {
 	-- Boats slide (low grip) and only the water holds them up; the hovercraft slides most, on land and water.
 	CargoBoat = {
 		name = "Cargo Boat",
-		price = 2500000,
-		level = 48,
+		price = 1200000,
+		level = 35,
 		speed = 1.2,
 		accel = 0.7,
 		turn = 0.7,
@@ -296,8 +295,8 @@ Config.Vehicles = {
 	},
 	Hovercraft = {
 		name = "Hovercraft",
-		price = 3500000,
-		level = 52,
+		price = 2000000,
+		level = 38,
 		speed = 1.35,
 		accel = 0.8,
 		turn = 0.85,
@@ -311,7 +310,7 @@ Config.Vehicles = {
 	CargoHeli = {
 		name = "Cargo Helicopter",
 		price = 0,
-		level = 62,
+		level = 45,
 		speed = 0.5,
 		accel = 0.6,
 		turn = 0.8,
@@ -323,8 +322,8 @@ Config.Vehicles = {
 	},
 	CargoPlane = {
 		name = "Cargo Plane",
-		price = 26000000,
-		level = 75,
+		price = 14000000,
+		level = 56,
 		speed = 1.2,
 		accel = 1.0,
 		turn = 0.5,
@@ -335,7 +334,26 @@ Config.Vehicles = {
 		crashResist = 2.5,
 	},
 }
-Config.VehicleOrder = { "Scooter", "EBike", "CargoBike", "Van", "RocketScooter" }
+-- Career order. Offers.needs takes the first that can carry an item, so street vehicles come before boats and aircraft.
+Config.VehicleOrder = {
+	"Moped",
+	"Scooter",
+	"EBike",
+	"CargoBike",
+	"StuntBike",
+	"Van",
+	"BoxVan",
+	"RocketScooter",
+	"PickupTruck",
+	"DeliveryTruck",
+	"Semi",
+	"CargoBoat",
+	"Hovercraft",
+	"CargoHeli",
+	"Snowmobile",
+	"MonsterTruck",
+	"CargoPlane",
+}
 
 -- Flying (Courier.client). Up: Space or E (UP on phones, R1 on a gamepad); down: Q or Ctrl (DOWN, L1). Speeds in
 -- studs/s.
@@ -375,16 +393,47 @@ Config.RopeDrop = { pay = 1.5, rise = 15, reach = 32, hover = 5 }
 -- second. Landing within `radius` delivers, up to +`bullseye` x the pay at the centre; outside it the parcel is lost.
 Config.Airdrop = { radius = 60, bullseye = 1, fall = 18, drag = 0.6, minHeight = 30 }
 
--- Upgrades: levels 0..MaxLevel, each level costs Upgrade.cost * (level + 1)^2.
+-- The launch delivery (Slam.luau): F (LAUNCH on phones, X on a gamepad) throws the rider off with the parcel; they steer
+-- in the air and aim for the rings. A miss costs the parcel `missDamage` %. Speeds in studs/s, distances in studs.
+Config.Slam = {
+	minSpeed = 22,
+	push = 1.35, -- x the vehicle's speed
+	up = 42,
+	gravity = 58, -- gentler than the world's: time to aim
+	steer = 42,
+	maxTime = 5,
+	range = 260, -- the aim marker shows within this of the drop-off
+	cooldown = 5,
+	missDamage = 15,
+	rings = {
+		{ radius = 5, pay = 0.8, name = "BULLSEYE" },
+		{ radius = 12, pay = 0.5, name = "NAILED IT" },
+		{ radius = 22, pay = 0.3, name = "SPLAT" },
+	},
+	farAt = 150, -- this far through the air adds all of farPay
+	farPay = 0.3,
+}
+-- Hot Contracts (every other server event): everyone races their own parcel, best pace against the distance wins. Coins
+-- for the podium (x the tier's pay) go up with the number of couriers who finish.
+Config.Contract = { pay = 1.5, prizes = { 400, 250, 150 }, perRacer = 0.15 }
+
+-- Upgrades belong to one vehicle: levels 0..MaxLevel, each costs Upgrade.cost * (level + 1)^2 x its tier's pay.
 -- engine: +speed/+accel, suspension: +upright/+damping, brakes: +brake, padding: -parcel damage,
 -- cargo: holds the parcel more firmly (less rattling).
 Config.UpgradeMaxLevel = 5
 Config.Upgrades = {
 	engine = { name = "Engine", cost = 300, speed = 0.05, accel = 0.08 },
+	tyres = { name = "Tyres", cost = 250, grip = 0.08 },
 	suspension = { name = "Suspension", cost = 250, upright = 0.1, damping = 0.08 },
 	brakes = { name = "Brakes", cost = 200, brake = 0.12 },
 	padding = { name = "Padding", cost = 350, protect = 0.08 },
 	cargo = { name = "Cargo Hold", cost = 300, hold = 0.15 },
+}
+-- What each kind of vehicle has to upgrade (boats have no tyres, aircraft fly on their engine alone).
+Config.UpgradesFor = {
+	ground = { "engine", "tyres", "suspension", "brakes", "padding", "cargo" },
+	water = { "engine", "suspension", "brakes", "padding", "cargo" },
+	air = { "engine", "padding", "cargo" },
 }
 
 -- Wipeouts: a crash scores how far (and how high) you flew. Coins only while carrying a parcel (it's
@@ -827,6 +876,12 @@ Config.ServerEvents = {
 		{ id = "fragile", name = "FRAGILE FRENZY", text = "Fragile parcels pay x2!", mult = 2, fragileOnly = true },
 		{ id = "district", name = "BOOM TOWN", text = "Deliveries to %s pay x2!", mult = 2, district = true },
 		{ id = "rain", name = "PARCEL RAIN", text = "Golden parcels are falling on the Hub. Grab them!", rain = 12 },
+	},
+	contract = { -- every other event
+		id = "contract",
+		name = "HOT CONTRACT",
+		text = "Everyone races! Best pace on your next delivery wins the pot",
+		contract = true,
 	},
 }
 -- Golden parcels: hidden around the city on the pavements; ride into one to grab it. A new one turns up

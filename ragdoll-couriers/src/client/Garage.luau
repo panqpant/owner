@@ -49,7 +49,6 @@ local SHOW = CFrame.new(6000, 600, 6000) -- the showroom's floor centre: far off
 local TABLE_Z = 6 -- turntable centre (showroom space; the door is at -Z)
 local DOOR_Z = -35
 local SPIN = math.rad(8) -- turntable, per second
-local UPGRADES = { "engine", "suspension", "brakes", "padding", "cargo" }
 local SHOTS = { paint = "overview", trim = "side", box = "rear", finish = "side", extras = "rear", tune = "front" }
 
 local function part(props: { [string]: any }): Part
@@ -507,6 +506,7 @@ function Garage.new(ctx: Ctx)
 			owned = data.owned,
 			seasonPaints = data.seasonPaints,
 			upgrades = data.upgrades,
+			vehicles = data.vehicles,
 		}
 	end
 	local function tryOn(field: string, value: string)
@@ -658,11 +658,12 @@ function Garage.new(ctx: Ctx)
 		end
 		add(u.speed, "top speed")
 		add(u.accel, "acceleration")
+		add(u.grip, "grip")
 		add(u.upright, "stability")
 		add(u.brake, "braking")
 		add(u.protect, "parcel protection")
 		add(u.hold, "cargo grip")
-		return table.concat(bits, ", ") .. " per level. Works on every vehicle."
+		return table.concat(bits, ", ") .. " per level. On this vehicle."
 	end
 
 	local function colourPage(z: any): any
@@ -785,10 +786,10 @@ function Garage.new(ctx: Ctx)
 		items = function()
 			local list = {}
 			local me = profileLike()
-			for _, key in UPGRADES do
+			for _, key in Shop.upgradesFor(data.vehicle) do
 				local u = Config.Upgrades[key]
-				local lvl = data.upgrades[key] or 0
-				local can, cost = Shop.canBuyUpgrade(me, key)
+				local lvl = Shop.upgradesOf(data, data.vehicle)[key] or 0
+				local can, cost = Shop.canBuyUpgrade(me, data.vehicle, key)
 				table.insert(list, {
 					label = u.name,
 					pips = { lvl, Config.UpgradeMaxLevel },

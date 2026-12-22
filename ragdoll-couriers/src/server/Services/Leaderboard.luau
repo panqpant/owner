@@ -39,6 +39,13 @@ local BOARDS = {
 		end,
 	},
 	{
+		key = "Overtime_v1",
+		title = "HARDEST OVERTIME",
+		value = function(p: any): number
+			return p.overtime.best
+		end,
+	},
+	{
 		key = "BestWipeout_v1",
 		title = "BIGGEST WIPEOUTS",
 		unit = " m",

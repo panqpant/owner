@@ -14,3 +14,6 @@ Never the same kind twice in a row. The pay applies in [[Delivery and Payout]] a
 
 Code: `Config.ServerEvents`, `Session.eventFor`/`eventMult`, the events loop in `Main.server.luau`;
 workspace attributes EventName/EventText/EventUntil/EventNext
+
+**Hot Contracts** are every other event: everyone races their own next delivery, best pace against the distance wins. Podium
+coins scale with tier and with how many finish (`Config.Contract`). The rest rotate as before.
