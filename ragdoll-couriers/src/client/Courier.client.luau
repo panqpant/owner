@@ -1,4 +1,4 @@
--- Ragdoll Couriers (client): drives the vehicle, plays the ragdoll, and runs the HUD and menus (built
+-- Mailed It! (client): drives the vehicle, plays the ragdoll, and runs the HUD and menus (built
 -- from Ui.luau's pieces).
 -- The scooter is a raycast "hover" vehicle: four suspension rays, arcade grip and steering.
 -- That keeps the feel fully tunable from Config instead of fighting wheel constraints.
@@ -94,6 +94,11 @@ local function commas(n: number): string
 			return s
 		end
 	end
+end
+local function withCommas(text: string): string -- (the server's lines come with plain numbers)
+	return (string.gsub(text, "%d%d%d%d+", function(n)
+		return commas(tonumber(n) :: number)
+	end))
 end
 
 -- The next thing you're working towards (a vehicle or a district), always on screen.
@@ -689,6 +694,8 @@ task.spawn(function()
 		shown = to
 		if to > from then
 			Audio.play("coin", 1, 0.45)
+		elseif to < from then
+			Audio.play("buy") -- (every purchase, whichever menu it's from)
 		end
 		local t0 = os.clock()
 		while os.clock() - t0 < 0.6 and shown == to do
@@ -869,7 +876,7 @@ local function reveal(data: any, done: () -> ())
 			end
 		end)
 	end
-	Audio.play("levelup", 0.8 + rank * 0.08, 0.35 + rank * 0.06)
+	Audio.play("reveal", 0.8 + rank * 0.08, 0.35 + rank * 0.06)
 	if rank >= 4 then
 		confetti(20 + rank * 10, colour)
 	end
@@ -1813,15 +1820,17 @@ local function showResult(data: any)
 		resultOpen = false
 		backToBoard()
 	end, true)
-	-- tall enough for ten pay lines; on a phone the whole card shrinks to fit, so NEXT JOB is always on screen
-	local fit = math.min(1, (Ui.height() - 16) / 690)
+	-- tall enough for ten pay lines; on a phone the lines go on a card of their own beside it, where they're readable
+	local wide = Ui.height() < 706
+	local width, tall = if wide then 900 else 440, if wide then 474 else 650
+	local fit = math.min(1, (Ui.height() - 16) / (tall + 40))
 	local holder = make("Frame", {
-		Size = UDim2.fromOffset(440, 690),
-		Position = UDim2.new(0.5, -220 * fit, 0, 0),
+		Size = UDim2.fromOffset(width, tall + 40),
+		Position = UDim2.new(0.5, -width / 2 * fit, 0, 0),
 		BackgroundTransparency = 1,
 		Parent = s,
 	}, { make("UIScale", { Scale = fit }) })
-	local c = Ui.card(holder, UDim2.fromOffset(440, 650), UDim2.fromOffset(0, 40))
+	local c = Ui.card(holder, UDim2.fromOffset(440, tall), UDim2.fromOffset(0, 40))
 	Ui.text({
 		Size = UDim2.new(1, -40, 0, 64),
 		Position = UDim2.fromOffset(20, 10),
@@ -1856,7 +1865,7 @@ local function showResult(data: any)
 		data.name,
 		Ui.rarity[data.rarity] or Ui.rarity.Common,
 		UDim2.fromOffset(96, 96),
-		UDim2.fromOffset(24, 168)
+		UDim2.fromOffset(if wide then 172 else 24, 168)
 	)
 	if data.new then
 		task.delay(0.5, function()
@@ -1870,22 +1879,22 @@ local function showResult(data: any)
 		(if data.new then 25 else 0) + (rarityRank(data.rarity) - 1) * 12 + (if data.condition >= 90 then 15 else 0),
 		Ui.rarity[data.rarity]
 	)
-	local lines = { { `{data.name} at {data.condition}%`, tostring(data.base) } }
+	local lines = { { `{data.name} at {data.condition}%`, commas(data.base) } }
 	if data.speedBonus > 0 then
-		table.insert(lines, { "Speedy", "+" .. data.speedBonus })
+		table.insert(lines, { "Speedy", "+" .. commas(data.speedBonus) })
 	end
 	if data.cleanBonus > 0 then
-		table.insert(lines, { "No crash", "+" .. data.cleanBonus })
+		table.insert(lines, { "No crash", "+" .. commas(data.cleanBonus) })
 	end
 	if (data.handoffBonus or 0) > 0 then
-		table.insert(lines, { "In person", "+" .. data.handoffBonus })
+		table.insert(lines, { "In person", "+" .. commas(data.handoffBonus) })
 	end
 	for _, line in data.bonuses or {} do
 		local what, much = string.match(line, "^(.-) ([%+x][%d%.]+%%?)$")
 		table.insert(lines, { what or line, much or "", if what then C.gold else nil })
 	end
 	for _, record in data.records or {} do
-		table.insert(lines, 1, { "NEW RECORD! " .. record, "" }) -- at the top: it's the news
+		table.insert(lines, 1, { "NEW RECORD! " .. record, "", C.gold }) -- at the top: it's the news
 	end
 	for _, id in data.twists or {} do
 		local t = Twists.get(id)
@@ -1920,28 +1929,33 @@ local function showResult(data: any)
 		table.insert(lines, { "Bonus", "x" .. (math.floor(data.multiplier * 10 + 0.5) / 10) })
 	end
 	local listY = 168
+	local list = if wide then Ui.card(holder, UDim2.fromOffset(450, tall), UDim2.fromOffset(450, 40)) else c
+	local left, top, step = 132, listY, 23
+	if wide then
+		left, top, step = 20, 18, 32
+	end
 	for k, line in lines do
 		if k > 12 then
 			break
 		end
-		local y = listY + (k - 1) * 23 -- ten lines fit: records, the bonuses, chain and event
+		local y = top + (k - 1) * step -- ten lines fit: records, the bonuses, chain and event
 		Ui.text({
-			Size = UDim2.fromOffset(230, 19),
-			Position = UDim2.fromOffset(132, y),
-			Text = line[1],
+			Size = UDim2.new(1, -left - (if line[2] == "" then 20 else 118), 0, step - 4),
+			Position = UDim2.fromOffset(left, y),
+			Text = withCommas(line[1]),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = c,
+			Parent = list,
 		}, true)
 		Ui.text({
-			Size = UDim2.fromOffset(90, 19),
+			Size = UDim2.fromOffset(90, step - 4),
 			Position = UDim2.new(1, -110, 0, y),
-			Text = line[2],
+			Text = withCommas(line[2]),
 			TextColor3 = line[3],
 			TextXAlignment = Enum.TextXAlignment.Right,
-			Parent = c,
+			Parent = list,
 		}, true)
 	end
-	local y = math.max(listY + 100, listY + math.min(#lines, 12) * 23) + 8
+	local y = math.max(listY + 100, listY + (if wide then 0 else math.min(#lines, 12) * 23)) + 8
 	make("Frame", {
 		Size = UDim2.new(1, -60, 0, 3),
 		Position = UDim2.fromOffset(30, y),
@@ -1993,6 +2007,9 @@ local function showResult(data: any)
 	end
 	nextJob.Activated:Connect(Ui.close)
 	Ui.pop(c)
+	if wide then
+		Ui.pop(list)
+	end
 	task.delay(9, function()
 		if c.Parent then
 			Ui.close()
@@ -2071,7 +2088,7 @@ local function showGifts(data: any)
 			if not giftClaimed[k] and g.minutes * 60 - giftElapsed() <= 0 then
 				giftClaimed[k] = true
 				confetti(40)
-				Audio.play("levelup", 1.2, 0.5)
+				Audio.play("reveal", 1.2, 0.5)
 				remote:FireServer("ClaimGift", k)
 			end
 		end)
@@ -2247,6 +2264,7 @@ local function onMessage(kind: string, data: any)
 	elseif kind == "Twist" then
 		if data.broken then
 			markTwist(data.id, C.red, Twists.get(data.id).name .. "  MISSED")
+			Audio.play("lost", 1, 0.5)
 			showPopup(string.upper(data.why), "The rest of the job still pays", C.red, 1.6)
 		elseif data.done then
 			markTwist(data.id, C.green, Twists.get(data.id).name .. "  DONE")
@@ -2304,7 +2322,8 @@ local function onMessage(kind: string, data: any)
 				crashShot = contentId
 			end)
 		end)
-		Audio.play("crash", 0.9 + math.random() * 0.3, 0.9)
+		Audio.play("crash", 1, 0.9)
+		Audio.play("thud")
 		local streak = player:GetAttribute("Streak") or 0
 		showPopup(
 			CRASH_WORDS[math.random(#CRASH_WORDS)],
@@ -2368,6 +2387,8 @@ local function onMessage(kind: string, data: any)
 		endDropWatch()
 		if string.find(data, "THIEF", 1, true) then
 			Audio.play("thief")
+		else
+			Audio.play("lost", 1, 0.4)
 		end
 		showPopup(data, nil, Color3.fromRGB(255, 90, 90), 2)
 	elseif kind == "Wipeout" then
@@ -2397,7 +2418,7 @@ local function onMessage(kind: string, data: any)
 			Parent = banner,
 		})
 		Ui.pop(banner, 0.35)
-		Audio.play("levelup", 1.1, 0.6)
+		Audio.play("news", 1, 0.5)
 		task.delay(4.5, function()
 			banner:Destroy()
 		end)
@@ -2428,13 +2449,15 @@ local function onMessage(kind: string, data: any)
 			end)
 		end
 	elseif kind == "Bonus" then
-		Audio.play(
-			if string.find(data, "Near miss", 1, true)
-				then "nearmiss"
-				elseif string.find(data, "BOOST", 1, true) then "boost"
-				else "coin"
-		)
-		showPopup(data, nil, C.gold, 1.2)
+		if string.find(data, "Near miss", 1, true) then
+			Audio.play("whoosh")
+			if math.random() < 0.5 then
+				Audio.play("horn", 1, 0.5)
+			end
+		else
+			Audio.play(if string.find(data, "BOOST", 1, true) then "boost" else "coin")
+		end
+		showPopup(withCommas(data), nil, C.gold, 1.2)
 	end
 end
 remote.OnClientEvent:Connect(onMessage)

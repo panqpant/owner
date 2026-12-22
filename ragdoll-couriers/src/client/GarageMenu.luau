@@ -435,7 +435,7 @@ function Menu:select()
 		return
 	end
 	if item.locked or not item.select then
-		Audio.play("lost", 0.4, 1.2)
+		Audio.play("click", 0.35, 1)
 		return
 	end
 	Audio.play("click", 0.6, 1)

@@ -1356,18 +1356,12 @@ function Garage.new(ctx: Ctx)
 				end
 				local colour = Color3.fromHex(hex)
 				sprayBeat(colour, d.bought)
-				if d.bought then
-					Audio.play("coin", 1, 0.8)
-				end
 				task.delay(0.35, function()
 					if open then
 						showLook(d.look)
 					end
 				end)
 			else -- an extra: no spray, just wear it
-				if d.bought then
-					Audio.play("coin", 1, 0.8)
-				end
 				showLook(d.look)
 			end
 		end

@@ -3,25 +3,48 @@ tags: [tech]
 ---
 # Audio
 
-**Effects:** real recorded sounds from Kenney's CC0 packs (free for any use), chosen by measuring
-length, loudness, brightness and, for jingles, whether the notes climb (happy) or fall (sad).
-Sources and originals: `art/audio/kenney/SOURCES.md`. Uploaded as `RC_sfx_<name>`.
+Redone 22 Dec 2026. No synthesised sound is left. Everything is in `Config`: `Sounds`, `Wind`, `Ambience`, `Music`,
+`EngineSounds`; `src/client/Audio.luau` plays it.
+
+**Effects:** the UI pops and jingles are Kenney CC0 recordings (`art/audio/kenney/SOURCES.md`); the rest are real
+recordings from Roblox's licensed ProSoundEffects and APM libraries. Most have several takes (a random one plays, with
+a little pitch wander), so a crash never sounds the same twice.
 
 | Sound | What | Used for |
 |---|---|---|
-| click | soft pop | every button, rising ticks near the drop-off |
-| coin | clean ting | each coin flying into the counter (pitch climbs) |
-| star | round ding | result stars, NEW! stamps, clean streak |
-| deliver | steel-drum jingle, rising | delivery |
-| levelup | steel-drum arpeggio | level up, parcel reveal |
-| crash / hit | body thump / soft thud | wipeouts / bumps |
-| nearmiss, boost, thief | blip / swoosh / alert | bonuses and the thief |
+| click, coin, star, deliver, reveal | Kenney pops, dings, steel drums | buttons, coins, stars, delivery, parcel reveal |
+| launch + whistleUp | whoosh and a rising slide whistle | throwing yourself off |
+| thud | a body hitting the ground | landing, wipeouts |
+| cheer, tada | a crowd; an APM "Ta Dah" | in the rings; dead centre |
+| splat + lost | a dropped cake; a falling slide whistle | a missed landing |
+| crash, hit | metal and debris; cardboard | wipeouts; bumps to the parcel |
+| whoosh, horn | air; a cross driver (half the time) | near misses |
+| buy | a shop till | any time your coins go down |
+| phone, news, levelup, thief | ding, bicycle bell, brass fanfare, police whistle | texts, announcements, level up, thief |
 
-**Music:** a shuffled playlist of 4 full-length tracks from Roblox's licensed library (APMOfficial),
-~9 minutes before a repeat: Sunday Chilling, Bouncy Funk, Lo-fi Chill A, Summer Days.
+**Loops:** wind in your ears from 45 studs/s, on a vehicle or in the air. Very quiet ambience by area (attribute `Area`
+from Minimap): traffic in the city, gulls on the coast, wind in Snowpeak and Dust Creek, birds everywhere else.
 
-**Mix:** effects x0.6 (`Config.SfxVolume`), music 0.14, engines silent when stopped. The old city ambience
-layer is gone. The launch vehicles still use the old synth engine loop; every step 5 vehicle has a recorded one (below).
+**Music:** 12 licensed APM tracks (funk, ska, surf), shuffled, each levelled to about -16 dB; it dips under a fanfare.
+
+**Mix (measured, loudest quarter second after gain):** big moments -20 to -23 dB, effects -24 to -32, music about -33.
+Effects x0.6 (`Config.SfxVolume`), music 0.14, engines silent when stopped.
+
+**Latency:** every take is kept loaded in `SoundService.Takes`. A sound that isn't held loads again each time and was
+heard 0.3 s late; held, it's 0.02 to 0.05 s.
+
+**Finding more:** the public endpoint `apis.roblox.com/toolbox-service/v1/marketplace/3?keyword=` lists ids (filter by
+creator ProSoundEffects or APMOfficial); measure in Edit with AudioPlayer, Wire and AudioAnalyzer.
+
+**The first five vehicles (22 Dec 2026, measured only: the owner hasn't judged them by ear yet)**
+
+| Vehicle | Sound | Id | Gain |
+|---|---|---|---|
+| Scooter | Go Kart Exhaust Constant 2 | 9112787844 | 0.4 |
+| E-Bike | Electric Wheelchair 4 (a small electric motor) | 9114265506 | 2.8 |
+| Cargo Bike | 10 Speed Bicycle 1 | 9112909168 | 4 |
+| Van | 1934 Rolls-Royce idle, from behind | 9112919555 | 0.85 |
+| Rocket Scooter | Rocket Engine Constant | 9119414082 | 0.7 |
 
 ## Engine sounds for the step 5 vehicles
 Every step 5 vehicle now has a recorded loop the owner picked by ear (7 Dec 2026), in `Config.EngineSounds`:
@@ -56,7 +79,7 @@ propeller throb (hovercraft), Huey Hover 1 and 2 (helicopter), Harbor Air 1 and 
 
 **How engines play (owner, 7 Dec 2026: "too loud", and only when driving):** silent at a standstill, fading in over
 the first few studs/s; peak volume 0.1 x gain (was 0.15, with a 0.05 idle hum). Recorded loops bend pitch only
-0.9 to about 1.4, so they don't turn into chipmunks; the old vehicles keep the old loop. Checked in Play on the
+0.9 to about 1.4, so they don't turn into chipmunks. Checked in Play on the
 moped: volume 0 when stopped, about 0.05 riding, pitch 0.9 to 1.32.
 
 First round: the owner approved the Box Van, Delivery Truck and Snowmobile picks and rejected the rest.
@@ -101,6 +124,6 @@ public player upload, with unknown origin.
 | Snowmobile | snow kart (PSE) | 9112787430 | -26.1 | 1.8 | 0.30 | -2.1 | |
 | Monster Truck | monster rev loop (player) | 75362628796361 | -17.4 | 0.5 | 0.38 | -1.3 | the idle take clips; the Chevelle (PSE) has a 8.9 dB seam |
 
-Listen: `https://create.roblox.com/store/asset/<id>`. Vehicles without their own sound use `Config.Sounds.engine`.
+Listen: `https://create.roblox.com/store/asset/<id>`.
 
 Code: `src/client/Audio.luau`, `Config.Sounds`, `Config.Music` · Linked: [[Client and HUD]], [[Improvement List]]

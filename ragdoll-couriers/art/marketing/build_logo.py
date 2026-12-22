@@ -161,15 +161,25 @@ def trim(path, pad=8):
 
 def logo():
     lib.reset()
-    objs = text("RAGDOLL", 1.25, (0, 0.62), mat("rag", "ffe866", "ff9a1f"), mat("rag_side", "c4560f"), rot=3)
-    objs += text("COURIERS", 1.0, (0.12, -0.5), mat("cou", "ffffff", "8fd0ff"), mat("cou_side", "2f6fd6"), rot=3)
-    # a cardboard parcel tumbling off the end of RAGDOLL
+    objs = text("MAILED", 1.35, (-0.1, 0.72), mat("rag", "ffe866", "ff9a1f"), mat("rag_side", "c4560f"), extrude=0.2, outline=0.09, rot=4)
+    objs += text("IT!", 1.75, (-0.95, -0.72), mat("cou", "ffffff", "8fd0ff"), mat("cou_side", "2f6fd6"), extrude=0.22, outline=0.1, rot=4)
+    # a cardboard parcel flung past the end of IT!, with speed streaks behind it
     box = lib.Mesh("Parcel")
-    box.box((0.62, 0.62, 0.62), (0, 0, 0), "cardboard", bevel=0.05)
-    box.box((0.64, 0.14, 0.64), (0, 0, 0), "tape", bevel=0.01)
+    box.box((1.0, 1.0, 1.0), (0, 0, 0), "cardboard", bevel=0.07)
+    box.box((1.03, 0.24, 1.03), (0, 0, 0), "tape", bevel=0.01)
     p = box.done()
-    p.location, p.rotation_euler = (2.95, 1.05, 0.2), (math.radians(25), math.radians(-30), math.radians(20))
-    stage(objs + [p], os.path.join(OUT, "logo.png"))
+    p.location, p.rotation_euler = (2.05, -0.5, 0.5), (math.radians(28), math.radians(-34), math.radians(24))
+    streaks = []
+    for k, (y, long, col) in enumerate(((0.02, 1.0, "ffd23f"), (-0.42, 1.35, "ff7a2e"), (-0.86, 0.95, "ffd23f"))):
+        for name, grow, z, c in (("ink", 0.07, -0.2, INK), ("fill", 0.0, -0.05, col)):
+            half = 0.11 + grow
+            m = lib.Mesh(f"Streak{k}_{name}").prism([(-long - grow * 2.4, 0), (0, -half), (grow, 0), (0, half)], 0.1, "white", thickness=0.12).done(sharp=60)
+            m.data.materials.clear()
+            m.data.materials.append(mat(f"streak{k}_{name}", c))
+            m.location = (1.5, y - 0.02, z)
+            m.rotation_euler = (0, 0, math.radians(12))
+            streaks.append(m)
+    stage(objs + streaks + [p], os.path.join(OUT, "logo.png"))
 
 
 def tagline(line):
@@ -201,4 +211,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "logo" in sys.argv[1:]:  # just the logo
+        logo()
+    else:
+        main()

@@ -3,32 +3,32 @@
 ## Title (50 characters max)
 Use the update tag while it's true, and change it with each event:
 
-    🎄 Ragdoll Couriers
+    🎄 Mailed It!
 
-Later: `[UPDATE] Ragdoll Couriers`, `🎃 Ragdoll Couriers` (Spooky Season, October). Keep "Ragdoll Couriers"
-in every version: it's what people search for once they've heard of it.
+Later: `[UPDATE] Mailed It!`, `🎃 Mailed It!` (Spooky Season, October). Keep "Mailed It!" in every version: it's what
+people search for once they've heard of it.
 
-## Description (1,000 characters max; this is 914)
+## Description (1,000 characters max; this is 808)
 
-    Deliver ANYTHING across the city... if you survive the ride! 📦💥
+    YOU are the delivery! 📦💥 Ride at full speed, throw yourself off and land on the target, parcel in your arms.
 
-    Hop on your scooter, grab a parcel and race it to the door. Pillows, pizzas, fish tanks, grand pianos, dragon eggs, UFOs: 200 objects and 14,000 rare variants to collect in your Delivery Dex.
-
-    🛵 Ragdoll crashes: hit a ramp, a bus or a wall and fly! Your biggest wipeout goes on the leaderboard.
-    💎 Common to MYTHIC: rarer parcels pay more, and the whole server hears when you land a Legendary.
-    🚐 5 vehicles: Scooter, E-Bike, Cargo Bike, Van, Rocket Scooter. Upgrade them and paint them.
-    👥 Better with friends: +10% pay for every friend in your server, convoy bonuses, and swipe a rival's dropped parcel!
+    🎯 LAUNCH: aim, let go, steer in the air. Hit the middle for a BULLSEYE.
+    🎲 No two jobs the same: lit fuses, greasy boxes, parcels that are alive...
+    🚐 17 vehicles, from a beat-up moped to a cargo plane, each with its own upgrades.
+    🏢 Build a company: hire 24 couriers, rescue them when they break down, buy landmarks and fly your flag over them.
+    🌍 Go global: sell up and start again in a new city with new rules.
+    💎 14,000 parcels to collect, from Common to MYTHIC.
+    👥 Better with friends: +10% pay for each one in your server.
     🎄 HOLIDAY RUSH: Christmas parcels pay double all December!
-    📅 Daily challenges, login streaks and tips while you're away.
 
     Use code LAUNCH for 500 free coins!
 
-    Controls: WASD or the thumb buttons to ride, R to reset. Works on phone, tablet and PC.
+    Controls: WASD to ride, F to launch, R to reset. Phones and gamepads work too.
 
 Notes:
 - Every line is true in the game today (checked against the code). Keep it that way: misleading pages get
   reported, and players who feel tricked leave fast, which hurts recommendations.
-- The search words players use are in there naturally: ragdoll, delivery, deliver, scooter, crash,
+- The search words players use are in there naturally: delivery, deliver, scooter, crash,
   city, codes.
 - Change the code line whenever you post a new code (`Config.Codes`).
 

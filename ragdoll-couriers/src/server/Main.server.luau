@@ -1,4 +1,4 @@
--- Ragdoll Couriers (server): jobs, crashes, parcel damage, payouts, pedestrians' effects on all of it.
+-- Mailed It! (server): jobs, crashes, parcel damage, payouts, pedestrians' effects on all of it.
 -- The client only steers and reports pedestrian contact; everything worth money is decided here.
 -- Note: the scooter is simulated on the rider's device, so a cheater can fake a smooth ride. The server
 -- checks what it can see (speeds, times, distances).
@@ -2846,6 +2846,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 				end
 			end
 			continue
+		end
+		-- held, but nowhere near the vehicle: snagged on something on the way. Back in its box, or it could never be delivered
+		if parcelAttached(state) and (parcel.Position - body.Position).Magnitude > 60 then
+			attachParcel(state)
+			parcel:SetNetworkOwner(player)
 		end
 		if not parcelAttached(state) and state.detachedAt then
 			local near = (parcel.Position - body.Position).Magnitude < Config.ReloadDistance

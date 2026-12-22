@@ -1,4 +1,6 @@
-# Ragdoll Couriers: handoff for the next Claude session
+# Mailed It! (was Ragdoll Couriers until 22 Dec 2026): handoff for the next Claude session
+
+The folder, the repo and the save store keep the old name: renaming those breaks paths and saves.
 
 You're picking up a project that one long cloud session built from nothing: about 147 commits over several days.
 The owner has moved to a session on their own Windows PC so Claude can drive Roblox Studio. Act as if
@@ -144,6 +146,10 @@ paid random item shows its odds.
   misses them (live only: Studio loads too fast to show it). `Courier.client` buffers from its first lines for this.
 - Testing the late game in Studio: workspace attributes `FreshPlayer` = true (a throwaway save), `FreshXp` (lifetime XP) and
   `FreshTier` (career tier, everything below it owned). Clear them before saving the place.
+- Testing with a real save: workspace attribute `TestSave` = true uses a separate store seeded from a read-only copy of the
+  live one (save, load and away pay all work; the live save isn't touched). Clear it before saving the place.
+- Two players: in Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2, "two")` inside `task.spawn`; the server and clients
+  appear as their own studios. End it from the server with `:EndTest("done")`.
 - `screen_capture` doesn't draw BillboardGuis that are AlwaysOnTop: missing from a shot isn't proof they're missing in the game.
 - Lune tests can't see Roblox. Modules take injected config, and tests load `Config.luau` through `luau.load`
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
@@ -188,11 +194,10 @@ paid random item shows its odds.
   what to upload and where each id goes:
   - 55 item icon sheets
   - 35 UI icons
-  - 14 sounds
   - 60 decals and skies
   - 3 palette textures
   - 4 passes and 11 products
-- **Codes:** LAUNCH (500 coins) and RAGDOLL (250), in `Config.Codes`.
+- **Codes:** LAUNCH (500 coins) and MAILEDIT (250), in `Config.Codes`.
 - **Server size:** 20–24 players. The genre to set is Simulation → Vehicle Sim.
 - **No Open Cloud key exists.** The one the owner typed in the cloud was made up. If you need one, the owner
   creates it on the Creator Dashboard and keeps it out of chat.

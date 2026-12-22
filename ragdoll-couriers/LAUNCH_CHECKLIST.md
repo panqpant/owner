@@ -31,7 +31,7 @@ find out early. Timings are rough.
 Upload in the Asset Manager (bulk import works); paste each id as `"rbxassetid://123…"`.
 - [ ] **55 item icon sheets**, `art/export/items/sheet_01.png` … `sheet_55.png`, **in order** → `src/shared/ItemIcons.luau` (`sheets`).
 - [ ] **35 UI icons** from `art/export/icons/` (menu, vehicles, upgrades, passes, products) → `src/shared/UiIcons.luau`.
-- [ ] **14 sounds**, `art/export/audio/*.ogg` → `Config.Sounds` in `src/shared/Config.luau`.
+- [x] **Sounds**: done, all ids are in `Config.luau`.
 - [ ] **Decals and sky**, `art/export/textures/` and `art/export/sky/` → `src/map/DecalIds.luau` (60 entries), then rebuild the city
       (step 2's last command, with `"day"` as a second argument).
 - [ ] Until each is filled, the game shows a stand-in (lettered tile, built-in sound), so nothing breaks half-done.
@@ -51,7 +51,7 @@ Upload in the Asset Manager (bulk import works); paste each id as `"rbxassetid:/
 
 ## 6. Launch
 - [ ] Publish. Holiday Rush runs all December, so the earlier the better.
-- [ ] Post the codes `LAUNCH` and `RAGDOLL` (or change them in `Config.Codes`).
+- [ ] Post the codes `LAUNCH` and `MAILEDIT` (or change them in `Config.Codes`).
 - [ ] TikTok: real crash clips, 2–3 a day for two weeks.
 - [ ] Ship something small every 1-2 weeks (plan in `ADVICE_CHECKLIST.md` §4).
 - [ ] After a few days, check Dashboard → Analytics: how many players come back the next day. Under about 1 in 5:

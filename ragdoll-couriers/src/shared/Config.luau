@@ -1,4 +1,4 @@
--- Ragdoll Couriers: every tuning number in one place. Change these, press Play, feel the difference.
+-- Mailed It!: every tuning number in one place. Change these, press Play, feel the difference.
 
 local Config = {}
 
@@ -407,7 +407,7 @@ Config.Slam = {
 	missDamage = 15,
 	rings = {
 		{ radius = 5, pay = 0.8, name = "BULLSEYE" },
-		{ radius = 12, pay = 0.5, name = "NAILED IT" },
+		{ radius = 12, pay = 0.5, name = "MAILED IT" },
 		{ radius = 22, pay = 0.3, name = "SPLAT" },
 	},
 	farAt = 150, -- this far through the air adds all of farPay
@@ -464,7 +464,7 @@ Config.Titles = {
 	{ level = 3, title = "Rookie Rider" },
 	{ level = 6, title = "Street Pro" },
 	{ level = 10, title = "Road Veteran" },
-	{ level = 15, title = "Ragdoll Legend" },
+	{ level = 15, title = "Crash Legend" },
 	{ level = 20, title = "Parcel Pilot" },
 	{ level = 25, title = "Mythic Courier" },
 	{ level = 30, title = "City Icon" },
@@ -504,7 +504,7 @@ Config.AnnounceRarities = { Legendary = true, Mythic = true } -- told to the who
 -- Keys are upper case; add or remove any time.
 Config.Codes = {
 	LAUNCH = { coins = 500 },
-	RAGDOLL = { coins = 250 },
+	MAILEDIT = { coins = 250 },
 }
 
 -- Vehicle paint (the garage's colour swatches). "" is each vehicle's own factory colour.
@@ -933,47 +933,81 @@ Config.ThiefCatchCoins = 15
 Config.JobMinDistance = 250 -- city jobs go somewhere between these (studs, straight line)
 Config.JobMaxDistance = 900
 
--- Sounds: all synthesised for this game by art/audio/synth.py (art/export/audio/*.ogg). Upload them and
--- paste each "rbxassetid://..." here. Until then the fallbacks (built into Studio) stand in, or it's silent.
--- Effects: Kenney CC0 recordings (art/audio/kenney/SOURCES.md), uploaded as RC_sfx_<name>.
+-- Sounds. The UI pops and jingles are Kenney CC0 recordings (art/audio/kenney/SOURCES.md); the rest are real
+-- recordings from Roblox's licensed ProSoundEffects and APM libraries. Each has one or more takes (a random one plays,
+-- so nothing repeats exactly) and a gain that evens out how loud they were recorded (vault: Audio). `duck` dips the
+-- music while it plays; `spread` is how far the pitch wanders each time.
 Config.Sounds = {
-	click = "rbxassetid://77335806114757",
-	coin = "rbxassetid://96424646144063",
-	star = "rbxassetid://129953719200106",
-	deliver = "rbxassetid://79479882030346",
-	levelup = "rbxassetid://118402778526468",
-	crash = "rbxassetid://94790489199788",
-	hit = "rbxassetid://111620827829876",
-	nearmiss = "rbxassetid://115484789210299",
-	boost = "rbxassetid://128347306486072",
-	thief = "rbxassetid://95591454843483",
-	engine = "rbxassetid://71486449573321", -- a seamless loop, pitched with speed
+	click = { ids = { 77335806114757 }, gain = 1 },
+	coin = { ids = { 96424646144063 }, gain = 1 },
+	star = { ids = { 129953719200106 }, gain = 1 },
+	deliver = { ids = { 79479882030346 }, gain = 1 },
+	reveal = { ids = { 118402778526468 }, gain = 1 },
+	levelup = { ids = { 1844584698 }, gain = 0.8, duck = true }, -- "Winner", a brass fanfare
+	tada = { ids = { 1845399641 }, gain = 0.9, duck = true }, -- "Ta Dah": straight in the box
+	cheer = { ids = { 9120974507, 9120974515, 9120974402 }, gain = 1.1, spread = 0.05 }, -- a crowd going up
+	crash = { ids = { 9116546593, 9116546326, 9116546968, 9120256647 }, gain = 0.9, spread = 0.12 }, -- metal and debris
+	thud = { ids = { 9113480915, 9113469292, 9113470969 }, gain = 0.9, spread = 0.1 }, -- a body hitting the ground
+	hit = { ids = { 9113578867, 9113720294, 9113480915 }, gain = 1.3, spread = 0.12 }, -- cardboard
+	splat = { ids = { 9113663566, 9113663393, 9113663579 }, gain = 1, spread = 0.1 }, -- a dropped cake
+	whoosh = { ids = { 9126229255, 9120718279 }, gain = 0.7, spread = 0.1 },
+	launch = { ids = { 9125648149 }, gain = 1.2, spread = 0.05 },
+	whistleUp = { ids = { 9119197896 }, gain = 2.5 }, -- slide whistle (recorded very quietly)
+	lost = { ids = { 9119198140 }, gain = 4 }, -- slide whistle, falling
+	horn = { ids = { 9113438543, 9116500104 }, gain = 1.6, spread = 0.12 }, -- a cross driver
+	boost = { ids = { 9120718279 }, gain = 0.9 },
+	thief = { ids = { 9117263265 }, gain = 0.6 }, -- a police whistle
+	buy = { ids = { 9113728639, 9113728625, 9113728756 }, gain = 0.8 }, -- a till
+	phone = { ids = { 9126072698 }, gain = 2 },
+	news = { ids = { 9125390528 }, gain = 0.9 }, -- a bicycle bell: the post's here
 }
-Config.SoundFallbacks = {
-	crash = "rbxasset://sounds/uuhhh.mp3",
-	deliver = "rbxasset://sounds/electronicpingshort.wav",
-	coin = "rbxasset://sounds/electronicpingshort.wav",
-	star = "rbxasset://sounds/electronicpingshort.wav",
-	levelup = "rbxasset://sounds/electronicpingshort.wav",
-	hit = "rbxasset://sounds/action_jump_land.mp3",
+-- Wind in your ears: a loop that comes up with speed (studs/s from..full), on a vehicle or in the air.
+Config.Wind = { id = 9120610116, from = 45, full = 130, volume = 0.16 }
+-- The world around you, very quietly, by area (WorldMap area names; anywhere else is the countryside).
+Config.Ambience = {
+	city = { id = 9112784381, volume = 1.1 }, -- distant traffic
+	country = { id = 9112748023, volume = 2 }, -- morning birds
+	coast = { id = 9112829678, volume = 1.5 }, -- gulls and rigging
+	wild = { id = 9114057104, volume = 1.9 }, -- a whistling wind: snow and desert
 }
--- Music: full-length tracks from Roblox's licensed library (APMOfficial), shuffled and played one after
--- another, so nothing repeats for ~9 minutes (the old 30 s loop grated).
+Config.AmbienceAreas = {
+	["Downtown"] = "city",
+	["Old Town"] = "city",
+	["Business Park"] = "city",
+	["Industrial"] = "city",
+	["Port City"] = "coast",
+	["Gullhaven"] = "coast",
+	["Palm Beach"] = "coast",
+	["Snowpeak"] = "wild",
+	["Dust Creek"] = "wild",
+}
+-- Music: full-length tracks from Roblox's licensed library (APMOfficial), shuffled and played one after another, about
+-- half an hour before a repeat. {id, gain}: gain brings each to about -16 dB, so no track jumps out.
 Config.Music = {
-	"rbxassetid://9044563898", -- Sunday Chilling (a), 142 s
-	"rbxassetid://1839802242", -- Bouncy Funk, 128 s
-	"rbxassetid://9043887091", -- Lo-fi Chill A, 137 s
-	"rbxassetid://1842754293", -- Summer Days, 132 s
+	{ 1839802242, 0.9 }, -- Bouncy Funk
+	{ 9045368101, 1.15 }, -- Party Skank (ska)
+	{ 1842172845, 0.7 }, -- Showtime! (funk)
+	{ 1840082311, 0.75 }, -- Feel The Energy (funky disco)
+	{ 1841004684, 0.8 }, -- Sunny Groove
+	{ 1839559911, 0.55 }, -- Playful Ska
+	{ 1843608490, 0.7 }, -- Catching Waves (surf)
+	{ 1841266468, 1 }, -- Hot Weather
+	{ 1840252607, 1.4 }, -- Dancing Sharp
+	{ 9045295647, 1.15 }, -- Right On Time
+	{ 9044563898, 0.85 }, -- Sunday Chilling
+	{ 1842754293, 1.25 }, -- Summer Days
 }
 Config.MusicVolume = 0.14
 Config.SfxVolume = 0.6 -- every effect's volume is scaled by this (the old mix was far too loud)
--- Engine pitch per vehicle (x the loop's pitch at rest); it rises with speed up to +EngineRev.
-Config.EnginePitch = { Scooter = 1, EBike = 1.7, CargoBike = 0.85, Van = 0.6, RocketScooter = 1.3 }
-Config.EngineRev = 1.1
 -- Recorded engine loops per vehicle (Roblox's licensed ProSoundEffects library), each picked by the owner by ear
 -- on 7 Dec 2026 after measuring (vault: Audio). gain evens out the recordings' loudness (to about -26 dB; the
--- moped sits lower: the owner wants it quieter). Vehicles not listed use Config.Sounds.engine.
+-- moped sits lower: the owner wants it quieter). The first five vehicles' were added on 22 Dec 2026, measured only.
 Config.EngineSounds = {
+	Scooter = { id = "rbxassetid://9112787844", gain = 0.4 }, -- go kart exhaust, -18.1 dB
+	EBike = { id = "rbxassetid://9114265506", gain = 2.8 }, -- a small electric motor (wheelchair), -35.8 dB
+	CargoBike = { id = "rbxassetid://9112909168", gain = 4 }, -- the bicycle again
+	Van = { id = "rbxassetid://9112919555", gain = 0.85 }, -- an old car's idle from behind, -24.3 dB
+	RocketScooter = { id = "rbxassetid://9119414082", gain = 0.7 }, -- rocket roar, -22.9 dB
 	Moped = { id = "rbxassetid://9120434251", gain = 0.5 }, -- Virage go kart, -24.9 dB
 	StuntBike = { id = "rbxassetid://9112909168", gain = 4 }, -- 10-speed bicycle, -47 dB (a bike is near-silent)
 	BoxVan = { id = "rbxassetid://9112945424", gain = 1.46 }, -- Cadillac, -29.3 dB

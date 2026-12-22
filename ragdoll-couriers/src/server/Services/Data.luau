@@ -22,7 +22,11 @@ local function encode(t: any): string
 	return HttpService:JSONEncode(t)
 end
 
-local STORE_NAME = "Couriers_v1"
+local LIVE_STORE = "Couriers_v1"
+-- Studio testing: workspace attribute TestSave = true plays on a save of its own, for real (loading, saving, time away).
+-- It starts as a copy of the player's live save, or with FreshPlayer = true as well, as a new player's.
+local TEST = RunService:IsStudio() and workspace:GetAttribute("TestSave") == true
+local STORE_NAME = if TEST then "Couriers_test" else LIVE_STORE
 local LOCK_SECONDS = 600 -- a lock older than this is from a server that died: take it over
 local AUTOSAVE_SECONDS = 120
 local RETRIES = 4
@@ -86,13 +90,22 @@ function Data.load(player: Player): { [string]: any }
 	-- FreshTier = their career tier, with everything below it owned and plenty of coins.
 	-- FreshXp = lifetime XP to start that player on, for trying the late game (about 160 jobs, everything open to them).
 	local fresh = RunService:IsStudio() and workspace:GetAttribute("FreshPlayer") == true
-	if store and not offline and not fresh then
+	local copied: any = nil
+	if TEST and not fresh then
+		pcall(function()
+			copied = DataStoreService:GetDataStore(LIVE_STORE):GetAsync(key(player)) -- read only
+		end)
+	end
+	if store and not offline and (TEST or not fresh) then
 		for _ = 1, 6 do -- if another server still holds the lock (the player just hopped), give it time to save
 			local lockedElsewhere = false
 			local ok, result = retry(function()
 				return (store :: DataStore):UpdateAsync(key(player), function(saved)
 					lockedElsewhere = false -- UpdateAsync may run this more than once
-					local data = saved or {}
+					local data = saved or copied or {}
+					if data == copied then
+						data.lock = nil
+					end
 					if not Profile.lockOk(data.lock, game.JobId, os.time(), LOCK_SECONDS) then
 						lockedElsewhere = true
 						return nil -- leave it alone
@@ -135,15 +148,16 @@ function Data.load(player: Player): { [string]: any }
 		-- writing it back would lose whatever the new version added
 		noSave[player] = true
 		loading[player] = nil
-		player:Kick("This server is running an older version of Ragdoll Couriers. Please rejoin.")
+		player:Kick("This server is running an older version of Mailed It! Please rejoin.")
 		return Profile.reconcile({}, Profile.default())
 	end
 	local live = Profile.reconcile(profile or {}, Profile.default())
-	local freshXp = if fresh then workspace:GetAttribute("FreshXp") else nil
+	local new = fresh and live.deliveries == 0
+	local freshXp = if new then workspace:GetAttribute("FreshXp") else nil
 	if freshXp then
 		live.xp, live.deliveries, live.coins = freshXp, 160, 50000
 	end
-	local freshTier = if fresh then workspace:GetAttribute("FreshTier") else nil
+	local freshTier = if new then workspace:GetAttribute("FreshTier") else nil
 	if freshTier then
 		live.tier, live.coins = freshTier, 60000000
 		for _, id in Career.order do
@@ -195,7 +209,7 @@ end
 
 -- False if this player's real save never loaded (they're on a stand-in profile): don't publish its numbers.
 function Data.canSave(player: Player): boolean
-	return profiles[player] ~= nil and not noSave[player]
+	return profiles[player] ~= nil and not noSave[player] and not TEST
 end
 
 function Data.get(player: Player): { [string]: any }?

@@ -615,11 +615,11 @@ end
 Players.PlayerRemoving:Connect(forget)
 
 local function areaAt(x: number, z: number): string
-	local best, name = math.huge, "COUNTRYSIDE"
+	local best, name = math.huge, "Countryside"
 	for _, a in map.areas do
 		local d = math.sqrt((a[2] - x) ^ 2 + (a[3] - z) ^ 2) - a[5]
 		if d < 160 and d < best then
-			best, name = d, string.upper(a[1])
+			best, name = d, a[1]
 		end
 	end
 	return name
@@ -654,7 +654,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if os.clock() > slowAt then
 		slowAt = os.clock() + 0.5
-		where.Text = areaAt(x, z)
+		local area = areaAt(x, z)
+		player:SetAttribute("Area", area) -- Audio: what it sounds like here
+		where.Text = string.upper(area)
 		subtitle.Text = `NOW IN {where.Text}`
 		if dropRow then
 			local far = if drop

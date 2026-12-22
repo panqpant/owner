@@ -573,7 +573,7 @@ def main(out):
     full.paste(img, (0, 0))
     d = ImageDraw.Draw(full)
     x = PX + 40
-    d.text((x, 40), "RAGDOLL COURIERS", font=font(42), fill=(255, 140, 0))
+    d.text((x, 40), "MAILED IT!", font=font(42), fill=(255, 140, 0))
     d.text((x, 92), "World map: draft 3", font=font(34), fill=(255, 255, 255))
     d.text((x, 136), "6,000 x 6,000 studs, one streamed place", font=font(20), fill=(180, 185, 200))
     d.line([(x, 175), (x + PANEL - 80, 175)], fill=(255, 140, 0), width=3)

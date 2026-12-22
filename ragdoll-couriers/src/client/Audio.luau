@@ -1,7 +1,8 @@
 -- Sound: one-shot effects, the music playlist, and an engine on every vehicle (3D, pitched with its speed).
--- Effect ids come from Config.Sounds (Kenney CC0 recordings, art/audio/kenney) or Config.SoundFallbacks.
+-- Every id and level is in Config: Sounds, Wind, Ambience, Music and EngineSounds.
 -- Music and effects can each be switched off; the choice is saved with the player (attributes Music/Sfx).
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,37 +13,43 @@ local player = Players.LocalPlayer
 
 local Audio = {}
 
-local function id(name: string): string?
-	local s = Config.Sounds[name]
-	if s and s ~= "" then
-		return s
-	end
-	return Config.SoundFallbacks[name]
-end
-
 local function on(attribute: string): boolean
 	return player:GetAttribute(attribute) ~= false
 end
+local function asset(id: number): string
+	return "rbxassetid://" .. id
+end
 
+-- every take, fetched while the player is loading in and then kept: one that isn't held loads again each time it's
+-- played, and the crash is heard 0.3 s after you see it
+local takes = Instance.new("Folder")
+takes.Name = "Takes"
+for _, def in Config.Sounds do
+	for _, id in def.ids do
+		local s = Instance.new("Sound")
+		s.SoundId = asset(id)
+		s.Parent = takes
+	end
+end
+takes.Parent = SoundService
+task.spawn(ContentProvider.PreloadAsync, ContentProvider, { takes })
+
+local duckUntil = 0
 function Audio.play(name: string, speed: number?, volume: number?)
-	local soundId = id(name)
-	if not soundId or not on("Sfx") then
+	local def = Config.Sounds[name]
+	if not on("Sfx") then
 		return
 	end
 	local s = Instance.new("Sound")
-	s.SoundId = soundId
-	s.Volume = (volume or 0.7) * Config.SfxVolume
-	s.PlaybackSpeed = speed or 1
+	s.SoundId = asset(def.ids[math.random(#def.ids)])
+	s.Volume = (volume or 0.7) * def.gain * Config.SfxVolume
+	s.PlaybackSpeed = (speed or 1) * (1 + (math.random() * 2 - 1) * (def.spread or 0))
 	s.Parent = SoundService
 	s:Play()
-	s.Ended:Once(function()
-		s:Destroy()
-	end)
-	task.delay(6, function()
-		if s.Parent then
-			s:Destroy()
-		end
-	end)
+	if def.duck then
+		duckUntil = os.clock() + 4
+	end
+	task.delay(8, s.Destroy, s) -- (every effect is shorter)
 end
 
 -- music: the Config.Music playlist, shuffled, one track after another
@@ -54,15 +61,12 @@ end
 local trackIndex = 1
 local music = Instance.new("Sound")
 music.Name = "Music"
-music.Volume = Config.MusicVolume
+music.Volume = 0
 music.Parent = SoundService
 local function updateMusic()
-	if #playlist == 0 then
-		return
-	end
 	if on("Music") then
 		if not music.IsPlaying then
-			music.SoundId = playlist[trackIndex]
+			music.SoundId = asset(playlist[trackIndex][1])
 			music:Play()
 		end
 	else
@@ -76,28 +80,59 @@ end)
 player:GetAttributeChangedSignal("Music"):Connect(updateMusic)
 task.defer(updateMusic)
 
+-- loops that fade in and out: the wind, and the area you're in (attribute Area, from Minimap.client)
+local function loop(name: string, id: number): Sound
+	local s = Instance.new("Sound")
+	s.Name, s.SoundId, s.Looped, s.Volume = name, asset(id), true, 0
+	s.Parent = SoundService
+	s:Play()
+	return s
+end
+local wind = loop("Wind", Config.Wind.id)
+local beds: { [string]: Sound } = {}
+for name, bed in Config.Ambience do
+	beds[name] = loop("Ambience_" .. name, bed.id)
+end
+local function ease(s: Sound, volume: number, rate: number)
+	s.Volume += (volume - s.Volume) * math.min(1, rate)
+end
+RunService.Heartbeat:Connect(function(dt)
+	local sfx = on("Sfx")
+	ease(music, Config.MusicVolume * playlist[trackIndex][2] * (if os.clock() < duckUntil then 0.3 else 1), dt * 5)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local W = Config.Wind
+	local rush = if root and sfx
+		then math.clamp((root.AssemblyLinearVelocity.Magnitude - W.from) / (W.full - W.from), 0, 1)
+		else 0
+	ease(wind, W.volume * rush, dt * 6)
+	wind.PlaybackSpeed = 0.8 + 0.4 * rush
+	local here = Config.AmbienceAreas[player:GetAttribute("Area") or ""] or "country"
+	for name, s in beds do
+		ease(s, if sfx and name == here then Config.Ambience[name].volume * Config.SfxVolume else 0, dt * 0.7)
+	end
+end)
+
 -- engines: a looping Sound in each vehicle's body, silent at a standstill (no idling drone), louder and higher the
--- faster it goes. Recorded loops bend pitch less than the old synth loop, so they don't turn into chipmunks.
+-- faster it goes. They're recordings, so the pitch only bends a little.
 local engines: { [BasePart]: Sound } = {}
 RunService.Heartbeat:Connect(function(dt)
-	local soundId = id("engine")
 	local folder = workspace:FindFirstChild("Vehicles")
-	if not soundId or not folder then
+	if not folder then
 		return
 	end
 	local sfx = on("Sfx")
 	for _, model in folder:GetChildren() do
 		local body = model:FindFirstChild("Body") :: BasePart?
-		if body and not engines[body] then
-			local own = Config.EngineSounds[body:GetAttribute("Vehicle") or ""]
+		local own = body and Config.EngineSounds[body:GetAttribute("Vehicle") or ""]
+		if body and own and not engines[body] then
 			local s = Instance.new("Sound")
 			s.Name = "Engine"
-			s.SoundId = if own then own.id else soundId
+			s.SoundId = own.id
 			s.Looped = true
 			s.Volume = 0
 			s.RollOffMinDistance = 12
 			s.RollOffMaxDistance = 140
-			if own and own.loop then
+			if own.loop then
 				s.PlaybackRegionsEnabled = true
 				s.LoopRegion = NumberRange.new(own.loop[1], own.loop[2])
 				s.TimePosition = own.loop[1]
@@ -120,15 +155,12 @@ RunService.Heartbeat:Connect(function(dt)
 			else Config.Presets[Config.DefaultPreset].maxSpeed * (if v then v.speed else 1)
 		local speed = math.clamp(body.AssemblyLinearVelocity.Magnitude / top, 0, 1.4)
 		local own = Config.EngineSounds[vehicle]
-		local pitch = if own
-			then 0.9 + 0.35 * speed
-			else (Config.EnginePitch[vehicle] or 1) * (0.75 + Config.EngineRev * speed)
-		local gain = if own then own.gain else 1
+		local pitch = 0.9 + 0.35 * speed
 		local moving = math.clamp((speed - 0.03) / 0.15, 0, 1) -- fades in over the first few studs/s
 		local seat = body.Parent and body.Parent:FindFirstChild("Seat") :: Seat?
-		local floor = if own and own.idle and seat and seat.Occupant then own.idle else 0 -- rotors turn while seated
+		local floor = if own.idle and seat and seat.Occupant then own.idle else 0 -- rotors turn while seated
 		local volume = if sfx
-			then 0.1 * math.max(moving, floor) * math.max(math.min(speed + 0.3, 1), floor) * gain
+			then 0.1 * math.max(moving, floor) * math.max(math.min(speed + 0.3, 1), floor) * own.gain
 			else 0
 		s.PlaybackSpeed += (pitch - s.PlaybackSpeed) * math.min(1, dt * 8)
 		s.Volume += (volume - s.Volume) * math.min(1, dt * 8)

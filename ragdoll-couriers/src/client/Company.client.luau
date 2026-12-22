@@ -83,7 +83,7 @@ local function text(id: string, words: string, urgent: boolean?)
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Parent = card,
 	}, true)
-	Audio.play("click", 1.5, 0.6)
+	Audio.play("phone")
 	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Quint), { Position = at }):Play()
 	task.delay(if urgent then 7 else 5, function()
 		if phone == card then
@@ -429,22 +429,26 @@ end
 -- What the couriers made while you were out.
 local function whileAway(coins: number)
 	local ids = crew()
-	local n = math.min(#ids, 6)
-	local card = Ui.card(root, UDim2.fromOffset(520, 150), UDim2.new(0.5, -260, 0.2, 0))
+	local n = math.min(#ids, 4)
+	-- a slim bar along the bottom: the job board has just opened above it
+	local card = Ui.card(root, UDim2.fromOffset(640, 76), UDim2.new(0.5, -320, 1, -90))
 	for k = 1, n do
-		CompanyScreen.portrait(card, ids[k], 52, UDim2.new(0.5, (k - 1 - n / 2) * 58 + 3, 0, -30), companyColour())
+		CompanyScreen.portrait(card, ids[k], 56, UDim2.fromOffset(10 + (k - 1) * 62, 10), companyColour())
 	end
+	local x = 18 + n * 62
 	Ui.text({
-		Size = UDim2.new(1, -30, 0, 22),
-		Position = UDim2.fromOffset(15, 36),
-		Text = "WHILE YOU WERE AWAY YOUR CREW MADE",
+		Size = UDim2.new(1, -x - 16, 0, 16),
+		Position = UDim2.fromOffset(x, 12),
+		Text = "While you were away, your crew made",
+		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = C.muted,
 		Parent = card,
-	})
+	}, true)
 	Ui.text({
-		Size = UDim2.new(1, -30, 0, 56),
-		Position = UDim2.fromOffset(15, 70),
+		Size = UDim2.new(1, -x - 16, 0, 34),
+		Position = UDim2.fromOffset(x, 32),
 		Text = "+" .. commas(coins),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = C.gold,
 		Parent = card,
 	})

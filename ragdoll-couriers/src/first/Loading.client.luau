@@ -7,7 +7,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 
 local IMAGE = "rbxassetid://83608612329234" -- RC_ui_loading_screen (also in src/shared/UiIcons.luau as loading_screen)
-local LOGO = "rbxassetid://84074564552789" -- also in UiIcons, as logo
+local LOGO = "rbxassetid://121660613258952" -- also in UiIcons, as logo
 local MIN_SECONDS, MAX_SECONDS = 2, 20
 
 local player = Players.LocalPlayer
@@ -34,7 +34,7 @@ if IMAGE ~= "" then
 	logo.BackgroundTransparency = 1
 	logo.Image = LOGO
 	logo.Parent = back
-	Instance.new("UIAspectRatioConstraint", logo).AspectRatio = 1110 / 477
+	Instance.new("UIAspectRatioConstraint", logo).AspectRatio = 958 / 519
 else
 	local title = Instance.new("TextLabel") -- until the art is uploaded
 	title.Size = UDim2.fromScale(0.6, 0.18)
@@ -42,7 +42,7 @@ else
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
 	title.TextScaled = true
-	title.Text = "RAGDOLL COURIERS"
+	title.Text = "MAILED IT!"
 	title.TextColor3 = Color3.fromRGB(255, 210, 63)
 	title.Parent = back
 end

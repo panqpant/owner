@@ -224,7 +224,7 @@ local function touchDown(at: Vector3)
 	end
 	rootPart.AssemblyLinearVelocity = Vector3.new(f.v.X * 0.35, 14, f.v.Z * 0.35)
 	rootPart.AssemblyAngularVelocity = rootPart.CFrame.RightVector * -9
-	Audio.play("crash", 1.2, 0.8)
+	Audio.play("thud")
 end
 
 RunService.PreSimulation:Connect(function(dt: number)
@@ -284,7 +284,8 @@ local function onMessage(kind: string, data: any)
 		rootPart.CFrame += Vector3.new(0, 2, 0) -- clear of the handlebars
 		flight = { v = data, t0 = os.clock(), at = rootPart.Position }
 		camera.CameraSubject = humanoid
-		Audio.play("levelup", 1.5, 0.5)
+		Audio.play("launch")
+		Audio.play("whistleUp")
 		call("GERONIMO!", if touch then "Steer with the stick" else "Steer with WASD", C.orange)
 	elseif kind == "SlamDown" then
 		if data.name then
@@ -293,8 +294,13 @@ local function onMessage(kind: string, data: any)
 				`{data.flown} m flight  ·  {data.off} m from the middle`,
 				if data.off <= 1 then C.gold else C.green
 			)
-			Audio.play("star", 1.2, 0.9)
+			Audio.play("cheer")
+			if data.off <= 1 then
+				Audio.play("tada")
+			end
 		else
+			Audio.play("splat")
+			Audio.play("lost")
 			call("MISSED!", `{data.off} m off. The parcel took that badly`, C.red)
 		end
 	elseif kind == "Recover" then

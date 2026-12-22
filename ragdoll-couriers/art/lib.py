@@ -1,4 +1,4 @@
-"""Shared Blender helpers for Ragdoll Couriers art.
+"""Shared Blender helpers for Mailed It! art.
 
 Everything is built in studs (1 Blender unit = 1 stud), facing +Y (front) with +Z up.
 The FBX export maps that to Roblox's -Z forward / +Y up, so imported models face LookVector.
