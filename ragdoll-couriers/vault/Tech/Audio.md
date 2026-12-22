@@ -36,7 +36,7 @@ heard 0.3 s late; held, it's 0.02 to 0.05 s.
 **Finding more:** the public endpoint `apis.roblox.com/toolbox-service/v1/marketplace/3?keyword=` lists ids (filter by
 creator ProSoundEffects or APMOfficial); measure in Edit with AudioPlayer, Wire and AudioAnalyzer.
 
-**The first five vehicles (22 Dec 2026, measured only: the owner hasn't judged them by ear yet)**
+**The first five vehicles (22 Dec 2026, the owner said "all good" the same day)**
 
 | Vehicle | Sound | Id | Gain |
 |---|---|---|---|

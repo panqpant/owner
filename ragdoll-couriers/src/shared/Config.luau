@@ -1001,7 +1001,7 @@ Config.MusicVolume = 0.14
 Config.SfxVolume = 0.6 -- every effect's volume is scaled by this (the old mix was far too loud)
 -- Recorded engine loops per vehicle (Roblox's licensed ProSoundEffects library), each picked by the owner by ear
 -- on 7 Dec 2026 after measuring (vault: Audio). gain evens out the recordings' loudness (to about -26 dB; the
--- moped sits lower: the owner wants it quieter). The first five vehicles' were added on 22 Dec 2026, measured only.
+-- moped sits lower: the owner wants it quieter). The first five vehicles' were added on 22 Dec 2026.
 Config.EngineSounds = {
 	Scooter = { id = "rbxassetid://9112787844", gain = 0.4 }, -- go kart exhaust, -18.1 dB
 	EBike = { id = "rbxassetid://9114265506", gain = 2.8 }, -- a small electric motor (wheelchair), -35.8 dB
