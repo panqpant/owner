@@ -3,7 +3,7 @@
 
 local Profile = {}
 
-Profile.VERSION = 3
+Profile.VERSION = 4
 
 -- Roblox refuses a save over 4 MB. Past BUDGET the save is trimmed (history, receipts) before writing.
 Profile.LIMIT = 4194304
@@ -31,7 +31,8 @@ function Profile.default(): { [string]: any }
 		tuning = {}, -- vehicle -> { primary, trim, box, finish } from the tuning garage (src/shared/Tuning.luau)
 		owned = {}, -- tuning garage unlocks bought once, e.g. ["finish:Chrome"] = true
 		season = { id = 0, points = 0, tier = 0 }, -- this month's Courier Season (Season.add)
-		rank = 0, -- promotions bought (Config.Promotion): +10% pay each
+		rank = 0, -- the old promotion stars: turned into Global Stars in v4
+		peak = 1, -- the highest level ever reached: skill points come from it, whatever going global resets
 		codes = {}, -- code -> true once redeemed
 		gnomes = {}, -- tostring(gnome id) -> true once found (Secrets.server)
 		trials = {}, -- time trial name -> best seconds
@@ -74,11 +75,12 @@ function Profile.default(): { [string]: any }
 		-- v2: the career (src/shared/Career.luau). Read by steps 12-18; saved from now so the format is settled.
 		tier = 1,
 		licences = {}, -- tostring(tier) -> true once bought
-		company = { name = "", colour = "" }, -- name passes TextFilter before it's stored
-		fleet = { slots = 0 },
-		buildings = {}, -- building index -> true
+		-- the company (Company.luau). name passes TextFilter before it's stored. crew: { id, xp = minutes worked, v = vehicle }.
+		-- till: coins they've made since the last payday; at: os.time() they were last paid up to; seed: moves on with each hire
+		company = { name = "", colour = "", crew = {}, till = 0, at = 0, seed = 0 },
+		buildings = {}, -- landmark id -> true
 		depot = { decor = {} }, -- placed decorations (Caps.decor)
-		prestige = { runs = 0, stars = 0, perks = {} },
+		prestige = { runs = 0, stars = 0, perks = {}, market = "Hubtown", stamps = {} }, -- going global
 		place = "Hubtown", -- where they were last (one save across every place)
 	}
 end
@@ -138,6 +140,13 @@ function Profile.migrate(data: { [string]: any }, tierOf: { [string]: number }):
 		end
 		data.upgrades = each
 		data.version = 3
+	end
+	if v < 4 then
+		-- v3 -> v4: promotion stars become Global Stars, one for one; the highest level so far is kept
+		data.prestige = data.prestige or {}
+		data.prestige.stars = (data.prestige.stars or 0) + (data.rank or 0)
+		data.rank, data.peak, data.buildings = 0, data.level or 1, {}
+		data.version = 4
 	end
 	return true
 end

@@ -11,7 +11,7 @@ feed each other. Open the **graph view** (Ctrl+G) to see it all at once.
 ## Sections
 - **Gameplay:** [[Job Board]], [[Riding]], [[Crashes and Ragdoll]], [[Delivery and Payout]], [[Bonuses]], [[Delivery Chain]], [[Golden Parcels]], [[Job Twists]], [[Launch Delivery]]
 - **Collection:** [[Items and Rarity]], [[Delivery Dex]], [[Shelf]]
-- **Progression:** [[Levels and XP]], [[Districts]], [[Garage and Upgrades]], [[Skills and Mastery]]
+- **Progression:** [[Levels and XP]], [[Districts]], [[Garage and Upgrades]], [[Skills and Mastery]], [[Your Company]]
 - **Staying (1h sessions):** [[Playtime Gifts]], [[Server Events]], [[Delivery Chain]], [[Golden Parcels]], [[Job Twists]], [[Launch Delivery]]
 - **Coming back:** [[Daily and Weekly]], [[Courier Season]], [[Events]], [[Shelf]]
 - **Together:** [[Server Goal]], [[Friends and Convoys]], [[Leaderboards]]

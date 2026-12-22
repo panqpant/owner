@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Career = require(Shared:WaitForChild("Career"))
+local Company = require(Shared:WaitForChild("Company"))
 local Config = require(Shared:WaitForChild("Config"))
 local Handling = require(Shared:WaitForChild("Handling"))
 local Shop = require(Shared:WaitForChild("Shop"))
@@ -214,6 +215,11 @@ function GarageScreen.show(ctx: Context, profile: any)
 					Parent = tile,
 				}, { make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 			end
+			for _, m in profile.company.crew do -- one of your couriers has it
+				if m.v == vehicle then
+					Ui.icon(tile, "crew_" .. m.id, UDim2.fromOffset(30, 30), UDim2.fromOffset(4, 4))
+				end
+			end
 			if vehicle == loaner and not owned then
 				Ui.pill(Ui.row(tile, UDim2.new(1, -8, 0, 18), UDim2.fromOffset(4, 4)), "FREE TODAY", C.pink, 18)
 			end
@@ -272,7 +278,9 @@ function GarageScreen.show(ctx: Context, profile: any)
 	left({
 		Size = UDim2.fromOffset(330, 20),
 		Position = UDim2.fromOffset(456, 20),
-		Text = `Jobs pay x{math.floor(Career.payFor(id, owned or id ~= loaner, profile.tier) * 100 + 0.5) / 100} on this`,
+		Text = `Jobs pay x{math.floor(
+			Career.payFor(id, owned or id ~= loaner, profile.tier) * Company.jobPay(profile, id) * 100 + 0.5
+		) / 100} on this`,
 		TextColor3 = C.gold,
 		Parent = hero,
 	}, true)
@@ -325,7 +333,9 @@ function GarageScreen.show(ctx: Context, profile: any)
 		local can, nextTier, why = Shop.canBuyLicence(profile)
 		tone = C.orange
 		if of.tier == nextTier then
-			label = if can then `GET THE LICENCE  {commas(T.licence)}` else string.upper(tostring(why))
+			label = if can
+				then `GET THE LICENCE  {commas(Company.licencePrice(profile, of.tier))}`
+				else string.upper(tostring(why))
 			note = `{T.name} licence: opens this tier, {(T.vehicles[1] :: any).name} included`
 			go = if can
 				then function()
@@ -347,7 +357,10 @@ function GarageScreen.show(ctx: Context, profile: any)
 			else nil
 	end
 	-- a price they can't reach yet, with its commas and how far along they are
-	local price = if owned or id == loaner then nil elseif of.tier == profile.tier + 1 then T.licence else of.price
+	local price = if owned or id == loaner
+		then nil
+		elseif of.tier == profile.tier + 1 then Company.licencePrice(profile, of.tier)
+		else of.price
 	if not go and price and string.find(label, "^NEED %d") then
 		label = `{commas(profile.coins)} / {commas(price)}`
 	end

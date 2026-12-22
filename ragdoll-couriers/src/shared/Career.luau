@@ -1,5 +1,6 @@
 -- The career design (Master Plan step 2): every tier, vehicle, fleet, building and prestige number.
--- Live: tiers, licences, vehicles and their pay (Shop, Main.server, GarageScreen). Not yet: Fleet, Buildings, Prestige.
+-- Tiers, licences, vehicles and their pay (Shop, Main.server, GarageScreen), and what going global takes and gives. Couriers
+-- and landmarks are in Company.luau.
 -- tests/career.sim.luau proves the pacing targets:
 -- re-run it after changing anything here. The prose version is vault/Plans/Design Bible.md.
 
@@ -142,45 +143,27 @@ Career.Tiers = {
 	},
 }
 
--- Hired couriers (tier 4 on). Each earns `perMinute` x the tier's fleet multiplier while you play, and
--- `offlineShare` of that while you're away, for up to `offlineHours` a day.
-Career.Fleet = {
-	fromTier = 4,
-	slots = 10,
-	slotPrice = 150000,
-	slotGrowth = 2.1, -- slot n costs slotPrice * slotGrowth^(n-1)
-	perMinute = 150,
-	tierMult = { [4] = 1, [5] = 3, [6] = 8 },
-	offlineShare = 0.5,
-	offlineHours = 4,
-}
-
--- Buildings you buy and brand (tier 4 on): each pays `price / paybackMinutes` a minute while you play.
-Career.Buildings = {
-	fromTier = 4,
-	count = 12,
-	price = 600000,
-	growth = 1.9, -- building n costs price * growth^(n-1)
-	paybackMinutes = 2400,
-}
-
--- Prestige ("Go Global"): sell the company and start again from the moped with permanent perks.
--- Kept: the Dex, cosmetics, badges, Global Stars and perks. Reset: coins, level, tier, vehicles, upgrades,
--- fleet and buildings. You go global by owning the Cargo Plane, the last prize. Company value (everything spent
--- on licences, vehicles, slots and buildings) sets how many Global Stars you get. First-delivery bonuses count
--- again every run (without this the second climb started slower than the first: measured in the sim).
+-- Going global (Company.goGlobal): sell the company, start again from the moped somewhere new, with Global Stars to spend
+-- on perks for good. Needs the Cargo Plane, the last prize. Everything the company is worth sets the stars.
 Career.Prestige = {
 	tier = 6,
 	level = 60,
 	vehicle = "CargoPlane",
-	starsPerValue = 15000000, -- Global Stars earned: companyValue / this, at least `minStars`
-	minStars = 3,
+	minStars = 3, -- for a company with the plane and not much else (about freeValue)...
+	freeValue = 40000000,
+	starsPerValue = 10000000, -- ...and one more for every this much on top: landmarks are worth buying first
 	perks = {
-		FastLearner = { name = "Fast Learner", cost = 1, max = 5, xp = 0.15 }, -- +15% XP per point
-		GlobalPay = { name = "Global Pay", cost = 1, max = 10, pay = 0.15 }, -- +15% all pay per point
-		HeadStart = { name = "Head Start", cost = 1, max = 5, coins = 50000 }, -- coins at the start of a run
-		FastTrack = { name = "Fast Track", cost = 1, max = 5, licence = 0.1 }, -- licences 10% cheaper per point
-		ExtraSlot = { name = "Extra Courier Slot", cost = 2, max = 3 },
+		FastLearner = { name = "Fast Learner", text = "+15% XP", cost = 1, max = 5, xp = 0.15 },
+		GlobalPay = { name = "Global Pay", text = "+15% pay on every job", cost = 1, max = 10, pay = 0.15 },
+		HeadStart = {
+			name = "Head Start",
+			text = "Start each run with 50,000 more coins",
+			cost = 1,
+			max = 5,
+			coins = 50000,
+		},
+		FastTrack = { name = "Fast Track", text = "Licences cost 10% less", cost = 1, max = 5, licence = 0.1 },
+		ExtraSlot = { name = "Extra Courier Slot", text = "One more courier", cost = 2, max = 3 },
 	},
 	order = { "FastLearner", "GlobalPay", "FastTrack", "HeadStart", "ExtraSlot" }, -- the sim spends stars in this order
 }

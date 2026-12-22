@@ -65,6 +65,7 @@ ICONS = (
         ("menu_invite", "Parcel_Balloons", None, None),
         ("menu_career", "Parcel_GrandTrophy", None, None),
         ("overtime", "Item_Hourglass", None, None),
+        ("menu_company", "Vehicle_BoxVan", None, None),
     ]
     + [(f"twist_{k}", a, None, None) for k, a in (  # src/shared/Twists.luau
         ("rush", "Parcel_AlarmClock"), ("glass", "Parcel_Teacups"), ("showoff", "Parcel_Skateboard"), ("heavy", "Parcel_Fridge"),

@@ -7,6 +7,7 @@ local Shop = {}
 Shop.config = if script then require(script.Parent.Config) else nil :: any
 Shop.handling = if script then require(script.Parent.Handling) else nil :: any
 local Career = if script then require(script.Parent.Career) else require("./Career")
+local Company = if script then require(script.Parent.Company) else require("./Company")
 
 -- ok, and why not
 function Shop.canBuyVehicle(profile: any, name: string): (boolean, string?)
@@ -33,8 +34,8 @@ function Shop.canBuyLicence(profile: any): (boolean, number?, string?)
 		return false, nil, "Top of the career"
 	elseif profile.level < tier.level then
 		return false, t, "Level " .. tier.level
-	elseif profile.coins < tier.licence then
-		return false, t, "Need " .. tier.licence
+	elseif profile.coins < Company.licencePrice(profile, t) then
+		return false, t, "Need " .. Company.licencePrice(profile, t)
 	end
 	return true, t, nil
 end

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Company = require(Shared:WaitForChild("Company"))
 local Traffic = require(Shared:WaitForChild("Traffic"))
 local WalkMath = require(Shared:WaitForChild("WalkMath"))
 local camera = workspace.CurrentCamera
@@ -40,6 +41,8 @@ type Car = {
 	crushedUntil: number?, -- flattened by your Monster Truck (only on your screen) until then
 	axleY: { number }?, -- last road height under the front and back axle, and frames held (see axleHit)
 	fullSize: { Vector3 }?,
+	own: { asset: string, paint: Color3 }, -- what it is when it isn't a company van
+	courier: { player: Player, id: string }?, -- whose company van it is now, and who's driving
 }
 local PAINT = { "e8443a", "3a7bf0", "43b85c", "ffd23f", "f4f4f8", "3a3d46", "8b5cf6" }
 local cars: { Car } = {}
@@ -59,6 +62,7 @@ local function addLoops(loops: { any }, base: Vector3)
 				offset = c.o,
 				speed = c.v,
 				asset = c.a,
+				own = { asset = c.a, paint = paint },
 				paint = paint,
 				index = n,
 				lag = 0,
@@ -101,6 +105,111 @@ local folder = Instance.new("Folder")
 folder.Name = "Traffic"
 folder.Parent = workspace
 local assets = ReplicatedStorage:FindFirstChild("TrafficAssets")
+
+-- Hired couriers (Company.luau) drive the real streets: each one takes over a car of the traffic, on every screen the same
+-- one, as a van in their company's colour with their name over it. From the players' attributes Crew and CompanyColour.
+local function sign(car: Car, model: Model)
+	local c = car.courier
+	if not c then
+		return
+	end
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(170, 40)
+	g.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	g.MaxDistance = 130
+	g.Adornee = model:FindFirstChildWhichIsA("BasePart")
+	for k, words in { Company.byId[c.id].name, c.player:GetAttribute("Company") or "" } do
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, if k == 1 then 0.55 else 0.4)
+		l.Position = UDim2.fromScale(0, if k == 1 then 0 else 0.57)
+		l.BackgroundTransparency = 1
+		l.Text = words
+		l.TextScaled = true
+		l.TextColor3 = if k == 1 then Color3.new(1, 1, 1) else car.paint
+		l.TextStrokeTransparency = 0.2
+		l.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+		l.Parent = g
+	end
+	g.Parent = model
+end
+local function dress()
+	if #cars == 0 then
+		return
+	end
+	local list = Players:GetPlayers()
+	table.sort(list, function(a, b)
+		return a.UserId < b.UserId
+	end)
+	local taken: { [number]: any } = {}
+	for _, p in list do
+		local crew = p:GetAttribute("Crew")
+		for k, id in if type(crew) == "string" and crew ~= "" then string.split(crew, ",") else {} do
+			local n = (p.UserId * 31 + k * 97) % #cars + 1
+			for _ = 1, #cars do -- the next free car on from there
+				if not taken[n] then
+					break
+				end
+				n = n % #cars + 1
+			end
+			if not taken[n] and Company.byId[id] then
+				taken[n] = { player = p, id = id }
+			end
+		end
+	end
+	for n, car in cars do
+		local c = taken[n]
+		local hex = c and c.player:GetAttribute("CompanyColour")
+		local asset = if c then "Traffic_Van" else car.own.asset
+		local paint = if type(hex) == "string" then Color3.fromHex(hex) else car.own.paint
+		local before = car.courier
+		car.courier = c
+		if car.asset ~= asset or car.paint ~= paint or c or before then
+			car.asset, car.paint = asset, paint
+			if car.model then -- it comes back dressed next frame
+				car.model:Destroy()
+				car.model = nil
+			end
+		end
+	end
+end
+local dressing = false
+local function dressSoon() -- several attributes change together
+	if not dressing then
+		dressing = true
+		task.delay(0.5, function()
+			dressing = false
+			dress()
+		end)
+	end
+end
+local function watch(p: Player)
+	for _, a in { "Crew", "Company", "CompanyColour" } do
+		p:GetAttributeChangedSignal(a):Connect(dressSoon)
+	end
+	dressSoon()
+end
+Players.PlayerAdded:Connect(watch)
+Players.PlayerRemoving:Connect(dressSoon)
+for _, p in Players:GetPlayers() do
+	watch(p)
+end
+task.delay(8, dress) -- the big world's roads are added a little after joining
+
+-- Honk (H) near one of your own vans: they love it (CompanyServer pays a bonus now and then).
+local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
+Players.LocalPlayer
+	:GetAttributeChangedSignal("Honked")
+	:Connect(function() -- (Courier.client, from the key or the button)
+		local me = Players.LocalPlayer
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		for _, car in cars do
+			local c = car.courier
+			if root and c and c.player == me and car.pos and (car.pos - root.Position).Magnitude < 70 then
+				remote:FireServer("HonkAt", c.id)
+				return
+			end
+		end
+	end)
 local function spawnCar(car: Car)
 	local template = assets and assets:FindFirstChild(car.asset)
 	local model: Model
@@ -137,6 +246,7 @@ local function spawnCar(car: Car)
 	end
 	model.Parent = folder
 	car.model = model
+	sign(car, model)
 	car.crushedUntil, car.fullSize = nil, nil
 end
 

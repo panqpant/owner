@@ -11,10 +11,11 @@ Simulated by `tests/career.sim.luau`: 7 players, twists, launches, mastery, gift
 | Bike Courier | 8 |
 | Van Driver | 27 |
 | Depot Boss | 68 |
-| Logistics Tycoon | 138 |
-| Sky Freight Mogul | 290 |
+| Logistics Tycoon | 183 |
+| Sky Freight Mogul | 305 |
+| Going global | 602 |
+| Going global again | 445 more |
 
-The Cargo Plane comes at about 6-7 hours. After that: Overtime, mastery, upgrades, the Dex. Fleet, buildings and prestige are
-designed (`Career.Fleet`, `Buildings`, `Prestige`) but not live.
+At an hour a day, deliveries are about 60% of income, couriers while away about 30%, couriers while playing 8% ([[Your Company]]).
 
 Linked: [[Coins]], [[Garage and Upgrades]], [[Shelf]], [[Design Bible]]

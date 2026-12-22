@@ -5,6 +5,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 
 local Data = require(script.Parent.Data)
+local Company = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Company"))
 
 -- (`key` may be a function: the weekly board uses a fresh store every week, so it starts empty each Monday.)
 local function thisWeek(): number
@@ -21,10 +22,10 @@ local BOARDS = {
 		end,
 	},
 	{
-		key = "CoinsEarned_v1",
-		title = "TOP EARNERS",
+		key = "CompanyValue_v1",
+		title = "BIGGEST COMPANIES",
 		value = function(p: any): number
-			return p.stats.coinsEarned
+			return if p.tier >= Company.FROM_TIER then Company.value(p) else 0
 		end,
 	},
 	{

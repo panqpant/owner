@@ -30,6 +30,7 @@ local Session = require(Shared.Session)
 local Twists = require(Shared.Twists)
 local Growth = require(Shared.Growth)
 local Slam = require(Shared.Slam)
+local Company = require(Shared.Company)
 local Career = require(Shared.Career)
 
 -- vehicle id -> ground, water or air (Career): the anti-cheat's ceiling for vehicles with no handling yet
@@ -40,6 +41,7 @@ for _, tier in Career.Tiers do
 	end
 end
 local Services = script.Parent:WaitForChild("Services")
+local CompanyServer = require(script.Parent.Services.CompanyServer)
 local remote = require(Services.Net)
 local Data = require(Services.Data)
 local Store = require(Services.Store)
@@ -102,6 +104,7 @@ type Job = {
 	spilt: number, -- seconds spent leaning too far (DON'T SPILL)
 	payScale: number, -- what the vehicle multiplied the pay by (XP comes from the pay before it)
 	overtime: number, -- the Overtime level it's played at (0: off)
+	rescue: string?, -- the courier waiting at the first stop
 	saved: boolean?, -- Second Chance has been used
 	slam: { extra: number, name: string }?, -- landed as a launch delivery (Slam.score)
 }
@@ -117,6 +120,7 @@ type Offer = {
 	distance: number,
 	pay: number,
 	express: boolean?, -- tighter deadline, bonus if beaten (Config.Express)
+	rescue: string?, -- the courier this job rescues: they're the first stop
 	stops: { BasePart }?, -- further addresses after the first (Config.TwoDrop, ON YOUR ROUNDS)
 	twists: { string },
 }
@@ -180,13 +184,15 @@ end
 -- What riding `vehicle` multiplies their jobs by.
 local function payOf(player: Player, vehicle: string): number
 	local profile = Data.get(player)
-	return if profile then Career.payFor(vehicle, profile.vehicles[vehicle] == true, profile.tier) else 1
+	return if profile
+		then Career.payFor(vehicle, profile.vehicles[vehicle] == true, profile.tier) * Company.jobPay(profile, vehicle)
+		else 1
 end
 
--- What a Growth skill adds for this player (0 with none).
+-- What a Growth skill adds for this player, with any landmark that adds to the same thing (0 with none).
 local function skill(player: Player, id: string): number
 	local profile = Data.get(player)
-	return if profile then Growth.skill(id, profile.skills) else 0
+	return if profile then Growth.skill(id, profile.skills) + Company.perk(profile, id) else 0
 end
 
 -- The skills the client drives with (attributes), and unspent points.
@@ -194,7 +200,7 @@ local function shareSkills(player: Player, profile: { [string]: any })
 	for _, id in { "Launch", "TopEnd" } do
 		player:SetAttribute("Skill_" .. id, Growth.skill(id, profile.skills))
 	end
-	player:SetAttribute("Points", Growth.pointsLeft(profile.level, profile.skills))
+	player:SetAttribute("Points", Growth.pointsLeft(profile.peak, profile.skills))
 end
 
 local function seatOf(state: State): Seat?
@@ -348,7 +354,10 @@ end
 
 -- What the kept twists and Overtime multiply a job's pay by. Haggle raises the twists' share.
 local function twistPay(player: Player, ids: { string }, broken: { [string]: boolean }?, overtime: number): number
-	return (1 + (Twists.pay(ids, broken) - 1) * (1 + skill(player, "Haggle"))) * Twists.overtime(overtime).pay
+	local profile = Data.get(player)
+	local marketTwist = if profile then Company.market(profile).twist else 1
+	return (1 + (Twists.pay(ids, broken) - 1) * (1 + skill(player, "Haggle")) * marketTwist)
+		* Twists.overtime(overtime).pay
 end
 -- The seconds a time twist allows (nil: none), for the board and the job card.
 local function twistSeconds(ids: { string }, distance: number): number?
@@ -468,7 +477,11 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		end
 		-- what makes this one different (Twists): boats and aircraft have rules of their own already
 		if cityMode and not special and profile.deliveries > 0 then
-			offer.twists = Twists.roll(profile.level, if visit then visit.twists else {}, math.random)
+			offer.twists = Twists.roll(
+				if Company.market(profile).moreTwists then math.max(40, profile.level) else profile.level,
+				if visit then visit.twists else {},
+				math.random
+			)
 			local rounds = table.find(offer.twists, "Rounds")
 			if rounds and (offer.kind ~= "address" or offer.stops) then
 				table.remove(offer.twists, rounds)
@@ -497,6 +510,24 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		offer.express = cityMode and profile.deliveries > 0 and not anyExpress and math.random() < Config.Express.chance
 		table.insert(offers, offer)
 	end
+	-- a courier's stuck: the first job they can do becomes the rescue. Reach them, take their parcel, finish the drop.
+	local stuck = if special then nil else CompanyServer.rescueOf(player)
+	for _, o in offers do
+		if stuck and o.address and not o.needs and not o.stops and o.kind == "address" then
+			o.rescue, o.stops, o.address = stuck.id, { o.address }, stuck.at
+			o.distance = flatDistance(stuck.at.Position, fromPos)
+				+ flatDistance((o.stops :: { BasePart })[1].Position, stuck.at.Position)
+			o.label = `Rescue {Company.byId[stuck.id].name}`
+			o.twists = {}
+			o.pay = math.floor(
+				Offers.pay(Items.get(o.itemId) :: Items.Item, o.distance)
+					* Config.RescuePay
+					* (1 + Company.perk(profile, "rescue"))
+					* payOf(player, riding)
+			)
+			break
+		end
+	end
 	state.offers = offers
 	local board = {}
 	for k, o in offers do
@@ -520,6 +551,7 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			new = profile.collection[tostring(o.itemId)] == nil,
 			event = (Bonuses.event((os.date("!*t") :: any).month, item.base.id) or {}).name,
 			express = o.express,
+			rescue = o.rescue,
 			drops = if o.stops then #o.stops + 1 else 1,
 		}
 	end
@@ -547,6 +579,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		payScale = payOf(player, vehicleOf(state)),
 		express = offer.express,
 		stops = if offer.stops then table.clone(offer.stops) else {},
+		rescue = offer.rescue,
 		twists = offer.twists,
 		rules = Twists.rules(offer.twists),
 		broken = {},
@@ -596,7 +629,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 	makeParcel(player, state, offer.itemId)
 	local item = Items.get(offer.itemId) :: Items.Item
 	local profile = Data.get(player)
-	if profile and profile.level >= Twists.Overtime.fromLevel and offer.kind == "address" then
+	if profile and profile.peak >= Twists.Overtime.fromLevel and offer.kind == "address" then
 		job.overtime = profile.overtime.on
 	end
 	local visit = visits[player]
@@ -605,6 +638,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 	end
 	local over = Twists.overtime(job.overtime)
 	remote:FireClient(player, "Job", {
+		rescue = job.rescue,
 		twists = job.twists,
 		rules = job.rules,
 		seconds = twistSeconds(job.twists, job.distance),
@@ -867,8 +901,9 @@ local function syncLevel(player: Player, profile: { [string]: any }, quiet: bool
 		end)
 	end
 	profile.level = level
+	profile.peak = math.max(profile.peak, level) -- skills stay learned after going global
 	player:SetAttribute("Level", level)
-	player:SetAttribute("Points", Growth.pointsLeft(level, profile.skills)) -- the CAREER button's badge
+	player:SetAttribute("Points", Growth.pointsLeft(profile.peak, profile.skills)) -- the CAREER button's badge
 	player:SetAttribute("XpInto", into)
 	player:SetAttribute("XpNeed", need)
 	local stat = player:FindFirstChild("leaderstats") and (player :: any).leaderstats:FindFirstChild("Level")
@@ -1269,8 +1304,12 @@ local function deliver(player: Player, state: State)
 		)
 	end
 	if job.slam then
-		bonus *= 1 + job.slam.extra
-		table.insert(bonusLines, 1, `{job.slam.name}! +{math.floor(job.slam.extra * 100 + 0.5)}%`)
+		local extra = job.slam.extra
+		if profileNow then
+			extra *= (1 + Company.perk(profileNow, "slam")) * Company.market(profileNow).slam
+		end
+		bonus *= 1 + extra
+		table.insert(bonusLines, 1, `{job.slam.name}! +{math.floor(extra * 100 + 0.5)}%`)
 	end
 	if activeEvent and activeEvent.contract then
 		bonus *= Config.Contract.pay
@@ -1345,9 +1384,17 @@ local function deliver(player: Player, state: State)
 	local records: { string } = {}
 	coopDelivered()
 	Data.addCoins(player, result.total + rankCoins)
+	local crewCoins = CompanyServer.payday(player) -- the couriers pay in with every delivery
 	local profile = Data.get(player)
 	local xp = Progress.xpFor(result.total / job.payScale) * (if Bonuses.weekend(os.time()) then 2 else 1) -- Weekend Double XP
-	xp = math.floor(xp * (1 + skill(player, "Study")) + 0.5)
+	xp = math.floor(
+		xp
+				* (1 + skill(player, "Study"))
+				* (1 + (if profile
+					then (profile.prestige.perks.FastLearner or 0) * Career.Prestige.perks.FastLearner.xp
+					else 0))
+			+ 0.5
+	)
 	if profile and overKept and job.overtime > profile.overtime.best then
 		profile.overtime.best = job.overtime -- the next one opens, and that's what they're on unless they turn it down
 		profile.overtime.on = job.overtime + 1
@@ -1472,6 +1519,7 @@ local function deliver(player: Player, state: State)
 		overtime = job.overtime,
 		overtimeKept = overKept,
 		grown = grown,
+		crew = crewCoins,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -1488,6 +1536,24 @@ failJob = function(player: Player, state: State, reason: string)
 end
 
 ---------------------------------------------------------------------------- the launch delivery (Config.Slam)
+
+-- One of several drops done: the light moves on to the next. False when that was the last.
+local function onToNextStop(player: Player, state: State): boolean
+	local job = state.job :: Job
+	local nextStop = table.remove(job.stops, 1)
+	if not nextStop then
+		return false
+	end
+	job.zone.CFrame = zoneCFrame(nextStop.Position)
+	remote:FireClient(player, "Stop", { zonePos = job.zone.Position, left = #job.stops })
+	if job.rescue then
+		job.rescue = nil
+		CompanyServer.rescued(player)
+	else
+		remote:FireClient(player, "Bonus", `Drop done! {#job.stops + 1} to go`)
+	end
+	return true
+end
 
 -- Puts the rider and vehicle back together where they came down.
 local function getUp(player: Player, state: State, at: Vector3, seconds: number)
@@ -1546,11 +1612,7 @@ local function landSlam(player: Player, state: State, at: Vector3?)
 	if extra and name then
 		getUp(player, state, spot, 1.2)
 		job.slam = { extra = extra, name = name }
-		local nextStop = table.remove(job.stops, 1)
-		if nextStop then
-			job.zone.CFrame = zoneCFrame(nextStop.Position)
-			remote:FireClient(player, "Stop", { zonePos = job.zone.Position, left = #job.stops })
-		else
+		if not onToNextStop(player, state) then
 			deliver(player, state)
 		end
 		return
@@ -1719,7 +1781,6 @@ local function onPlayerAdded(player: Player)
 		syncLevel(player, profile, true)
 		shareSkills(player, profile)
 		player:SetAttribute("Deliveries", profile.deliveries)
-		player:SetAttribute("Rank", profile.rank)
 		player:SetAttribute("Streak", profile.streak)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
@@ -1740,6 +1801,12 @@ local function onPlayerAdded(player: Player)
 		if Bonuses.weekend(os.time()) and profile.deliveries > 0 then
 			task.delay(10, function()
 				remote:FireClient(player, "Bonus", "WEEKEND: Double XP on every delivery!")
+			end)
+		end
+		local crewCoins = CompanyServer.joined(player, profile)
+		if crewCoins > 0 then
+			task.delay(6, function()
+				remote:FireClient(player, "WhileAway", { coins = crewCoins })
 			end)
 		end
 		if profile.shelf.at == 0 then
@@ -1844,6 +1911,7 @@ local function sendCareer(player: Player)
 	if profile then
 		remote:FireClient(player, "Career", {
 			level = profile.level,
+			peak = profile.peak,
 			skills = profile.skills,
 			vehicles = profile.vehicleJobs,
 			owned = profile.vehicles,
@@ -1872,6 +1940,9 @@ local function sendProfile(player: Player)
 		owned = profile.owned,
 		tier = profile.tier,
 		upgrades = profile.upgrades,
+		buildings = profile.buildings,
+		prestige = profile.prestige,
+		company = profile.company,
 		passes = profile.passes,
 	})
 end
@@ -1956,6 +2027,7 @@ local function switchVehicle(player: Player, state: State, name: string, test: b
 	end
 	if not test then
 		profile.equipped = name
+		Company.release(profile, name) -- a courier who had it moves to another
 	end
 	local at = body.CFrame + Vector3.new(0, 2, 0)
 	local look = body.CFrame.LookVector * Vector3.new(1, 0, 1)
@@ -2028,10 +2100,11 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 		local ok, tier = Shop.canBuyLicence(profile)
 		if ok and tier then
 			local T = Career.Tiers[tier]
-			Data.addCoins(player, -T.licence)
+			Data.addCoins(player, -Company.licencePrice(profile, tier))
 			profile.tier = tier
 			profile.licences[tostring(tier)] = true
 			profile.vehicles[T.vehicles[1].id] = true
+			CompanyServer.share(player, profile) -- (tier 4 opens the company)
 			remote:FireClient(player, "Bonus", `{string.upper(T.name)}! The {T.vehicles[1].name} is yours`)
 			remote:FireAllClients("Announce", {
 				text = `{player.DisplayName} is now a {T.name}!`,
@@ -2325,12 +2398,14 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			makeOffers(player, state)
 		end
 		return
+	elseif CompanyServer.handle(player, kind, arg) then
+		return
 	elseif kind == "GetCareer" then
 		sendCareer(player)
 		return
 	elseif kind == "Learn" then
 		local profile = Data.get(player)
-		if profile and type(arg) == "string" and Growth.canLearn(arg, profile.level, profile.skills) then
+		if profile and type(arg) == "string" and Growth.canLearn(arg, profile.peak, profile.skills) then
 			profile.skills[arg] = (profile.skills[arg] or 0) + 1
 			shareSkills(player, profile)
 			sendCareer(player)
@@ -2341,7 +2416,7 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		if
 			profile
 			and n
-			and profile.level >= Twists.Overtime.fromLevel
+			and profile.peak >= Twists.Overtime.fromLevel
 			and n % 1 == 0
 			and n >= 0
 			and n <= profile.overtime.best + 1
@@ -2737,7 +2812,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 				"FoamPacking"
 			)
 			then 0.5
-			else 1) * (rules.damage or 1) * Twists.overtime(job.overtime).damage * (1 - skill(player, "Padding"))
+			else 1) * (rules.damage or 1) * (if profile then Company.market(profile).damage else 1) * Twists.overtime(
+			job.overtime
+		).damage * (1 - skill(player, "Padding"))
 		state.lastParcelV = pv
 		if hit > 0 then
 			state.condition = math.max(0, state.condition - hit)
@@ -2826,14 +2903,54 @@ RunService.Heartbeat:Connect(function(dt: number)
 			and math.abs(parcel.Position.Y - job.zone.Position.Y) < Config.DropHeight -- aircraft: come down to it
 			and not state.ragdolled
 		then
-			local nextStop = table.remove(job.stops, 1)
-			if nextStop then -- more than one drop: this one's done, the light moves on
-				job.zone.CFrame = zoneCFrame(nextStop.Position)
-				remote:FireClient(player, "Stop", { zonePos = job.zone.Position, left = #job.stops })
-				remote:FireClient(player, "Bonus", `Drop done! {#job.stops + 1} to go`)
-			else
+			if not onToNextStop(player, state) then
 				deliver(player, state)
 			end
 		end
 	end
 end)
+
+CompanyServer.start({
+	board = function(player: Player)
+		local state = states[player]
+		if state and state.offers and not state.job and not state.ragdolled then
+			makeOffers(player, state)
+		end
+	end,
+	address = function(player: Player): BasePart?
+		local state, profile = states[player], Data.get(player)
+		local body = state and state.vehicle and state.vehicle.PrimaryPart
+		if not body or not profile or not cityMode then
+			return nil
+		end
+		return pickAddress(body.Position, Progress.districts(profile.level))
+	end,
+	travel = function(player: Player, door: BasePart): boolean
+		local state = states[player]
+		if not state or state.job or state.ragdolled or state.inGarage or not state.vehicle then
+			return false
+		end
+		pcall(function()
+			player:RequestStreamAroundAsync(door.Position, 5)
+		end)
+		if states[player] ~= state or state.job or state.ragdolled then
+			return false
+		end
+		placeVehicle(state, launchSpot(vehicleOf(state), CFrame.new(door.Position + Vector3.new(0, 5, 0))))
+		state.lastPos = nil -- a trip, not a teleport
+		sitDown(player, state)
+		makeOffers(player, state, door.Position)
+		return true
+	end,
+	restart = function(player: Player)
+		local state, profile = states[player], Data.get(player)
+		if not state or not profile then
+			return
+		end
+		Data.addCoins(player, 0) -- the coin counter
+		syncLevel(player, profile, true)
+		shareSkills(player, profile)
+		switchVehicle(player, state, "Moped")
+		makeOffers(player, state)
+	end,
+})

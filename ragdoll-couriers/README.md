@@ -108,7 +108,9 @@ Item pictures need the icon sheets uploaded (see *Items*); until then each shows
   object: 20,000, announced), and **surprise big tips** (8% of deliveries pay x2).
 - **Core move:** the launch delivery (F): throw yourself off the vehicle onto the rings (`Config.Slam`). Every job rolls twists
   (`src/shared/Twists.luau`).
-- **Economy, simulated** (`lune run tests/career.sim.luau`): tiers at about 8, 27, 68, 138 and 290 minutes.
+- **Your company** (from tier 4): hired couriers with rescues, landmarks to own and travel to, going global
+  (`src/shared/Company.luau`).
+- **Economy, simulated** (`lune run tests/career.sim.luau`): tiers at about 8, 27, 68, 183 and 305 minutes.
 - **Weekly:** two weekly quests (8x a daily challenge, 6x the reward) and a THIS WEEK leaderboard that starts
   empty every Monday; the TOP menu shows it with the all-time boards.
 - **Courier Season (monthly):** a free 10-tier track everyone is in (`src/shared/Season.luau`). 1 point per

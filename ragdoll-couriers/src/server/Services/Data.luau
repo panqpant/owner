@@ -83,6 +83,7 @@ function Data.load(player: Player): { [string]: any }
 	loading[player] = true
 	local profile: { [string]: any }? = nil
 	-- Studio testing: workspace attribute FreshPlayer = true plays as a brand-new player and never touches the save.
+	-- FreshTier = their career tier, with everything below it owned and plenty of coins.
 	-- FreshXp = lifetime XP to start that player on, for trying the late game (about 160 jobs, everything open to them).
 	local fresh = RunService:IsStudio() and workspace:GetAttribute("FreshPlayer") == true
 	if store and not offline and not fresh then
@@ -141,6 +142,13 @@ function Data.load(player: Player): { [string]: any }
 	local freshXp = if fresh then workspace:GetAttribute("FreshXp") else nil
 	if freshXp then
 		live.xp, live.deliveries, live.coins = freshXp, 160, 50000
+	end
+	local freshTier = if fresh then workspace:GetAttribute("FreshTier") else nil
+	if freshTier then
+		live.tier, live.coins = freshTier, 60000000
+		for _, id in Career.order do
+			live.vehicles[id] = Career.of[id].tier <= freshTier or nil
+		end
 	end
 	live.lock = nil -- the lock lives in the store, not in the game's copy
 	loading[player] = nil

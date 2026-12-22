@@ -413,6 +413,8 @@ Config.Slam = {
 	farAt = 150, -- this far through the air adds all of farPay
 	farPay = 0.3,
 }
+-- Rescuing a courier (Company.luau): what the job pays against an ordinary one of that length.
+Config.RescuePay = 2
 -- Hot Contracts (every other server event): everyone races their own parcel, best pace against the distance wins. Coins
 -- for the podium (x the tier's pay) go up with the number of couriers who finish.
 Config.Contract = { pay = 1.5, prizes = { 400, 250, 150 }, perRacer = 0.15 }

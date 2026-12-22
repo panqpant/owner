@@ -2,8 +2,6 @@
 -- second prestige, using the real delivery pay chain (Offers, Formula, Bonuses, Session) and the numbers in
 -- src/shared/Career.luau. One 60-minute session a day; fleet income also comes in while away. Errors (non-zero
 -- exit) when a pacing target in Career.Pacing is missed, so it's a gate, not just a printout.
--- FLEET turns on hired couriers and buildings, which the live game doesn't have yet (Career.Fleet, Career.Buildings).
-local FLEET = false
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -20,8 +18,9 @@ local Bonuses = require("../src/shared/Bonuses"); Bonuses.config = Config
 local Session = require("../src/shared/Session"); Session.config = Config
 local Twists = require("../src/shared/Twists")
 local Growth = require("../src/shared/Growth")
+local Company = require("../src/shared/Company")
 local r = math.random
-local P, F, B = Career.Prestige, Career.Fleet, Career.Buildings
+local P = Career.Prestige
 local SESSION = Career.Pacing.sessionMinutes * 60
 -- Each craft's own jobs (Main makeOffers): dock runs pay Config.BoatPay, rooftop drops Config.RopeDrop.pay, and an
 -- airdrop pays up to +Config.Airdrop.bullseye at the ring's centre (taken as 85% landed, half way out on average).
@@ -35,33 +34,37 @@ local function jobPay(v)
 end
 local PLAYERS = 7 -- one random player is too noisy to gate on (seed 1 alone was 40% faster than the median)
 
--- one player's state, reset per player by `newPlayer`
-local t, collection, nItems, perks, stars
+-- one player: `me` is the save as Company sees it (the company, landmarks and prestige live in it), reset per player
+local t, collection, nItems, me, rides
 local function newPlayer(seed)
 	math.randomseed(seed)
 	t = 0 -- playtime, seconds
-	collection, nItems = {}, 0 -- the Dex is kept through prestige
-	perks, stars = { FastLearner = 0, GlobalPay = 0, HeadStart = 0, FastTrack = 0, ExtraSlot = 0 }, 0
+	collection, nItems, rides = {}, 0, {} -- the Dex and mastery are kept through prestige
+	me = { tier = 1, level = 1, coins = 0, xp = 0, licences = {}, vehicles = { Moped = true }, equipped = "Moped", upgrades = {}, buildings = {},
+		overtime = { on = 0 }, company = { crew = {}, till = 0, at = 0, seed = 0 },
+		prestige = { runs = 0, stars = 0, perks = {}, market = "Hubtown", stamps = {} } }
 end
 
 local function play(runNo)
 	local start = t
-	local xp, coins = 0, perks.HeadStart * P.perks.HeadStart.coins
+	local perks = me.prestige.perks
+	local xp, coins = 0, me.coins
 	local tier, vehicle, owned = 1, Career.Tiers[1].vehicles[1], { Moped = true }
-	local upgrades, rides, recent = {}, {}, {} -- both by vehicle; the twists on the last job
-	local slots, buildings, buildIncome, value = 0, 0, 0, 0
+	local upgrades, recent = me.upgrades, {} -- by vehicle; the twists on the last job
 	local run = { tierAt = {}, log = {}, sources = {}, seen = {} }
 	local function earn(src, n) coins += n; run.sources[src] = (run.sources[src] or 0) + n end
 	local function note(s) table.insert(run.log, string.format("%6.0f min  L%-2d  %s", (t - start) / 60, Progress.level(xp), s)) end
 	local chain, lastAt, luckyUntil, giftsDone, sessionNo, streak = 0, nil, -1, {}, -1, 0
-	local globalPay = 1 + perks.GlobalPay * P.perks.GlobalPay.pay
 	while t - start < 200 * 3600 do
 		local level = Progress.level(xp)
 		local T = Career.Tiers[tier]
-		local fleetRate = if FLEET and tier >= F.fromTier then slots * F.perMinute * F.tierMult[tier] else 0 -- coins a minute
+me.level, me.tier, me.vehicles, me.equipped = level, tier, owned, vehicle.id
 		local session = t // SESSION
 		if session ~= sessionNo then
-			if sessionNo >= 0 then earn("fleet (away)", fleetRate * F.offlineShare * F.offlineHours * 60) end
+			if sessionNo >= 0 then -- a day away
+				me.company.at = 1; me.company.till = 0; Company.settle(me, 86401, true)
+				earn("couriers (away)", me.company.till)
+			end
 			sessionNo, giftsDone, chain, lastAt = session, {}, 0, nil
 		end
 		for k, g in Config.PlaytimeGifts do
@@ -101,14 +104,14 @@ local function play(runNo)
 		if vehicle.class ~= "air" and r() < 0.35 then bonus *= 1.5 end -- a landed launch delivery (Slam)
 		local mult = Formula.multiplier(false, false, t < luckyUntil, 0, 0)
 		local p = Formula.delivery(bestPay, condition, 30, 40, crashed, Config.SpeedBonus, Config.CleanBonus, 0, bonus, mult)
-		local scale = T.payMult * jobPay(vehicle) * globalPay
+		local scale = T.payMult * jobPay(vehicle) * Company.jobPay(me, vehicle.id)
 		earn("deliveries", p.total * scale)
-		xp += Progress.xpFor(p.total) * (1 + perks.FastLearner * P.perks.FastLearner.xp) -- from the pay before the tier scale: levels don't run away at the top
+		xp += Progress.xpFor(p.total) * (1 + (perks.FastLearner or 0) * P.perks.FastLearner.xp) * (1 + Company.perk(me, "Study")) -- from the pay before the tier scale: levels don't run away at the top
 		if r() < 6 / 70 then earn("golden parcels", Session.giftCoins(Config.GoldenParcels.coins, level) * T.payMult) end
 		local dt = T.jobSeconds * (if two then 1.55 else 1)
 		t += dt
-		earn("fleet", fleetRate * dt / 60)
-		earn("buildings", buildIncome * dt / 60)
+		me.company.at = 1; me.company.till = 0; Company.settle(me, 1 + dt, false)
+		earn("couriers", me.company.till)
 		streak = if crashed then 0 else streak + 1
 		local after = Progress.level(xp)
 		for l = level + 1, after do earn("level rewards", Config.LevelReward * l) end
@@ -125,9 +128,9 @@ local function play(runNo)
 		local nextT = Career.Tiers[tier + 1]
 		local reserve = 0
 		if nextT and level >= nextT.level then
-			local price = nextT.licence * (1 - perks.FastTrack * P.perks.FastTrack.licence)
+			local price = Company.licencePrice(me, tier + 1)
 			if coins >= price then
-				coins -= price; value += price; tier += 1; vehicle = nextT.vehicles[1]; owned[vehicle.id] = true
+				coins -= price; tier += 1; vehicle = nextT.vehicles[1]; owned[vehicle.id] = true
 				run.tierAt[tier] = (t - start) / 60
 				note(string.format("tier %d: %s (%s), %d coins left", tier, nextT.name, vehicle.name, coins))
 				nextT = Career.Tiers[tier + 1]
@@ -138,7 +141,7 @@ local function play(runNo)
 		local function afford(price) return coins - price >= reserve end
 		for _, v in Career.Tiers[tier].vehicles do
 			if not owned[v.id] and level >= (v.level or 1) and afford(v.price) then
-				owned[v.id] = true; coins -= v.price; value += v.price
+				owned[v.id] = true; coins -= v.price
 				if jobPay(v) > jobPay(vehicle) then vehicle = v end
 				note(v.name)
 			end
@@ -150,22 +153,32 @@ local function play(runNo)
 			local cost = Config.Upgrades[key].cost * (lvl + 1) ^ 2 * Career.Tiers[tier].payMult
 			if lvl < Config.UpgradeMaxLevel and afford(cost + 2000) then mine[key] = lvl + 1; coins -= cost end
 		end
-		if FLEET and tier >= F.fromTier then
-			local price = F.slotPrice * F.slotGrowth ^ slots
-			if slots < F.slots + perks.ExtraSlot and afford(price) then
-				slots += 1; coins -= price; value += price; note("courier slot " .. slots)
+		me.level, me.tier, me.vehicles, me.equipped, me.coins = level, tier, owned, vehicle.id, coins
+		if tier >= Company.FROM_TIER then
+			local price = Company.hirePrice(me)
+			if price and afford(price) then
+				coins -= price
+				local id = Company.candidates(me, 1, 1)[r(1, 3)]
+				table.insert(me.company.crew, { id = id, xp = 0, v = Company.freeVehicle(me) or "" }); me.company.seed += 1
+				note("hired " .. id)
 			end
-			price = B.price * B.growth ^ buildings
-			if buildings < B.count and afford(price) then
-				buildings += 1; coins -= price; value += price; buildIncome += price / B.paybackMinutes
-				note("building " .. buildings)
+			for _, m in me.company.crew do -- the best vehicles go to work
+				local free = Company.freeVehicle(me)
+				if free and (m.v == "" or Career.of[free].pay > Career.of[m.v].pay) then m.v = free end
+			end
+			for _, site in Company.Sites do
+				if not me.buildings[site.id] and afford(site.price) then
+					me.buildings[site.id] = true; coins -= site.price; note(site.name)
+				end
 			end
 		end
 		if tier >= P.tier and level >= P.level and owned[P.vehicle] then
 			run.prestigeAt = (t - start) / 60
-			local got = math.max(P.minStars, value // P.starsPerValue)
-			stars += got
-			note(string.format("GO GLOBAL %d (company value %.0fM, +%d Global Stars)", runNo, value / 1e6, got))
+			me.coins, me.level, me.tier = coins, level, tier
+			local worth = Company.value(me)
+			run.couriers = Company.total(me)
+			local got = Company.goGlobal(me, "Hubtown")
+			note(string.format("GO GLOBAL %d (company value %.0fM, +%d Global Stars)", runNo, worth / 1e6, got))
 			break
 		end
 	end
@@ -174,9 +187,9 @@ local function play(runNo)
 	while spent do
 		spent = false
 		for _, id in P.order do
-			local perk = P.perks[id]
-			if perks[id] < perk.max and stars >= perk.cost then
-				perks[id] += 1; stars -= perk.cost; spent = true
+			local ok, price = Company.canBuyPerk(me, id)
+			if ok then
+				me.prestige.perks[id] = (me.prestige.perks[id] or 0) + 1; me.prestige.stars -= price; spent = true
 			end
 		end
 	end

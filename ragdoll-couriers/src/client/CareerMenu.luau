@@ -36,7 +36,7 @@ local function amount(s: any, rank: number): string
 end
 
 local function skills(s: Instance, data: any, remote: RemoteEvent)
-	local points = Growth.pointsLeft(data.level, data.skills)
+	local points = Growth.pointsLeft(data.peak, data.skills)
 	left({
 		Size = UDim2.fromOffset(700, 26),
 		Position = UDim2.new(0.5, -600, 0, 148),
@@ -74,7 +74,7 @@ local function skills(s: Instance, data: any, remote: RemoteEvent)
 				continue
 			end
 			local rank = data.skills[k.id] or 0
-			local can, why = Growth.canLearn(k.id, data.level, data.skills)
+			local can, why = Growth.canLearn(k.id, data.peak, data.skills)
 			local shut = spent < k.needs
 			local row = make("TextButton", {
 				Size = UDim2.new(1, -20, 0, 108),
@@ -258,7 +258,7 @@ local function overtime(s: Instance, data: any, remote: RemoteEvent)
 	local O = Twists.Overtime
 	local card = Ui.card(s, UDim2.fromOffset(760, 500), UDim2.new(0.5, -380, 0, 160))
 	Ui.icon(card, "overtime", UDim2.fromOffset(150, 150), UDim2.fromOffset(26, 20), "!", C.red)
-	local open = data.level >= O.fromLevel
+	local open = data.peak >= O.fromLevel
 	left({
 		Size = UDim2.fromOffset(520, 40),
 		Position = UDim2.fromOffset(200, 28),

@@ -142,12 +142,15 @@ paid random item shows its odds.
 - Vector2/Vector3 table keys compare by identity: use numeric bucket keys.
 - Remote messages sent before any client listener connects all go to the FIRST listener. A script that connects late
   misses them (live only: Studio loads too fast to show it). `Courier.client` buffers from its first lines for this.
+- Testing the late game in Studio: workspace attributes `FreshPlayer` = true (a throwaway save), `FreshXp` (lifetime XP) and
+  `FreshTier` (career tier, everything below it owned). Clear them before saving the place.
+- `screen_capture` doesn't draw BillboardGuis that are AlwaysOnTop: missing from a shot isn't proof they're missing in the game.
 - Lune tests can't see Roblox. Modules take injected config, and tests load `Config.luau` through `luau.load`
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
 - **Never chain a commit after a patch with `;`.** Twice a patch failed silently and the commit claimed a fix.
   Check that each edit applied.
 - **Economy:** `tests/career.sim.luau` simulates income and errors when a pacing target is missed. Medians (Dec 2026): tiers at
-  8, 27, 68, 138 and 290 minutes. Re-run after any price or reward change.
+  8, 27, 68, 183 and 305 minutes, going global at 602. Re-run after any price or reward change.
 
 **Map and art pipeline (Blender → Roblox)**
 - Blender (x, y, z) is Roblox (x, z, -y). Asset front +Y in Blender is the Roblox Front face (-Z). Export FBX

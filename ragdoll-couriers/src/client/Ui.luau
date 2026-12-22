@@ -16,6 +16,10 @@ Ui.onClick = nil :: (() -> ())? -- set by the client: the click sound
 Ui.touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local resized: { (number, number) -> () } = {}
 local size: Vector2? = nil
+-- The virtual screen's height now (720 on a PC, about 550 to 600 on a phone).
+function Ui.height(): number
+	return if size then size.Y else 720
+end
 -- Calls `fn(width, height)` with the virtual screen size now and whenever it changes.
 function Ui.onResize(fn: (number, number) -> ())
 	table.insert(resized, fn)
@@ -376,7 +380,7 @@ end
 
 -- A full-screen menu with a dimmed backdrop, a big title and a close button. Only one is open at a time.
 local current: Frame? = nil
-local lid: Frame? = nil -- carries the backdrop on up behind Roblox's top bar, which the HUD stops short of
+local lid: Frame? = nil -- carries the backdrop on behind Roblox's top bar and a phone's notch, which the HUD stops short of
 local onClosed: (() -> ())? = nil
 -- the world behind an open menu is blurred, so the menu reads clearly (removed once no menu is open)
 local Lighting = game:GetService("Lighting")
@@ -416,8 +420,8 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 	Ui.close()
 	lid = lid
 		or make("Frame", {
-			Size = UDim2.new(1, 0, 0, 160),
-			Position = UDim2.fromOffset(0, -160),
+			Size = UDim2.new(1, 800, 1, 800), -- past every edge: the notch side of a phone too
+			Position = UDim2.fromOffset(-400, -400),
 			BackgroundColor3 = Color3.fromRGB(12, 14, 22),
 			BackgroundTransparency = 0.03,
 			BorderSizePixel = 0,

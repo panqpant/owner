@@ -38,6 +38,7 @@ local cleanCombo = 0
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local JobBoard = require(script.Parent:WaitForChild("JobBoard"))
 local GarageScreen = require(script.Parent:WaitForChild("GarageScreen"))
+local CompanyScreen = require(script.Parent:WaitForChild("CompanyScreen"))
 local CareerMenu = require(script.Parent:WaitForChild("CareerMenu"))
 local Twists = require(ReplicatedStorage.Shared:WaitForChild("Twists"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -50,6 +51,7 @@ local make = Ui.make
 local gui = make("ScreenGui", {
 	Name = "CourierHud",
 	ResetOnSpawn = false,
+	ClipToDeviceSafeArea = false, -- a menu's backdrop runs under the notch
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
@@ -413,7 +415,13 @@ local menu = make("Frame", {
 -- What you use all the time is a labelled tile; the rest are small icons underneath. On a job it all folds into one
 -- MENU tile, so the road is clear.
 local tiles = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = menu }, {
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	make("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		FillDirection = if Ui.touch then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		Wraps = Ui.touch,
+	}),
 })
 local smalls = make("Frame", {
 	Size = UDim2.new(1, 0, 0, 100),
@@ -428,9 +436,12 @@ local smalls = make("Frame", {
 	}),
 })
 Ui.onResize(function(_, height)
-	-- on PC, start below Roblox's player list (top right, a row per player); phones collapse the list behind a button
-	menu.Size = UDim2.fromOffset(156, 420)
-	menu.Position = UDim2.new(1, -172, 0, if Ui.touch then 84 else math.max(84, math.floor(height * 0.36)))
+	-- on PC, a column below Roblox's player list (top right, a row per player). Phones: a block two wide beside the
+	-- minimap, clear of the thumb buttons
+	menu.Size = UDim2.fromOffset(if Ui.touch then 318 else 156, 420)
+	menu.Position = if Ui.touch
+		then UDim2.new(1, -500, 0, 56)
+		else UDim2.new(1, -172, 0, math.max(84, math.floor(height * 0.36)))
 end)
 
 -- Roblox's chat window opens top left, over the coins and level. On PC it goes bottom left, which is free;
@@ -452,7 +463,7 @@ local function menuButton(
 ): (TextButton, Frame)
 	menuCount += 1
 	local slot = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 54),
+		Size = UDim2.fromOffset(156, 48),
 		BackgroundTransparency = 1,
 		LayoutOrder = menuCount,
 		Parent = if small then smalls else tiles,
@@ -480,10 +491,10 @@ local function menuButton(
 			BorderSizePixel = 0,
 			Parent = face,
 		})
-		Ui.icon(face, "menu_" .. icon, UDim2.fromOffset(44, 44), UDim2.fromOffset(9, 5), letter, colour)
+		Ui.icon(face, "menu_" .. icon, UDim2.fromOffset(40, 40), UDim2.fromOffset(10, 4), letter, colour)
 		Ui.text({
 			Size = UDim2.new(1, -66, 0, 20),
-			Position = UDim2.fromOffset(58, 17),
+			Position = UDim2.fromOffset(58, 14),
 			Text = label,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Stroke = 0,
@@ -538,6 +549,7 @@ player:GetAttributeChangedSignal("Points"):Connect(showPoints)
 careerButton.Activated:Connect(function()
 	remote:FireServer("GetCareer") -- the screen opens when the numbers arrive
 end)
+local companyButton, companySlot = menuButton("COMPANY", C.purple, "company", "C") -- from tier 4
 local dailyButton, dailySlot = menuButton("DAILY", C.gold, "daily", "*")
 local storeButton, storeSlot = menuButton("STORE", C.pink, "store", "$")
 local dexButton, dexSlot = menuButton("DEX", C.teal, "dex", "D", true)
@@ -557,7 +569,12 @@ local function showMenu()
 	for _, slot in { careerSlot, garageSlot, storeSlot, dexSlot, dailySlot, topSlot } do
 		slot.Visible = open and not folded
 	end
+	companySlot.Visible = open and not folded and player:GetAttribute("CompanyOpen") == true
 	settingsSlot.Visible = not (open and folded)
+	if Ui.touch then -- beside the minimap: two wide between jobs, one under the other (clear of the job card) on one
+		menu.Size = UDim2.fromOffset(if folded then 156 else 318, 420)
+		menu.Position = UDim2.new(1, if folded then -338 else -500, 0, 56)
+	end
 	resetSlot.Visible = open and folded
 	resetSmallSlot.Visible = not resetSlot.Visible
 	inviteSlot.Visible = canInvite and not folded
@@ -573,6 +590,7 @@ foldButton.Activated:Connect(function()
 	showMenu()
 end)
 showMenu()
+player:GetAttributeChangedSignal("CompanyOpen"):Connect(showMenu)
 player:GetAttributeChangedSignal("Deliveries"):Connect(function()
 	if player:GetAttribute("Deliveries") == 1 then -- a little reveal, after the Delivered screen has had its moment
 		task.delay(3, function()
@@ -598,6 +616,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		remote:FireServer("Reset")
 	elseif not processed and (input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.ButtonL3) then
 		remote:FireServer("Horn") -- the server plays it (and limits how often)
+		player:SetAttribute("Honked", os.clock()) -- Traffic.client: is one of your vans near?
 	elseif
 		not processed
 		and (input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX)
@@ -642,6 +661,7 @@ if UserInputService.TouchEnabled then
 	thumb("HONK", C.gold, 70, UDim2.new(1, -390, 1, -120), function(on)
 		if on then
 			remote:FireServer("Horn")
+			player:SetAttribute("Honked", os.clock())
 		end
 	end)
 	local dropButton = thumb("DROP", C.orange, 90, UDim2.new(1, -365, 1, -300), function(on)
@@ -1732,6 +1752,15 @@ local tuningGarage = require(script.Parent:WaitForChild("Garage")).new({
 	end,
 })
 local showStore, showDex, showDaily, showSettings = menus.showStore, menus.showDex, menus.showDaily, menus.showSettings
+local companyContext = {
+	root = root,
+	remote = remote,
+	commas = commas,
+	backToBoard = backToBoard,
+	onJob = function(): boolean
+		return job ~= nil
+	end,
+}
 local garageContext = {
 	root = root,
 	remote = remote,
@@ -1784,7 +1813,15 @@ local function showResult(data: any)
 		resultOpen = false
 		backToBoard()
 	end, true)
-	local c = Ui.card(s, UDim2.fromOffset(440, 650), UDim2.new(0.5, -220, 0, 40)) -- tall enough for ten pay lines
+	-- tall enough for ten pay lines; on a phone the whole card shrinks to fit, so NEXT JOB is always on screen
+	local fit = math.min(1, (Ui.height() - 16) / 690)
+	local holder = make("Frame", {
+		Size = UDim2.fromOffset(440, 690),
+		Position = UDim2.new(0.5, -220 * fit, 0, 0),
+		BackgroundTransparency = 1,
+		Parent = s,
+	}, { make("UIScale", { Scale = fit }) })
+	local c = Ui.card(holder, UDim2.fromOffset(440, 650), UDim2.fromOffset(0, 40))
 	Ui.text({
 		Size = UDim2.new(1, -40, 0, 64),
 		Position = UDim2.fromOffset(20, 10),
@@ -1875,6 +1912,9 @@ local function showResult(data: any)
 			`{g.into}/{g.need}`,
 			if g.up then C.gold else C.muted,
 		})
+	end
+	if (data.crew or 0) > 0 then
+		table.insert(lines, { "Your couriers paid in", "+" .. commas(data.crew), C.gold })
 	end
 	if (data.multiplier or 1) > 1 then
 		table.insert(lines, { "Bonus", "x" .. (math.floor(data.multiplier * 10 + 0.5) / 10) })
@@ -2073,6 +2113,7 @@ for b, ask in
 		[storeButton] = "GetStore",
 		[dexButton] = "GetDex",
 		[dailyButton] = "GetDaily",
+		[companyButton] = "GetCompany",
 		[topButton] = "GetBoards",
 	}
 do
@@ -2169,10 +2210,10 @@ local function onMessage(kind: string, data: any)
 			end
 		end
 	elseif kind == "Job" then
-		Ui.close()
 		job = data
 		data.startedAt = os.clock()
-		pendingOffers = nil
+		pendingOffers = nil -- before closing: a menu that closes goes back to the board if there is one
+		Ui.close()
 		refreshJobsButton()
 		reveal(data, function()
 			if job ~= data then
@@ -2216,6 +2257,8 @@ local function onMessage(kind: string, data: any)
 				c.text.Text = `{c.label}  {math.floor(data.count * 10) / 10}`
 			end
 		end
+	elseif kind == "Company" then
+		CompanyScreen.show(companyContext, data)
 	elseif kind == "Career" then
 		rerollSkill = data.skills.Reroll or 0
 		CareerMenu.show(root, data, remote, backToBoard)
