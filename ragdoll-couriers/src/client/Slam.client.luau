@@ -176,13 +176,13 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 	local on = near and body ~= nil and rootPart ~= nil
-	prompt.Visible = on and not touch
 	if button then
 		button.Visible = on
 	end
 	show(arc, on)
 	marker.Parent = if on then workspace else nil
 	if not on then
+		prompt.Visible = false
 		return
 	end
 	local from, v = (rootPart :: BasePart).Position, SlamMath.velocity((body :: BasePart).AssemblyLinearVelocity)
@@ -190,6 +190,7 @@ RunService.Heartbeat:Connect(function()
 	local off = ((at - zone) * Vector3.new(1, 0, 1)).Magnitude
 	-- (steering makes up a fair bit, so it's worth going a little outside the rings)
 	local good = off < S.rings[#S.rings].radius
+	prompt.Visible = not touch and off < S.rings[#S.rings].radius * 2.5 -- not while you'd miss by a street
 	local tone = if good then GREEN else AMBER
 	marker.CFrame, marker.Color = CFrame.new(at + Vector3.new(0, 0.8, 0)) * FLAT, tone
 	for k, dot in arc do

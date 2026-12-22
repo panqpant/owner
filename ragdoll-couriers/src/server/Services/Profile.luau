@@ -55,6 +55,8 @@ function Profile.default(): { [string]: any }
 			coinsEarned = 0,
 			bestWipeout = 0, -- metres
 			slams = 0, -- launch deliveries landed
+			smashed = 0, -- things ploughed through on jobs
+			geese = 0, -- giant geese helped down
 			contracts = 0, -- Hot Contracts won
 			bestAir = 0, -- tenths of a second
 			goldenFound = 0, -- golden parcels grabbed around the city
@@ -64,6 +66,7 @@ function Profile.default(): { [string]: any }
 		luckyUntil = 0, -- os.time() when Lucky 15 runs out
 		insured = false, -- next delivery pays at least Config.Products.Insurance.floor condition
 		starterClaimed = false,
+		hunts = {}, -- Special Delivery id -> best stars (Hunts.luau)
 		collection = {}, -- tostring(itemId) -> { n = times delivered, best = best condition }
 		history = {}, -- the last Config.HistoryLength runs, newest first
 		streak = 0, -- clean deliveries in a row

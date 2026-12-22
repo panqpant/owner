@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Hunts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Hunts"))
 local Company = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Company"))
 local Twists = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Twists"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -102,6 +103,7 @@ function JobBoard.show(ctx: Context, offers: { any })
 				Ui.pill(tags, text, colour3, 22)
 			end
 		end
+		tag(o.hunt, "SPECIAL DELIVERY", C.red)
 		tag(true, string.upper(o.rarity), Ui.darker(colour, 0.7))
 		tag(o.rescue, "RESCUE", C.red)
 		tag(o.new, "NEW", C.teal)
@@ -134,7 +136,54 @@ function JobBoard.show(ctx: Context, offers: { any })
 		for i, id in o.twists or {} do
 			JobBoard.twist(list, id, i)
 		end
-		if o.rescue then
+		if o.hunt then
+			local hunt = Hunts.get(o.hunt)
+			local tone = Color3.fromHex(hunt.colour)
+			local row = make("Frame", {
+				Size = UDim2.new(1, 0, 0, 118),
+				BackgroundColor3 = C.raised,
+				Parent = list,
+			}, { Ui.corner(4), make("UIStroke", { Color = tone, Thickness = 2 }) })
+			Ui.text({
+				Size = UDim2.new(1, -24, 0, 22),
+				Position = UDim2.fromOffset(12, 10),
+				Text = hunt.name,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = tone,
+				Stroke = 0,
+				Parent = row,
+			})
+			Ui.text({
+				Size = UDim2.new(1, -24, 0, 36),
+				Position = UDim2.fromOffset(12, 36),
+				Text = hunt.tip .. ". Something's coming after this one, and it hits hard.",
+				TextScaled = false,
+				TextSize = 14,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				TextColor3 = C.muted,
+				Parent = row,
+			}, true)
+			for i = 1, 3 do -- the most stars they've had on it
+				Ui.text({
+					Size = UDim2.fromOffset(30, 30),
+					Position = UDim2.fromOffset(12 + (i - 1) * 34, 80),
+					Text = "★",
+					Font = Enum.Font.GothamBlack,
+					TextColor3 = if i <= (o.stars or 0) then C.gold else C.dark,
+					Parent = row,
+				})
+			end
+			Ui.text({
+				Size = UDim2.new(1, -136, 0, 16),
+				Position = UDim2.fromOffset(124, 87),
+				Text = `Untouched pays +{math.floor(Hunts.starPay[3] * 100)}%`,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = C.gold,
+				Parent = row,
+			}, true)
+		elseif o.rescue then
 			local person = Company.byId[o.rescue]
 			local row = make("Frame", {
 				Size = UDim2.new(1, 0, 0, 78),

@@ -879,6 +879,12 @@ Config.ServerEvents = {
 		{ id = "district", name = "BOOM TOWN", text = "Deliveries to %s pay x2!", mult = 2, district = true },
 		{ id = "rain", name = "PARCEL RAIN", text = "Golden parcels are falling on the Hub. Grab them!", rain = 12 },
 	},
+	goose = { -- the first event in every server, then one in four (Hunts.Goose)
+		id = "goose",
+		name = "GIANT GOOSE",
+		text = "It's full of golden parcels. Ram its feet!",
+		goose = true,
+	},
 	contract = { -- every other event
 		id = "contract",
 		name = "HOT CONTRACT",
@@ -893,6 +899,42 @@ Config.GoldenParcels = { count = 25, coins = 40, respawn = 180, grabRange = 7 }
 -- Road events (Secrets.events, RoadEvents.client): sheep crossing, a broken-down van, roadworks or a spilled load
 -- on the quiet country roads. `slots` run at once, each for `length` seconds; one changes every length/slots s.
 Config.RoadEvents = { slots = 24, length = 240, kinds = { "Sheep", "Breakdown", "Roadworks", "Spill" } }
+-- Things you plough straight through (Smash.client), by model name in World.Street and World.Scenery: sound, the colour
+-- of the bits, and how much of your speed it takes. Anything not here is solid. A job pays `each` more per thing
+-- smashed on the way, up to `most`.
+Config.Smash = {
+	speed = 13, -- studs/s: slower and it just stops you
+	regrow = 25, -- seconds
+	each = 0.005,
+	most = 0.25,
+	things = {
+		Street_Hedge = { "leaves", "43b85c", 0.03 },
+		Street_Bush = { "leaves", "43b85c", 0.02 },
+		Street_FlowerBed = { "leaves", "ff8fc7", 0.02 },
+		Alp_Flowers = { "leaves", "ff8fc7", 0 },
+		Street_Tree = { "snap", "43b85c", 0.14 },
+		Alp_SnowPine = { "snap", "f4f4f8", 0.14 },
+		Alp_Cactus = { "snap", "43b85c", 0.12 },
+		Alp_Snowman = { "leaves", "f4f4f8", 0.03 },
+		Alp_GateBlue = { "snap", "3a7bf0", 0 },
+		Alp_GateRed = { "snap", "e8443a", 0 },
+		Alp_HayHut = { "snap", "ffd23f", 0.12 },
+		Street_Fence = { "snap", "b07a4a", 0.04 },
+		Street_Bench = { "snap", "b07a4a", 0.05 },
+		Docks_Crate = { "snap", "b07a4a", 0.05 },
+		OldTown_MarketStall = { "snap", "e8443a", 0.1 },
+		Street_Bin = { "clang", "3a3d46", 0.03 },
+		Street_BikeRack = { "clang", "9aa3b0", 0.05 },
+		Street_Lamp = { "clang", "3a3d46", 0.07 },
+		Street_TrafficLight = { "clang", "3a3d46", 0.07 },
+		Street_Postbox = { "clang", "e8443a", 0.05 },
+		Street_Hydrant = { "clang", "e8443a", 0.04 },
+		Docks_Barrel = { "clang", "3a7bf0", 0.04 },
+		Street_PhoneBox = { "glass", "e8443a", 0.1 },
+		Street_BusStop = { "glass", "bfe6ff", 0.1 },
+	} :: { [string]: { any } },
+}
+
 -- Garden gnomes (WorldSecrets.gnomes): 100 hidden round the world, each found once per player. Coins per find
 -- (before the level bonus) and a lump at each milestone.
 Config.Gnomes = { coins = 30, range = 9, milestones = { [10] = 300, [25] = 1000, [50] = 2500, [100] = 8000 } }
@@ -960,6 +1002,16 @@ Config.Sounds = {
 	buy = { ids = { 9113728639, 9113728625, 9113728756 }, gain = 0.8 }, -- a till
 	phone = { ids = { 9126072698 }, gain = 2 },
 	news = { ids = { 9125390528 }, gain = 0.9 }, -- a bicycle bell: the post's here
+	leaves = { ids = { 9114515381, 9114518070, 9114515384 }, gain = 1.1, spread = 0.15 }, -- through a hedge
+	snap = { ids = { 9120801590, 9120801707, 9120804807 }, gain = 1.1, spread = 0.15 }, -- wood
+	clang = { ids = { 9116773271, 9120888161, 9120888261 }, gain = 1.3, spread = 0.15 }, -- street furniture
+	glass = { ids = { 9113850745, 9114173350 }, gain = 0.9, spread = 0.1 },
+	roar = { ids = { 9113987603, 9113980512 }, gain = 1.5, spread = 0.06 }, -- the dragon
+	flap = { ids = { 9120772394, 9120770357 }, gain = 1.2, spread = 0.1 }, -- its wings
+	honk = { ids = { 9117241038, 9117241704, 9117240429 }, gain = 1.6, spread = 0.08 }, -- a party horn, slowed down
+	boom = { ids = { 9114360994, 9114360785 }, gain = 1.6, spread = 0.12 },
+	stomp = { ids = { 9114036511 }, gain = 1.8, spread = 0.1 },
+	warble = { ids = { 9120972942 }, gain = 0.5 }, -- the UFO
 }
 -- Wind in your ears: a loop that comes up with speed (studs/s from..full), on a vehicle or in the air.
 Config.Wind = { id = 9120610116, from = 45, full = 130, volume = 0.16 }

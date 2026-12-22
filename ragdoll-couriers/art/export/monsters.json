@@ -1,0 +1,122 @@
+{
+ "triangles": 48400,
+ "parts": {
+  "Goose_Body": {
+   "triangles": 8292,
+   "centre": [
+    0.0,
+    44.583,
+    8.784
+   ]
+  },
+  "Goose_Head": {
+   "triangles": 8468,
+   "centre": [
+    0.0,
+    68.001,
+    -27.211
+   ]
+  },
+  "Goose_WingL": {
+   "triangles": 2092,
+   "centre": [
+    -18.522,
+    49.438,
+    6.841
+   ]
+  },
+  "Goose_LegL": {
+   "triangles": 660,
+   "centre": [
+    -8.5,
+    18.315,
+    -3.924
+   ]
+  },
+  "Goose_WingR": {
+   "triangles": 2092,
+   "centre": [
+    18.522,
+    49.438,
+    6.841
+   ]
+  },
+  "Goose_LegR": {
+   "triangles": 660,
+   "centre": [
+    8.5,
+    18.315,
+    -3.924
+   ]
+  },
+  "Dragon_Body": {
+   "triangles": 8136,
+   "centre": [
+    0.0,
+    12.012,
+    2.657
+   ]
+  },
+  "Dragon_Head": {
+   "triangles": 8984,
+   "centre": [
+    0.0,
+    20.725,
+    -16.572
+   ]
+  },
+  "Dragon_Tail": {
+   "triangles": 3768,
+   "centre": [
+    0.0,
+    12.743,
+    24.471
+   ]
+  },
+  "Dragon_WingL": {
+   "triangles": 220,
+   "centre": [
+    -18.302,
+    19.056,
+    0.044
+   ]
+  },
+  "Dragon_WingR": {
+   "triangles": 220,
+   "centre": [
+    18.302,
+    19.056,
+    0.044
+   ]
+  },
+  "Ufo_Body": {
+   "triangles": 2764,
+   "centre": [
+    -0.0,
+    10.181,
+    0.0
+   ]
+  },
+  "Ufo_Ring": {
+   "triangles": 1884,
+   "centre": [
+    0.0,
+    2.925,
+    -0.0
+   ]
+  },
+  "Meteor_Rock": {
+   "triangles": 160,
+   "centre": [
+    0.006,
+    -0.027,
+    -0.095
+   ]
+  }
+ },
+ "size_studs": [
+  66.23,
+  100.44,
+  96.2
+ ]
+}

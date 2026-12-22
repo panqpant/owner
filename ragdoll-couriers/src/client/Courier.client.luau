@@ -42,6 +42,7 @@ local CompanyScreen = require(script.Parent:WaitForChild("CompanyScreen"))
 local CareerMenu = require(script.Parent:WaitForChild("CareerMenu"))
 local Twists = require(ReplicatedStorage.Shared:WaitForChild("Twists"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local Climb = require(script.Parent:WaitForChild("Climb"))
 Ui.onClick = function()
 	Audio.play("click", 1, 0.5)
 end
@@ -800,7 +801,8 @@ local function reveal(data: any, done: () -> ())
 	local cover = make("TextButton", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(14, 16, 26),
-		BackgroundTransparency = 0.3,
+		-- you're already rolling: only an Epic or better stops the show
+		BackgroundTransparency = if rank >= 4 then 0.3 else 1,
 		Text = "",
 		AutoButtonColor = false,
 		ZIndex = 40,
@@ -821,6 +823,13 @@ local function reveal(data: any, done: () -> ())
 		ZIndex = 41,
 		Parent = cover,
 	})
+	if rank < 4 then -- and the rest stay up out of the road's way
+		cover.Active = false
+		cover.Size = UDim2.new(1, 0, 0.62, 0)
+		cover.Position = UDim2.fromScale(0, -0.12)
+		make("UIScale", { Scale = 0.62, Parent = centre })
+		centre.Position = UDim2.new(0.5, -93, 0.45, -93)
+	end
 	-- rays: thin bars in the rarity colour, spinning slowly behind the icon (Rare and up)
 	if rank >= 3 then
 		local rays =
@@ -1303,7 +1312,9 @@ RunService.PreSimulation:Connect(function(dt)
 	-- Half on the ground (front wheels past a ramp's lip, a kerb edge): the springs push through the centre of
 	-- mass, so only the self-righting sets the angle. Pushing at the rear wheels alone flipped the nose down at
 	-- the lip and the bike nose-dived off the Hub ramp.
-	local partial = grounded < 4
+	local push = if gasHeld then 1 elseif brakeHeld then -1 else -getMoveVector().Z
+	local over = if medium ~= "water" and not rollUntil then Climb.step(body, push, rh) else nil
+	local partial = grounded < 4 or over ~= nil
 	for n, h in hits do
 		local origin, hit = h.origin, h.hit
 		-- on water the rest height swings with the waves, a little out of step at each corner: it rocks
@@ -1418,19 +1429,24 @@ RunService.PreSimulation:Connect(function(dt)
 			local yaw = av:Dot(up)
 			local target = -steer * tune.turnRate * math.clamp(math.abs(vf) / 12, 0, 1) * math.sign(vf)
 			av += up * ((target - yaw) * math.min(1, 10 * dt))
+		else -- in the air you keep pointing where you jumped, and can nudge it round
+			av += up * ((-steer * 1.2 - av:Dot(up)) * math.min(1, 8 * dt))
+		end
+		if over then
+			body.AssemblyLinearVelocity = over
 		end
 
 		-- Self-righting toward the ground (or straight up in the air). Past the limit it gives up: you fall.
-		local targetUp = if grounded > 0 then normal.Unit else Vector3.yAxis
+		local targetUp = if grounded > 0 and not over then normal.Unit else Vector3.yAxis
 		local axis = up:Cross(targetUp)
 		local angle = math.asin(math.clamp(axis.Magnitude, 0, 1))
 		if math.deg(angle) < tune.uprightLimit then
 			local nonYaw = av - up * av:Dot(up)
-			-- In the air: gentle and critically damped (rate 6 = 4 x gain 1.5). It was gain `upright` (9) at rate 2,
-			-- which overshot level into a 57-degree nose-dive off the Hub ramp and flipped the bike on landing.
-			local gain = if grounded > 0 then tune.upright else 1.5
+			-- In the air: critically damped (rate 14 = 4 x gain 3.5). Any looser (6 and 1.5) and the parcel, falling at
+			-- full gravity behind a floating bike, dragged the tail down until it back-flipped off every ramp.
+			local gain = if grounded > 0 then tune.upright else 3.5
 			local correct = if axis.Magnitude > 1e-4 then axis.Unit * angle * gain else Vector3.zero
-			av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * 6))
+			av = av - nonYaw + nonYaw:Lerp(correct, math.min(1, dt * (if grounded > 0 then 6 else 14)))
 		end
 		body.AssemblyAngularVelocity = av
 	end
@@ -2253,7 +2269,7 @@ local function onMessage(kind: string, data: any)
 					C.green,
 					3
 				)
-			elseif data.fragile then
+			elseif data.fragile and not data.hunt then
 				showPopup("FRAGILE!", "Go easy on bumps!", C.orange, 2)
 			end
 		end)

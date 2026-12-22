@@ -30,6 +30,7 @@ local Session = require(Shared.Session)
 local Twists = require(Shared.Twists)
 local Growth = require(Shared.Growth)
 local Slam = require(Shared.Slam)
+local Hunts = require(Shared.Hunts)
 local Company = require(Shared.Company)
 local Career = require(Shared.Career)
 
@@ -107,6 +108,10 @@ type Job = {
 	rescue: string?, -- the courier waiting at the first stop
 	saved: boolean?, -- Second Chance has been used
 	slam: { extra: number, name: string }?, -- landed as a launch delivery (Slam.score)
+	hunt: string?, -- a Special Delivery: what's chasing them (Hunts)
+	hits: number, -- how often it's caught them
+	lastHit: number,
+	smashed: number, -- things ploughed through on the way (Config.Smash)
 }
 type Offer = {
 	itemId: number,
@@ -122,6 +127,7 @@ type Offer = {
 	express: boolean?, -- tighter deadline, bonus if beaten (Config.Express)
 	rescue: string?, -- the courier this job rescues: they're the first stop
 	stops: { BasePart }?, -- further addresses after the first (Config.TwoDrop, ON YOUR ROUNDS)
+	hunt: string?, -- a Special Delivery (Hunts)
 	twists: { string },
 }
 type State = {
@@ -176,6 +182,11 @@ local function upgradesOf(player: Player, vehicle: string): { [string]: number }
 	return if profile then Shop.upgradesOf(profile, vehicle) else {}
 end
 -- What their career tier multiplies gifts, quests and finds by, so those keep up with what jobs pay.
+-- Never under 15 s: a new player's first drop is 100 studs away, and a par of 0:03 looks like a mistake.
+local function parFor(distance: number): number
+	return math.max(15, distance / Config.ParSpeed)
+end
+
 local function tierPay(player: Player): number
 	local profile = Data.get(player)
 	return if profile then Career.Tiers[profile.tier].payMult else 1
@@ -349,6 +360,10 @@ local function endJobExtras(state: State)
 	if state.thief then
 		removeActor(state.thief)
 		state.thief = nil
+	end
+	local body = state.vehicle and state.vehicle.PrimaryPart
+	if body then
+		body:SetAttribute("Hunt", nil)
 	end
 end
 
@@ -528,6 +543,45 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			break
 		end
 	end
+	-- a Special Delivery: one of the street jobs becomes a long run with something after you
+	-- (Studio: workspace attribute TestHunt = "Dragon", "Goose", "Meteor" or "Ufo" puts that one on every board)
+	local test = if RunService:IsStudio() then workspace:GetAttribute("TestHunt") else nil
+	if cityMode and not special and not stuck and (test or Hunts.due(profile.deliveries)) then
+		for _, o in offers do
+			if o.kind ~= "address" or o.needs or o.stops then
+				continue
+			end
+			local hunt = if test then Hunts.get(test) else Hunts.pick(profile.hunts, math.random)
+			local far = o.address :: BasePart
+			for _ = 1, 40 do -- the address nearest the length a chase wants
+				local a = pickAddress(fromPos, open)
+				if
+					math.abs(flatDistance(a.Position, fromPos) - Hunts.distance)
+					< math.abs(flatDistance(far.Position, fromPos) - Hunts.distance)
+				then
+					far = a
+				end
+			end
+			local item = Items.get(o.itemId) :: Items.Item
+			local theirs = Items.find(hunt.item, "Plain", "Classic") :: Items.Item
+			o.address, o.distance = far, flatDistance(far.Position, fromPos)
+			o.district = far:GetAttribute("District") :: string?
+			o.label = `{friendly(far:GetAttribute("Building") :: string?)}, {far:GetAttribute("District") or "City"}`
+			o.hunt, o.twists, o.express = hunt.id, {}, false
+			-- paid as the parcel it replaced, or a first Dragon Egg would be worth ten jobs
+			o.pay = math.floor(Offers.pay(item, o.distance) * Hunts.pay * payOf(player, riding) + 0.5)
+			for _, other in offers do -- and always the best on the board they can take
+				if other ~= o and not other.needs then
+					o.pay = math.max(
+						o.pay,
+						math.floor(other.pay * twistPay(player, other.twists, nil, profile.overtime.on) * 1.2)
+					)
+				end
+			end
+			o.itemId = theirs.id
+			break
+		end
+	end
 	state.offers = offers
 	local board = {}
 	for k, o in offers do
@@ -552,6 +606,8 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			event = (Bonuses.event((os.date("!*t") :: any).month, item.base.id) or {}).name,
 			express = o.express,
 			rescue = o.rescue,
+			hunt = o.hunt,
+			stars = o.hunt and profile.hunts[o.hunt] or 0,
 			drops = if o.stops then #o.stops + 1 else 1,
 		}
 	end
@@ -587,6 +643,10 @@ local function startJob(player: Player, state: State, offer: Offer)
 		slow = 0,
 		spilt = 0,
 		overtime = 0,
+		hunt = offer.hunt,
+		hits = 0,
+		lastHit = 0,
+		smashed = 0,
 	}
 	if cityMode then
 		local zone = dropZoneAt("Zone_" .. player.Name, fromPos)
@@ -629,15 +689,20 @@ local function startJob(player: Player, state: State, offer: Offer)
 	makeParcel(player, state, offer.itemId)
 	local item = Items.get(offer.itemId) :: Items.Item
 	local profile = Data.get(player)
-	if profile and profile.peak >= Twists.Overtime.fromLevel and offer.kind == "address" then
+	if profile and profile.peak >= Twists.Overtime.fromLevel and offer.kind == "address" and not offer.hunt then
 		job.overtime = profile.overtime.on
 	end
 	local visit = visits[player]
 	if visit then
 		visit.twists = table.move(offer.twists, 1, #offer.twists, 1, {}) -- the last job's come up less on the next board
 	end
+	if body and job.hunt then -- everyone sees it after them (Hunts.client)
+		body:SetAttribute("HuntAt", workspace:GetServerTimeNow())
+		body:SetAttribute("Hunt", job.hunt)
+	end
 	local over = Twists.overtime(job.overtime)
 	remote:FireClient(player, "Job", {
+		hunt = job.hunt,
 		rescue = job.rescue,
 		twists = job.twists,
 		rules = job.rules,
@@ -658,7 +723,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		zone = job.zone,
 		zonePos = job.zone.Position, -- the zone part itself may not have streamed in on the client yet
 		pay = job.pay,
-		par = job.distance / Config.ParSpeed * (if job.express then Config.Express.parFactor else 1),
+		par = parFor(job.distance) * (if job.express then Config.Express.parFactor else 1),
 		express = job.express,
 	})
 end
@@ -1017,9 +1082,11 @@ goldenFolder.Parent = workspace
 local worldModel = workspace:FindFirstChild("World")
 local worldOrigin = worldModel and worldModel:GetAttribute("Origin") :: Vector3?
 local goldenSpots = if worldOrigin then require(Shared.WorldSecrets).golden else {}
-local function spawnGolden(rain: boolean)
+local function spawnGolden(rain: boolean, there: Vector3?)
 	local at: Vector3
-	if cityMode and #walks == 0 and #goldenSpots > 0 then
+	if there then
+		at = there
+	elseif cityMode and #walks == 0 and #goldenSpots > 0 then
 		local hub = citySpawn and citySpawn.Position
 		local pool = {}
 		for _, g in goldenSpots do
@@ -1118,6 +1185,7 @@ task.spawn(function()
 end)
 
 local endContract: () -> () -- defined with deliver
+local gooseIn: (length: number) -> () -- and with the goose
 -- Server events (Config.ServerEvents): every few minutes, two minutes of something for everyone.
 task.spawn(function()
 	local E = Config.ServerEvents
@@ -1145,6 +1213,9 @@ task.spawn(function()
 		workspace:SetAttribute("EventText", text)
 		workspace:SetAttribute("EventUntil", workspace:GetServerTimeNow() + E.length)
 		remote:FireAllClients("Announce", { text = `{event.name}! {text}`, rarity = "Legendary" })
+		if event.goose then
+			gooseIn(E.length)
+		end
 		if event.rain then
 			for k = 1, event.rain do
 				task.delay(k * 0.4, spawnGolden, true)
@@ -1233,7 +1304,7 @@ local function deliver(player: Player, state: State)
 	local job = state.job :: Job
 	local item = Items.get(job.itemId) :: Items.Item
 	local seconds = os.clock() - job.startedAt
-	local par = job.distance / Config.ParSpeed
+	local par = parFor(job.distance)
 	local profileNow = Data.get(player)
 	-- Anti-cheat, first: faster than the fastest possible ride, or tainted by the speed sampling. A
 	-- rejected delivery counts for nothing (no coins, XP, challenges, collection or history).
@@ -1315,6 +1386,23 @@ local function deliver(player: Player, state: State)
 		bonus *= Config.Contract.pay
 		table.insert(bonusLines, `Hot Contract x{Config.Contract.pay}`)
 		racePace(player, seconds / math.max(par, 1))
+	end
+	if job.smashed >= 5 then
+		local extra = math.min(Config.Smash.most, job.smashed * Config.Smash.each)
+		bonus *= 1 + extra
+		table.insert(bonusLines, `{job.smashed} things smashed +{math.floor(extra * 100 + 0.5)}%`)
+	end
+	local stars = if job.hunt then Hunts.stars(job.hits) else nil
+	if stars and profileNow then
+		local extra = Hunts.starPay[stars]
+		bonus *= 1 + extra
+		table.insert(
+			bonusLines,
+			1,
+			`{Hunts.get(job.hunt :: string).name}: {stars} star{if stars > 1 then "s" else ""}`
+				.. (if extra > 0 then ` +{math.floor(extra * 100 + 0.5)}%` else "")
+		)
+		profileNow.hunts[job.hunt :: string] = math.max(profileNow.hunts[job.hunt :: string] or 0, stars)
 	end
 	-- twists: the ones only the finish can settle, then the pay for those kept
 	local rules = job.rules
@@ -1491,7 +1579,7 @@ local function deliver(player: Player, state: State)
 			profile.stats.customersServed += 1
 		end
 	end
-	if Config.AnnounceRarities[item.rarity] then
+	if Config.AnnounceRarities[item.rarity] and not job.hunt then
 		remote:FireAllClients(
 			"Announce",
 			{ text = `{player.DisplayName} delivered a {string.upper(item.rarity)} {item.name}!`, rarity = item.rarity }
@@ -1520,6 +1608,7 @@ local function deliver(player: Player, state: State)
 		overtimeKept = overKept,
 		grown = grown,
 		crew = crewCoins,
+		stars = stars,
 	})
 	state.lastStop = if job.to == "house" then "house" else "depot"
 	makeOffers(player, state)
@@ -1903,6 +1992,120 @@ local function onNearMiss(player: Player, state: State)
 		remote:FireClient(player, "Twist", { id = "Daredevil", done = n >= job.rules.nearMiss, count = n })
 	end
 	remote:FireClient(player, "Bonus", "Near miss! +" .. Config.NearMissCoins)
+end
+
+-- What's chasing them caught them. Each client runs its own chase, so it's the rider's own machine that says so.
+-- shortcut: a cheat can stay quiet and keep three stars (+50% on one job in three). Move the attacks here if it matters.
+local function onHuntHit(player: Player, state: State)
+	local job, parcel, body = state.job, state.parcel, state.vehicle and state.vehicle.PrimaryPart
+	local now = os.clock()
+	if not job or not job.hunt or not parcel or not body or now - job.lastHit < 0.8 then
+		return
+	end
+	job.lastHit = now
+	job.hits += 1
+	local ridden = body:GetAttribute("Vehicle") or "Scooter"
+	local damage = Hunts.get(job.hunt).damage * Handling.damageTaken(ridden, upgradesOf(player, ridden))
+	state.condition = math.max(0, state.condition - damage)
+	parcel:SetAttribute("Condition", math.floor(state.condition + 0.5))
+	remote:FireClient(player, "Hit", damage)
+end
+
+-- Hedges, benches and lamp posts they've gone through (Smash.client sends a count twice a second at most).
+local function onSmash(player: Player, state: State, count: any)
+	local job, body = state.job, state.vehicle and state.vehicle.PrimaryPart
+	if job and body and type(count) == "number" and count == count and body.AssemblyLinearVelocity.Magnitude > 5 then
+		local n = math.clamp(math.floor(count), 0, 12)
+		job.smashed += n
+		Data.bump(player, "smashed", n)
+	end
+end
+
+---------------------------------------------------------------------------- the giant goose (Hunts.Goose)
+
+local goose: { path: { Vector3 }, at: number, hp: number, max: number, by: { [Player]: number }, last: { [Player]: number } }? =
+	nil
+
+gooseIn = function(length: number)
+	local world = workspace:FindFirstChild("World")
+	local road = world and world:FindFirstChild("Roads") and world.Roads:FindFirstChild(Hunts.Goose.road)
+	if not road then
+		return
+	end
+	local tops = {}
+	for _, p in road:GetChildren() do
+		if p.Name == "Road" and p:IsA("Part") then
+			table.insert(tops, p.Position + p.CFrame.UpVector * p.Size.Y / 2)
+		end
+	end
+	table.sort(tops, function(a, b)
+		return a.X < b.X
+	end)
+	local path, text = {}, {}
+	for _, at in tops do
+		if #path == 0 or (at - path[#path]).Magnitude > 45 then
+			table.insert(path, at)
+			table.insert(text, string.format("%.1f,%.1f,%.1f", at.X, at.Y, at.Z))
+		end
+	end
+	if #path < 2 then
+		return
+	end
+	local max = Hunts.Goose.hp + Hunts.Goose.perPlayer * math.max(0, #Players:GetPlayers() - 1)
+	local g = { path = path, at = workspace:GetServerTimeNow(), hp = max, max = max, by = {}, last = {} }
+	goose = g
+	workspace:SetAttribute("GoosePath", table.concat(text, ";"))
+	workspace:SetAttribute("GooseHp", 1)
+	workspace:SetAttribute("GooseAt", g.at) -- last: Goose.client starts on this
+	task.delay(length, function()
+		if goose == g then -- nobody got it down: off it goes
+			goose = nil
+			workspace:SetAttribute("GooseAt", nil)
+		end
+	end)
+end
+
+local function onRam(player: Player, state: State)
+	local g, body = goose, state.vehicle and state.vehicle.PrimaryPart
+	if not g or not body or state.ragdolled then
+		return
+	end
+	local G = Hunts.Goose
+	local now = workspace:GetServerTimeNow()
+	local at = Hunts.walk(g.path, G.speed, now - g.at)
+	-- the client says it hit a foot; it has to be about there, moving, and not again straight away
+	local speed = math.max(body.AssemblyLinearVelocity.Magnitude, state.lastV.Magnitude)
+	if flatDistance(body.Position, at) > 60 or speed < G.ram * 0.6 or now - (g.last[player] or 0) < G.cooldown then
+		return
+	end
+	g.last[player] = now
+	local hurt = math.min(speed, 120)
+	g.hp -= hurt
+	g.by[player] = (g.by[player] or 0) + hurt
+	workspace:SetAttribute("GooseHp", math.max(0, g.hp / g.max))
+	if g.hp > 0 then
+		return
+	end
+	goose = nil
+	workspace:SetAttribute("GooseDown", at)
+	workspace:SetAttribute("GooseAt", nil)
+	for who, done in g.by do
+		if who.Parent then
+			local coins = math.floor((G.reward + G.share * done / g.max) * tierPay(who) + 0.5)
+			Data.addCoins(who, coins)
+			Data.bump(who, "geese")
+			remote:FireClient(who, "Bonus", `GOOSE DOWN! +{coins}`)
+		end
+	end
+	for k = 1, G.parcels do -- it bursts into golden parcels, all round where it fell
+		local a = k / G.parcels * math.pi * 2
+		local r = 14 + (k % 3) * 9
+		task.delay(1.4 + k * 0.05, spawnGolden, true, at + Vector3.new(math.cos(a) * r, 2.4, math.sin(a) * r))
+	end
+	remote:FireAllClients(
+		"Announce",
+		{ text = "THE GIANT GOOSE IS DOWN! Grab the golden parcels!", rarity = "Legendary" }
+	)
 end
 
 -- The CAREER screen.
@@ -2363,6 +2566,15 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 	elseif kind == "Horn" then
 		honk(player, state)
 		return
+	elseif kind == "HuntHit" then
+		onHuntHit(player, state)
+		return
+	elseif kind == "Smash" then
+		onSmash(player, state, arg)
+		return
+	elseif kind == "Ram" then
+		onRam(player, state)
+		return
 	elseif kind == "GetDex" then
 		local profile = Data.get(player)
 		if profile then
@@ -2546,6 +2758,8 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 					makeOffers(player, state) -- its own jobs (a craft's rooftops, airdrops, docks)
 				end
 			end
+		elseif arg == "goose" then
+			gooseIn(120)
 		elseif arg == "shelf" then
 			profile.shelf.at -= 8 * 3600 -- pretend you were away for 8 hours
 		elseif arg == "wipe" then
