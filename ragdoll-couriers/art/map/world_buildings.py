@@ -28,6 +28,7 @@ from world_roads import CHUNK, WORLD, load_plan, to_blender  # noqa: E402
 WALLS = ["coral", "skyblue", "yellow", "pink", "teal", "orange", "cream", "brick", "tan", "white", "lightgrey"]
 FRAMES = ["navy", "charcoal", "white", "teal", "skyblue", "coral", "lightgrey", "black"]
 AWNINGS = ["coral", "skyblue", "yellow", "teal", "navy", "pink", "white"]
+ROOF_RUN = {121, 120, 59, 62, 61, 7}  # world_landmarks.ROOF_RUN's buildings
 LIMIT = 11000  # one big building adds up to ~8k
 
 
@@ -254,6 +255,7 @@ def _styles():
 
     out = {}
     for module, sheets in (
+        ("downtown", ["downtown"]),
         ("old_town", ["old_town"]),
         ("houses", ["suburbs", "millbrook", "gullhaven", "beach"]),
         ("industry", ["port_city", "industrial"]),
@@ -298,9 +300,10 @@ def build(plan, sheet):
     rng = random.Random(sheet)
     ch = Chunks(sheet)
     n = 0
-    for b in plan["buildings"]:
+    for i, b in enumerate(plan["buildings"]):
         if b["s"] != sheet:
             continue
+        b["_run"] = i in ROOF_RUN  # the rooftop run crosses it: a flat, open roof
         o, u, v, w, d = frame_of(b)
         cx = sum(b["c"][0::2]) / 4
         cz = sum(b["c"][1::2]) / 4

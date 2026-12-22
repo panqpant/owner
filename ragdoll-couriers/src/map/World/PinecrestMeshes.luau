@@ -6,9 +6,9 @@ return {
 	World_pinecrest_9_4_0 = Vector3.new(4704.475, 109.43, 2416.254),
 	World_pinecrest_9_4_1 = Vector3.new(4622.485, 102.425, 2440.982),
 	World_pinecrest_9_4_2 = Vector3.new(4662.216, 110.0, 2409.106),
-	World_pinecrest_9_5_0 = Vector3.new(4598.67, 80.853, 2562.476),
+	World_pinecrest_9_5_0 = Vector3.new(4598.67, 82.003, 2562.476),
 	World_pinecrest_9_5_1 = Vector3.new(4711.482, 90.943, 2571.398),
 	World_pinecrest_9_5_2 = Vector3.new(4701.262, 82.567, 2546.477),
 	World_pinecrest_9_5_3 = Vector3.new(4593.946, 70.129, 2629.04),
-	World_pinecrest_9_5_4 = Vector3.new(4728.65, 82.388, 2580.467),
+	World_pinecrest_9_5_4 = Vector3.new(4728.65, 82.338, 2580.467),
 }

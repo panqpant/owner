@@ -27,16 +27,16 @@ local MATERIALS = {
 	[13] = Enum.Material.CrackedLava, -- ploughed earth
 }
 local CARTOON = { -- art/lib.py palette swatches the old map's terrain used
-	[Enum.Material.Grass] = "6cc04a", -- grass
-	[Enum.Material.LeafyGrass] = "5aad3f",
+	[Enum.Material.Grass] = "74b04f", -- grass
+	[Enum.Material.LeafyGrass] = "5e9a45",
 	[Enum.Material.Sand] = "e8d39a", -- sand
 	[Enum.Material.Sandstone] = "d2a679", -- tan
 	[Enum.Material.Rock] = "8a857e", -- darker than stone: pale rock read as white lumps
-	[Enum.Material.Snow] = "f4f4f8", -- white
+	[Enum.Material.Snow] = "e9edf3", -- white
 	[Enum.Material.Ground] = "e8d39a", -- riverbed shows on open banks: sand, as the old map's shores
 	[Enum.Material.Pavement] = "b8b6b0", -- concrete, as the pavement meshes
-	[Enum.Material.Limestone] = "86d05a", -- meadow, lighter
-	[Enum.Material.Mud] = "58a83c", -- meadow, deeper
+	[Enum.Material.Limestone] = "8cbd5f", -- meadow, lighter
+	[Enum.Material.Mud] = "629d49", -- meadow, deeper
 	[Enum.Material.Salt] = "a89c86", -- river shore: pebble grey-brown (paler read as white)
 	[Enum.Material.Basalt] = "e3ac2e", -- wheat gold (paler washed out in Studio's light)
 	[Enum.Material.CrackedLava] = "9a5c38", -- ploughed earth
@@ -66,6 +66,22 @@ local LANDMARK = { -- height, collides
 	subway = { 6, false },
 }
 local PARK_PAINT = { "e8443a", "3a7bf0", "ffd23f", "43b85c", "ff9a2e", "8b5cf6", "f4f4f8" } -- parked cars (lib palette)
+-- a parked car: anchored, in one of the park's colours (a taxi keeps its yellow)
+local function paintCar(model: Model, i: number)
+	local paint = if model.Name == "Traffic_Taxi" then "ffd23f" else PARK_PAINT[(i - 1) % #PARK_PAINT + 1]
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			if string.sub(d.Name, 1, 5) == "Paint" then
+				d.Color = Color3.fromHex(paint)
+				local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+				if sa then
+					sa:Destroy()
+				end
+			end
+		end
+	end
+end
 local DISTRICTS = { -- plan sheets with building art (art/map/street_plan.py all_sheets)
 	"downtown",
 	"port_city",
@@ -221,6 +237,9 @@ function WorldBuilder.build(offset: Vector3?)
 				local v = lookup[a] * 4096 + lookup[b] * 64 + lookup[c]
 				k += 1
 				M[k] = v % 16
+				if H[k] > 230 and (M[k] <= 1 or M[k] == 8 or M[k] == 9) then
+					M[k] = 5 -- no green lawns up in the snow
+				end
 				H[k] = (v // 16) / 2 - 100
 			end
 		end
@@ -256,7 +275,9 @@ function WorldBuilder.build(offset: Vector3?)
 	local terrain = workspace.Terrain
 	-- cartoon ground like the old map's palette meshes: flat colours, no grass blades, no material textures
 	terrain.Decoration = false
-	terrain.WaterColor = Color3.fromHex("3f9be0")
+	terrain.WaterColor = Color3.fromHex("2a7ba6")
+	terrain.WaterTransparency, terrain.WaterReflectance = 0.25, 0.35
+	terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.12, 9
 	local materialService = game:GetService("MaterialService")
 	for material, hex in CARTOON do
 		local name = "Cartoon" .. material.Name
@@ -644,6 +665,9 @@ function WorldBuilder.build(offset: Vector3?)
 			local target = CFrame.new(origin + Vector3.new(pr.p[1], pr.p[2], pr.p[3]))
 				* CFrame.Angles(0, math.rad(pr.r), 0)
 			-- the model's bounding box lands where the kit puts the asset, whatever pivot the importer gave it
+			if string.sub(pr.a, 1, 8) == "Traffic_" then
+				paintCar(model, i)
+			end
 			model:PivotTo(
 				(target * CFrame.new(c[1] * s, c[2] * s, c[3] * s))
 					* model:GetBoundingBox():Inverse()
@@ -895,19 +919,7 @@ function WorldBuilder.build(offset: Vector3?)
 				continue
 			end
 			local model = template:Clone()
-			local paint = PARK_PAINT[(i - 1) % #PARK_PAINT + 1]
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.Anchored = true
-					if string.sub(d.Name, 1, 5) == "Paint" then
-						d.Color = Color3.fromHex(paint)
-						local sa = d:FindFirstChildOfClass("SurfaceAppearance")
-						if sa then
-							sa:Destroy()
-						end
-					end
-				end
-			end
+			paintCar(model, i)
 			local box, size = model:GetBoundingBox()
 			local base = box * CFrame.new(0, -size.Y / 2, 0)
 			local at = origin + Vector3.new(v[1], v[2], v[3])

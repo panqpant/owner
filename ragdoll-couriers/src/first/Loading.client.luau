@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 
-local IMAGE = "rbxassetid://101937925855236" -- RC_ui_loading_screen (also in src/shared/UiIcons.luau as loading_screen)
+local IMAGE = "rbxassetid://83608612329234" -- RC_ui_loading_screen (also in src/shared/UiIcons.luau as loading_screen)
 local LOGO = "rbxassetid://84074564552789" -- also in UiIcons, as logo
 local MIN_SECONDS, MAX_SECONDS = 2, 20
 

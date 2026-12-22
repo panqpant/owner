@@ -485,3 +485,17 @@ areas to make the map feel bigger".
 - `Minimap.client.luau`: the corner map follows you; press it or M (Y on a pad) for the whole map: drag, scroll or pinch.
   Pins: delivery (kept at the edge when off the map), garages, towns with their unlock level, time trials, sights, other
   couriers. No route line along the roads yet (Master Plan step 9).
+
+## The remaster (22 Dec 2026)
+Audit: 53 photos (`tools/survey/photo_spots.py` gives the camera spots) and data tests. Worst first: washed-out blue light,
+plain Downtown, bare streets, loud Business Park.
+- **Light** (`default.project.json`): lower, warmer sun, far less haze, less blue sky bounce, darker exposure.
+- **World palette** (`art/map/world_palette.py` -> palette_world.png, rbxassetid://118731093762716): lib's swatches calmed, on every
+  World* mesh and CityAssets piece except Traffic_*. Vehicles, parcels and people keep the bright palette so they stand out.
+  A **newly imported** world mesh needs this ColorMap and AlphaMode Overlay: copy the SurfaceAppearance from WorldDowntown.
+- **Downtown** (`art/map/styles/downtown.py`): seven tower shapes, five block kinds, shopfronts, roof gardens; footprints and
+  heights unchanged, since collision and rooftop drops come from the plan. The rooftop run's roofs stay flat and open.
+- **Street life:** `python art/map/world_streets.py extras` adds planting, benches and parked cars to WorldStreets (marked x = 1,
+  re-runnable). Run it after `world_streets.py` and `world_secrets.py`.
+- Business Park has one accent colour a building; no lawns above 230 studs; deeper water.
+- Thin white rectangles in Edit-mode captures are Studio's cursor, not the map.

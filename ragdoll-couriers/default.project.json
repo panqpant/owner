@@ -37,54 +37,59 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "Brightness": 2.6,
-        "ClockTime": 14.5,
-        "GeographicLatitude": 35,
+        "Brightness": 2.7,
+        "ClockTime": 15.4,
+        "GeographicLatitude": 30,
         "Ambient": [
-          0.27,
-          0.29,
-          0.34
+          0.329,
+          0.329,
+          0.384
         ],
         "OutdoorAmbient": [
-          0.52,
-          0.55,
-          0.62
+          0.541,
+          0.533,
+          0.58
         ],
-        "EnvironmentDiffuseScale": 1,
-        "EnvironmentSpecularScale": 1,
+        "EnvironmentDiffuseScale": 0.45,
+        "EnvironmentSpecularScale": 0.6,
         "GlobalShadows": true,
-        "ShadowSoftness": 0.25,
-        "ExposureCompensation": 0.1
+        "ShadowSoftness": 0.15,
+        "ExposureCompensation": -0.12,
+        "ColorShift_Top": [
+          0.18,
+          0.118,
+          0.031
+        ]
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Offset": 0.05,
+          "Density": 0.24,
+          "Offset": 0.15,
           "Color": [
-            0.74,
-            0.85,
-            0.97
+            0.808,
+            0.863,
+            0.91
           ],
           "Decay": [
-            0.42,
-            0.6,
-            0.86
+            0.588,
+            0.69,
+            0.804
           ],
-          "Glare": 0.35,
-          "Haze": 0.4
+          "Glare": 0.25,
+          "Haze": 0.9
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.15,
-          "Contrast": 0.08,
-          "Brightness": 0.02,
+          "Saturation": 0.12,
+          "Contrast": 0.12,
+          "Brightness": 0,
           "TintColor": [
-            1,
-            0.99,
-            0.96
+            1.0,
+            0.973,
+            0.925
           ]
         }
       },

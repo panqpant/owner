@@ -1,8 +1,8 @@
 """Business park: low/mid-rise corporate campus blocks. Stacked tiers (slab, stepped terraces, L, cantilever),
 ribbon glazing, coloured fins or solid panels with wrap-round window strips, a glass atrium entrance under a big
-canopy, roof terraces with planters, solar rows and blank sign boards. Bright tech-company colours."""
+canopy, roof terraces with planters, solar rows and blank sign boards. Calm neutrals with one accent colour each."""
 
-ACCENTS = ["lime", "teal", "orange", "skyblue", "yellow", "coral", "magenta", "purple", "blue", "green", "pink", "red"]
+ACCENTS = ["teal", "orange", "skyblue", "yellow", "coral", "blue", "green"]  # one to a building, against calm neutrals
 FRAMES = ["white", "white", "white", "lightgrey", "charcoal", "concrete"]
 GLASS = ["tintdark", "tintdark", "tint", "teal", "navy", "skyblue"]
 PANELS = ["white", "cream", "lightgrey", "charcoal"]
@@ -137,7 +137,7 @@ def _entrance(B, au, aw, ah, ground, front_v, w, c, door):
 def building(B, b, w, d, top, ground, rng, door):
     top = min(top, ground + 80.0)  # 8 floors at most: taller ones read as Downtown towers, not a campus
     accent = rng.choice(ACCENTS)
-    accent2 = rng.choice([a for a in ACCENTS if a != accent])
+    accent2 = rng.choice(["charcoal", "navy", "white", "steel"])
     frame = rng.choice(FRAMES)
     glass = rng.choice(GLASS)
     style = rng.choice(["ribbon", "ribbon", "fins", "fins", "panels", "panels"])
@@ -147,8 +147,8 @@ def building(B, b, w, d, top, ground, rng, door):
         "frame": frame,
         "tint": glass,
         "band": rng.choice([frame, frame, accent]),
-        "panel": rng.choice(PANELS + [accent]),
-        "fins": rng.choice([[accent], [accent, accent2], [accent, accent, accent2]]),
+        "panel": rng.choice(PANELS),
+        "fins": rng.choice([[frame], [frame, frame, accent], [frame, accent], [accent2, accent2, accent]]),
         "sign": rng.choice(["white", "white", accent2, "cream"]),
     }
     if c["panel"] == glass:

@@ -7,5 +7,5 @@ return {
 	World_suburbs_5_7_2 = Vector3.new(2702.233, 26.581, 3681.606),
 	World_suburbs_5_7_3 = Vector3.new(2875.031, 25.955, 3805.707),
 	World_suburbs_5_7_4 = Vector3.new(2703.731, 26.609, 3710.33),
-	World_suburbs_6_7_0 = Vector3.new(3026.686, 24.138, 3728.577),
+	World_suburbs_6_7_0 = Vector3.new(3026.686, 24.088, 3728.577),
 }

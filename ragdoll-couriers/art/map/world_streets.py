@@ -488,5 +488,83 @@ def main():
         f.write("}\n")
 
 
+def extras():
+    """`python art/map/world_streets.py extras`: fills the bare stretches of the town streets that props_for left, and lines the
+    avenues with parked cars. Works on the written file and marks what it adds (x: 1), so it can be re-run; the traffic loops
+    and walks stay as they are. Run it after main() and after world_secrets.py (it keeps clear of road events and ramps)."""
+    import re
+
+    plan = load_plan()
+    ground = load_terrain(plan)
+    roads = [Road(i, r) for i, r in enumerate(plan["roads"])]
+    index = Index(roads)
+    found = world_roads.junctions(roads, index, plan["squares"])
+    CUTS.update(found[0])
+    UNDER_JUNCTION[0] = found[4]
+    spots = Spots(roads, index, plan["buildings"], ground)
+    text = open(OUT, encoding="utf-8").read()
+    get = lambda src, key: json.loads(re.search(key + r" = H:JSONDecode\(\s*\[==\[(.*?)\]==\]\s*\)", src, re.S).group(1))
+    props = [p for p in get(text, "props") if "x" not in p]
+    for p in props:
+        spots.take(p["p"][0], p["p"][2], 3.0 if p["a"] == "Street_Tree" else 1.5)
+    secrets = open(os.path.join(ROOT, "src", "shared", "WorldSecrets.luau"), encoding="utf-8").read()
+    keep = [(e[0], e[2]) for key in ("events", "ramps") for e in get(secrets, key)] + [(t[k][0], t[k][2]) for t in get(secrets, "trials") for k in "ab"]
+    doors = [(b["door"][0], b["door"][2]) for b in plan["buildings"] if b.get("door")]
+    rng, new = random.Random("street life"), []
+
+    def add(a, x, y, z, r):
+        new.append({"a": a, "p": [round(x, 2), round(y, 2), round(z, 2)], "r": r, "x": 1})
+
+    for road in roads:
+        if ":" not in road.name or road.kind not in PAVED:
+            continue
+        n = len(road.pts)
+        ms = [k for k, _ in mouths(road, index)[0]]
+        for side in (1, -1):
+            k = 4
+            while k < n - 4:
+                (x, y, z), (lx, lz) = road.frame(k)
+                pick = rng.random()
+                a, back, r = (
+                    ("Street_Tree", 2.6, 3.0) if pick < 0.34 and road.kind != "cobble" else
+                    ("Street_FlowerBed", 3.9, 2.6) if pick < 0.56 else
+                    ("Street_Bench", 3.9, 2.6) if pick < 0.72 else
+                    ("Street_Bush", 3.9, 1.8) if pick < 0.84 else
+                    ("Street_BikeRack", 3.6, 3.6) if pick < 0.91 else
+                    ("Street_PhoneBox", 3.6, 1.8) if pick < 0.95 else ("Street_Bin", 3.9, 1.4))
+                d = side * (road.hw + back)
+                px, pz = x + lx * d, z + lz * d
+                if spots.free(px, pz, road, r, pad=r, y=y):
+                    add(a, px, y + PAVE, pz, yaw_facing(-lx * side, -lz * side))
+                    spots.take(px, pz, r)
+                k += rng.choice((3, 4, 5))
+            if road.hw < 20:  # parked cars only where they leave the traffic lane clear
+                continue
+            k = 6
+            while k < n - 6:
+                (x, y, z), (lx, lz) = road.frame(k)
+                d = side * (road.hw - 3.7)
+                px, pz = x + lx * d, z + lz * d
+                ok = min((abs(k - m) for m in ms), default=99) > 5 and not UNDER_JUNCTION[0](px, pz, y, 7) and not index.covering(px, pz, road, 7)
+                ok = ok and not any(math.dist((px, pz), q) < 15 for q in doors) and not any(math.dist((px, pz), q) < 110 for q in keep)
+                if ok and rng.random() < 0.8:
+                    s = -side  # keep right: forward along the road on its right (-l) side
+                    add(rng.choices(("Traffic_Car", "Traffic_Taxi", "Traffic_Van"), (8, 1.2, 1.5))[0], px, y + 0.1, pz, yaw_facing(lz * s, -lx * s))
+                    k += 5
+                else:
+                    k += rng.choice((3, 5, 9))
+    with open(LAYOUT, encoding="utf-8") as f:
+        t = f.read()
+    assets = json.loads(t[t.index("[==[") + 4 : t.index("]==]")])["assets"]
+    centres = {a: assets[a]["centre"] for a in sorted({p["a"] for p in props + new})}
+    for key, data in (("centres", centres), ("props", props + new)):
+        blob = json.dumps(data, separators=(",", ":"))
+        text = re.sub(key + r" = H:JSONDecode\(\s*\[==\[.*?\]==\]\s*\)", lambda _: f"{key} = H:JSONDecode([==[{blob}]==])", text, count=1, flags=re.S)
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write(text)
+    from collections import Counter
+    print("street life:", dict(Counter(p["a"] for p in new)), "on top of", len(props))
+
+
 if __name__ == "__main__":
-    main()
+    extras() if "extras" in sys.argv else main()

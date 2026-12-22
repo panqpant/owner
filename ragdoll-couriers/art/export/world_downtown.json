@@ -1,194 +1,266 @@
 {
- "triangles": 236532,
+ "triangles": 355966,
  "parts": {
   "World_downtown_5_4_0": {
-   "triangles": 6744,
+   "triangles": 8688,
    "centre": [
-    2885.666,
-    73.552,
-    2473.508
+    2885.429,
+    67.27,
+    2473.499
    ]
   },
   "World_downtown_5_5_0": {
-   "triangles": 12348,
+   "triangles": 15054,
    "centre": [
-    2780.372,
-    79.8,
-    2716.752
+    2780.073,
+    103.227,
+    2716.457
    ]
   },
   "World_downtown_5_6_0": {
-   "triangles": 12888,
+   "triangles": 12446,
    "centre": [
-    2858.443,
-    66.703,
-    3319.81
+    2858.21,
+    62.05,
+    3284.826
    ]
   },
   "World_downtown_5_5_1": {
-   "triangles": 11100,
+   "triangles": 12044,
    "centre": [
-    2844.08,
-    104.425,
-    2743.169
+    2841.979,
+    108.2,
+    2743.72
    ]
   },
   "World_downtown_6_4_0": {
-   "triangles": 3804,
+   "triangles": 8886,
    "centre": [
-    3140.062,
-    158.164,
-    2458.328
+    3140.069,
+    161.15,
+    2458.451
    ]
   },
   "World_downtown_6_5_0": {
-   "triangles": 12288,
+   "triangles": 12172,
    "centre": [
-    3161.748,
-    158.158,
-    2705.341
+    3082.8,
+    162.963,
+    2569.831
    ]
   },
   "World_downtown_6_6_0": {
-   "triangles": 11448,
+   "triangles": 13750,
    "centre": [
-    3259.713,
-    151.836,
-    3227.545
+    3259.601,
+    156.881,
+    3227.536
    ]
   },
   "World_downtown_5_6_1": {
-   "triangles": 11112,
+   "triangles": 13998,
    "centre": [
-    2715.347,
-    60.3,
-    3228.048
-   ]
-  },
-  "World_downtown_7_5_0": {
-   "triangles": 15588,
-   "centre": [
-    3569.211,
-    198.85,
-    2827.309
-   ]
-  },
-  "World_downtown_7_6_0": {
-   "triangles": 9336,
-   "centre": [
-    3556.671,
-    151.215,
-    3144.458
+    2766.73,
+    76.8,
+    3243.432
    ]
   },
   "World_downtown_6_5_1": {
-   "triangles": 11364,
+   "triangles": 15144,
    "centre": [
-    3302.068,
-    267.955,
-    2737.463
+    3333.394,
+    215.8,
+    2762.735
+   ]
+  },
+  "World_downtown_7_5_0": {
+   "triangles": 14376,
+   "centre": [
+    3553.101,
+    191.5,
+    2804.068
+   ]
+  },
+  "World_downtown_7_5_1": {
+   "triangles": 12766,
+   "centre": [
+    3570.724,
+    202.355,
+    2892.5
+   ]
+  },
+  "World_downtown_7_6_0": {
+   "triangles": 14794,
+   "centre": [
+    3539.912,
+    159.35,
+    3125.436
    ]
   },
   "World_downtown_6_6_1": {
-   "triangles": 12648,
+   "triangles": 11468,
    "centre": [
-    3220.47,
-    164.26,
-    3220.99
+    3368.517,
+    155.35,
+    3265.416
    ]
   },
   "World_downtown_5_5_2": {
-   "triangles": 11148,
+   "triangles": 11584,
    "centre": [
-    2788.218,
-    75.394,
-    2605.402
-   ]
-  },
-  "World_downtown_5_5_3": {
-   "triangles": 11736,
-   "centre": [
-    2753.111,
-    86.85,
-    2741.35
-   ]
-  },
-  "World_downtown_5_5_4": {
-   "triangles": 12720,
-   "centre": [
-    2754.64,
-    72.7,
-    2781.444
-   ]
-  },
-  "World_downtown_6_6_2": {
-   "triangles": 11592,
-   "centre": [
-    3169.412,
-    114.179,
-    3263.356
-   ]
-  },
-  "World_downtown_5_6_2": {
-   "triangles": 11460,
-   "centre": [
-    2776.795,
-    66.331,
-    3221.019
-   ]
-  },
-  "World_downtown_6_6_3": {
-   "triangles": 11292,
-   "centre": [
-    3237.502,
-    138.97,
-    3233.608
-   ]
-  },
-  "World_downtown_6_6_4": {
-   "triangles": 12840,
-   "centre": [
-    3220.558,
-    139.688,
-    3256.987
+    2787.69,
+    83.95,
+    2617.122
    ]
   },
   "World_downtown_6_5_2": {
-   "triangles": 7236,
+   "triangles": 11500,
    "centre": [
-    3253.147,
-    160.695,
-    2813.203
+    3291.727,
+    264.75,
+    2738.977
+   ]
+  },
+  "World_downtown_5_5_3": {
+   "triangles": 12590,
+   "centre": [
+    2752.222,
+    87.55,
+    2844.894
+   ]
+  },
+  "World_downtown_5_5_4": {
+   "triangles": 12498,
+   "centre": [
+    2755.842,
+    70.8,
+    2779.959
+   ]
+  },
+  "World_downtown_6_6_2": {
+   "triangles": 12932,
+   "centre": [
+    3153.495,
+    131.6,
+    3076.26
+   ]
+  },
+  "World_downtown_5_6_2": {
+   "triangles": 12584,
+   "centre": [
+    2717.288,
+    66.9,
+    3120.049
    ]
   },
   "World_downtown_5_6_3": {
-   "triangles": 8376,
+   "triangles": 11742,
    "centre": [
-    2794.105,
-    86.444,
-    3298.38
+    2876.677,
+    70.4,
+    3301.167
    ]
   },
-  "World_downtown_5_5_5": {
-   "triangles": 3204,
+  "World_downtown_6_6_3": {
+   "triangles": 15658,
    "centre": [
-    2671.763,
-    43.325,
-    2875.456
+    3170.068,
+    71.069,
+    3293.498
+   ]
+  },
+  "World_downtown_6_6_4": {
+   "triangles": 12776,
+   "centre": [
+    3237.084,
+    130.084,
+    3222.932
    ]
   },
   "World_downtown_6_6_5": {
-   "triangles": 4260,
+   "triangles": 13832,
    "centre": [
-    3212.9,
-    43.8,
-    3301.737
+    3267.592,
+    135.422,
+    3262.759
+   ]
+  },
+  "World_downtown_6_5_3": {
+   "triangles": 13136,
+   "centre": [
+    3265.618,
+    215.4,
+    2956.99
+   ]
+  },
+  "World_downtown_6_5_4": {
+   "triangles": 12728,
+   "centre": [
+    3253.148,
+    151.7,
+    2810.552
+   ]
+  },
+  "World_downtown_5_6_4": {
+   "triangles": 12520,
+   "centre": [
+    2734.364,
+    86.36,
+    3245.544
+   ]
+  },
+  "World_downtown_6_6_6": {
+   "triangles": 11556,
+   "centre": [
+    3220.789,
+    128.199,
+    3219.367
+   ]
+  },
+  "World_downtown_5_5_5": {
+   "triangles": 2906,
+   "centre": [
+    2693.804,
+    45.088,
+    2880.153
+   ]
+  },
+  "World_downtown_5_6_5": {
+   "triangles": 2586,
+   "centre": [
+    2928.901,
+    23.66,
+    3466.956
+   ]
+  },
+  "World_downtown_6_6_7": {
+   "triangles": 2150,
+   "centre": [
+    3272.794,
+    28.095,
+    3454.358
+   ]
+  },
+  "World_downtown_7_5_2": {
+   "triangles": 2446,
+   "centre": [
+    3616.396,
+    105.35,
+    2915.4
+   ]
+  },
+  "World_downtown_7_6_1": {
+   "triangles": 2656,
+   "centre": [
+    3573.049,
+    90.8,
+    3147.073
    ]
   }
  },
  "size_studs": [
-  1117.77,
-  523.81,
-  1090.62
+  1117.2,
+  516.4,
+  1090.59
  ]
 }
