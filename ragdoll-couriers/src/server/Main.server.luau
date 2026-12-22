@@ -46,6 +46,7 @@ local CompanyServer = require(script.Parent.Services.CompanyServer)
 local remote = require(Services.Net)
 local Data = require(Services.Data)
 local Store = require(Services.Store)
+local Track = require(Services.Track)
 local Social = require(Services.Social) -- name tags, friends, convoy
 local Leaderboard = require(Services.Leaderboard) -- keeps the Hub's leaderboard board up to date (and the TOP menu)
 local World = require(Services.World)
@@ -522,7 +523,11 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 		for _, o in offers do
 			anyExpress = anyExpress or o.express == true
 		end
-		offer.express = cityMode and profile.deliveries > 0 and not anyExpress and math.random() < Config.Express.chance
+		offer.express = cityMode
+			and profile.deliveries > 0
+			and not anyExpress
+			and not twistSeconds(offer.twists or {}, offer.distance) -- RUSH already has a clock
+			and math.random() < Config.Express.chance
 		table.insert(offers, offer)
 	end
 	-- a courier's stuck: the first job they can do becomes the rescue. Reach them, take their parcel, finish the drop.
@@ -1498,6 +1503,7 @@ local function deliver(player: Player, state: State)
 		syncLevel(player, profile)
 		profile.deliveries += 1
 		player:SetAttribute("Deliveries", profile.deliveries) -- the HUD reveals the menus after the first
+		Track.delivered(player, profile.deliveries, job.hunt, stars)
 		local entry = profile.collection[key] or { n = 0, best = 0 }
 		entry.n += 1
 		entry.best = math.max(entry.best, math.floor(state.condition + 0.5))
@@ -1849,6 +1855,7 @@ local function onCharacter(player: Player, character: Model)
 		startJob(player, state, state.offers[1]) -- no menu first: the pillow is on board and the ramp's ahead
 		-- Tutorial.client starts on this. An attribute, not a message: one sent this early can go to another listener.
 		player:SetAttribute("FirstDrop", (state.job :: Job).zone.Position)
+		Track.step(player, 2)
 	end
 end
 
@@ -1870,6 +1877,9 @@ local function onPlayerAdded(player: Player)
 		syncLevel(player, profile, true)
 		shareSkills(player, profile)
 		player:SetAttribute("Deliveries", profile.deliveries)
+		if profile.deliveries == 0 then
+			Track.step(player, 1)
+		end
 		player:SetAttribute("Streak", profile.streak)
 		player:SetAttribute("Music", profile.settings.music ~= false)
 		player:SetAttribute("Sfx", profile.settings.sfx ~= false)
@@ -1940,6 +1950,16 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	local state = states[player]
+	Track.quit(
+		player,
+		if not state
+			then "loading"
+			elseif state.ragdolled then "crashed"
+			elseif state.inGarage then "garage"
+			elseif not state.job then "no job"
+			elseif state.job.hunt then "special delivery"
+			else "riding"
+	)
 	if state then
 		cleanup(state)
 		states[player] = nil
@@ -2089,6 +2109,9 @@ local function onRam(player: Player, state: State)
 	goose = nil
 	workspace:SetAttribute("GooseDown", at)
 	workspace:SetAttribute("GooseAt", nil)
+	if workspace:GetAttribute("EventName") == Config.ServerEvents.goose.name then
+		workspace:SetAttribute("EventName", nil) -- or the HUD goes on asking for it to be rammed
+	end
 	for who, done in g.by do
 		if who.Parent then
 			local coins = math.floor((G.reward + G.share * done / g.max) * tierPay(who) + 0.5)
@@ -2297,6 +2320,7 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 		if Shop.canBuyVehicle(profile, arg) then
 			Data.addCoins(player, -Career.of[arg].price)
 			profile.vehicles[arg] = true
+			Track.bought(player, "Vehicle", arg)
 			remote:FireClient(player, "Bonus", Config.Vehicles[arg].name .. " bought!")
 		end
 	elseif kind == "BuyLicence" then
@@ -2308,6 +2332,7 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 			profile.licences[tostring(tier)] = true
 			profile.vehicles[T.vehicles[1].id] = true
 			CompanyServer.share(player, profile) -- (tier 4 opens the company)
+			Track.bought(player, "Licence", tostring(tier))
 			remote:FireClient(player, "Bonus", `{string.upper(T.name)}! The {T.vehicles[1].name} is yours`)
 			remote:FireAllClients("Announce", {
 				text = `{player.DisplayName} is now a {T.name}!`,
@@ -2323,7 +2348,9 @@ local function onShop(player: Player, state: State, kind: string, arg: any)
 			makeOffers(player, state) -- what fits has changed
 		end
 	elseif kind == "BuyUpgrade" and type(arg) == "table" and type(arg[1]) == "string" and type(arg[2]) == "string" then
-		buyUpgrade(player, state, profile, arg[1], arg[2])
+		if buyUpgrade(player, state, profile, arg[1], arg[2]) then
+			Track.bought(player, "Upgrade", arg[2])
+		end
 	end
 	sendProfile(player)
 end
@@ -2777,6 +2804,9 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 				remote:FireClient(player, "Bonus", "Switched to the " .. Config.Vehicles[offer.needs].name)
 			end
 			startJob(player, state, offer)
+			if player:GetAttribute("Deliveries") == 1 then
+				Track.step(player, 4)
+			end
 		end
 		return
 	elseif kind == "Drop" then

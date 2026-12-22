@@ -23,11 +23,18 @@ export type Rig = {
 	destroy: (Rig) -> (),
 }
 
+-- Studio turns every imported FBX 180 degrees: without this each part sits in its place but faces the tail.
+local TURN = CFrame.Angles(0, math.pi, 0)
+
 local function place(rig: Rig, at: CFrame, turns: { [string]: CFrame }?)
 	local spec = Specs[rig.kind]
 	for name, p in rig.parts do
 		local joint, centre = spec[name].joint * rig.scale, spec[name].centre * rig.scale
-		p.CFrame = at * CFrame.new(joint) * (turns and turns[name] or CFrame.identity) * CFrame.new(centre - joint)
+		p.CFrame = at
+			* CFrame.new(joint)
+			* (turns and turns[name] or CFrame.identity)
+			* CFrame.new(centre - joint)
+			* TURN
 	end
 end
 

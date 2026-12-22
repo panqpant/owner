@@ -222,9 +222,12 @@ task.spawn(function()
 		eventSub.Visible = eventSub.Text ~= ""
 		local chain, chainLeft = player:GetAttribute("Chain") or 0, (player:GetAttribute("ChainUntil") or 0) - now
 		chainChip.Visible = chain >= 1 and chainLeft > 0
-		chainChip.Text = `CHAIN x{chain}  +{math.min(chain - 1, Config.Chain.max) * math.floor(
-			Config.Chain.step * 100 + 0.5
-		)}%  - next delivery within {clock(chainLeft)}`
+		local step = math.floor(Config.Chain.step * 100 + 0.5)
+		chainChip.Text = if chain == 1 -- nothing earned yet: say what it's for
+			then `Deliver again within {clock(chainLeft)} for +{step}%`
+			else `CHAIN x{chain}  +{math.min(chain - 1, Config.Chain.max) * step}%  - next delivery within {clock(
+				chainLeft
+			)}`
 		chainChip.TextColor3 = if chainLeft < 20 then C.red else C.orange
 		if chain > shownChain and chain >= 2 then
 			Ui.pop(chainChip, 0.25)
@@ -1636,9 +1639,14 @@ local function updateGuide()
 		approachStep = math.huge
 	end
 	local left = math.max(0, math.floor((job.par or 0) - (os.clock() - (job.startedAt or os.clock()))))
-	distLabel.Text = math.floor((body.Position - zone.Position).Magnitude / 3.6)
-		.. (if job.express then " m to go  ·  EXPRESS " else " m to go  ·  par ")
-		.. string.format("%d:%02d", left // 60, left % 60)
+	distLabel.Text = math.floor((body.Position - zone.Position).Magnitude / 3.6) .. " m to go"
+	if left > 0 and not job.seconds then -- one clock at a time: a RUSH job has its own
+		distLabel.Text ..= (if job.express then "  ·  EXPRESS " else "  ·  bonus ") .. string.format(
+			"%d:%02d",
+			left // 60,
+			left % 60
+		)
+	end
 end
 
 local function attachParcelGui()
@@ -1725,7 +1733,7 @@ end
 local rerollSkill = 0 -- ranks of Picky (the server sends them with the CAREER screen)
 local lastReroll = -math.huge -- the server enforces Config.RerollSeconds; this just keeps the button honest
 local openGarageOn: (vehicle: string) -> () = function() end -- set once the menus exist (below)
-local askedNotify = false -- Roblox notification opt-in: asked once, after the first level-up
+local askedNotify = false -- Roblox notification opt-in: asked once a visit, on a level-up from level 5
 showBoard = function(offers: { any })
 	JobBoard.show({
 		root = root,
@@ -1886,7 +1894,7 @@ local function showResult(data: any)
 	if data.new then
 		task.delay(0.5, function()
 			if resultIcon.Parent then
-				stampNew(resultIcon, 44)
+				stampNew(resultIcon, 44).Position = UDim2.new(1, -82, 0, -22) -- clear of the pay lines
 			end
 		end)
 	end
@@ -1933,7 +1941,7 @@ local function showResult(data: any)
 		table.insert(lines, {
 			if g.up
 				then `{name}: RANK {g.rank}!{if g.prize then `  +{commas(g.prize)} coins` else ""}`
-				else `{name} rank {g.rank}`,
+				else `{name}: next rank`,
 			`{g.into}/{g.need}`,
 			if g.up then C.gold else C.muted,
 		})
@@ -2440,7 +2448,7 @@ local function onMessage(kind: string, data: any)
 		end)
 	elseif kind == "LevelUp" then
 		task.spawn(function()
-			while resultOpen do -- its own moment, once the Delivered card is closed (it covered the card)
+			while resultOpen or Ui.isOpen() do -- its own moment, back on the road (it covered the card and the job board)
 				task.wait(0.2)
 			end
 			Audio.play("levelup")
@@ -2453,8 +2461,9 @@ local function onMessage(kind: string, data: any)
 				)
 			showPopup("LEVEL " .. data.level .. "!", sub, Color3.fromRGB(140, 220, 255), 3)
 		end)
-		-- after a win (not on joining) is when players say yes: ask once to send game notifications
-		if not askedNotify then
+		-- After a win is when players say yes, but not the first one: Roblox's prompt covers everything and takes every
+		-- click (and screenshots in Studio don't show it), so it sat on top of a new player's first job board.
+		if not askedNotify and data.level >= 5 then
 			askedNotify = true
 			task.delay(4, function()
 				local service = game:GetService("ExperienceNotificationService")

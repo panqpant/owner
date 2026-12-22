@@ -55,6 +55,11 @@ local function tip(key: string)
 	end
 	seen[key] = true
 	banner.Text = TIPS[key]
+	task.delay(8, function()
+		if banner.Text == TIPS[key] then -- no newer tip has taken over
+			banner.Visible = false
+		end
+	end)
 	banner.Visible = true
 	banner.Size = UDim2.new(0.42, 0, 0, 40)
 	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.5, 0, 0, 56) }):Play()

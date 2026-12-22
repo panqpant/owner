@@ -55,10 +55,13 @@ function Climb.step(body: BasePart, push: number, rideHeight: number): Vector3?
 	end
 
 	-- the first place ahead that's higher than a slope would be, and what's just past it
+	-- (coming down into one, a long truck's nose is well below its middle: measure from the lower of the two)
+	local nose = body.Position + body.CFrame.LookVector * math.sign(push) * body.Size.Z / 2
+	local base = math.min(feet, groundAt(body.Size.Z / 2 - 0.5) or feet)
 	local top: number?, at = nil, 0
 	for d = 0.4, reach, 0.4 do -- a guard rail is half a stud thick
 		local y = groundAt(d)
-		if y and y - feet > MIN_STEP + math.max(0, d - body.Size.Z / 2) * 0.5 and (not top or y > top) then
+		if y and y - base > MIN_STEP + math.max(0, d - body.Size.Z / 2) * 0.5 and (not top or y > top) then
 			top, at = y, if top then at else d
 		end
 	end
@@ -69,7 +72,7 @@ function Climb.step(body: BasePart, push: number, rideHeight: number): Vector3?
 			params
 		)
 		local beyond = groundAt(at + 3.5)
-		local rise = top + rideHeight * 0.8 - body.Position.Y
+		local rise = top + rideHeight * 0.8 - math.min(body.Position.Y, nose.Y)
 		-- not a wall, not a hillside that just keeps going up, and not a bridge's rail (a drop behind it)
 		if not tall and beyond and beyond > feet - 4 and beyond < top + 2 and rise > 0 then
 			local gap = math.max(0, at - body.Size.Z / 2)

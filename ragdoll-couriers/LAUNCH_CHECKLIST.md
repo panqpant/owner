@@ -43,7 +43,7 @@ Upload in the Asset Manager (bulk import works); paste each id as `"rbxassetid:/
 - [ ] **Server size: 20–24** (busy servers, and the server goal is sized per player).
 - [ ] Title, description, genre (Simulation → Vehicle Sim), maturity questionnaire: copy from `art/marketing/STORE_PAGE.md`.
 - [ ] Icon: `art/export/marketing/icon.png`; add `icon_b.png` and `icon_c.png` as an icon test if your account has it.
-- [ ] Thumbnails: the order in `STORE_PAGE.md` for now; swap in real screenshots from step 3 as soon as you have them.
+- [ ] Thumbnails: the four real screenshots in `STORE_PAGE.md`, in that order.
       Use 2-5 clearly different ones, all active (thumbnail personalization), nothing important along the bottom
       edge, and change them only with an update (see `ADVICE_CHECKLIST.md` §5).
 - [ ] Make a Roblox Group (and a Discord if you like) and link it from the game page: where feedback comes from.

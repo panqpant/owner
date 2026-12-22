@@ -78,7 +78,7 @@ luau-lsp couldn't be downloaded in the cloud. Here you can install luau-lsp and 
   - The "nuke the parcels" troll product was removed.
   - Promo clips rendered in Blender were rejected ("looks shit"): the owner screen-records real gameplay instead.
   - The icon shows a cardboard parcel (the fish tank wasn't recognisable).
-  - Analytics funnel events: add only after upload. That's the next code task once the game is published.
+  - Analytics funnel events: in the code (`Services/Track.luau`); they record only in the published game.
   - Mobile: early on the owner said "idc about mobile", but touch UI was built anyway and Roblox is mostly
     phones, so keep it working.
 
@@ -153,6 +153,8 @@ paid random item shows its odds.
 - Two players: in Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2, "two")` inside `task.spawn`; the server and clients
   appear as their own studios. End it from the server with `:EndTest("done")`.
 - `screen_capture` doesn't draw BillboardGuis that are AlwaysOnTop: missing from a shot isn't proof they're missing in the game.
+- Roblox's own prompts (notifications, purchases) take every click but don't show in `screen_capture`: dead buttons in a test may be one.
+- Imported monster parts face backwards (Studio's 180° turn): `Monsters.luau` turns them back.
 - Lune tests can't see Roblox. Modules take injected config, and tests load `Config.luau` through `luau.load`
   with an environment holding Lune's roblox Vector3, Color3 and Enum (see the existing specs).
 - **Never chain a commit after a patch with `;`.** Twice a patch failed silently and the commit claimed a fix.
@@ -208,5 +210,5 @@ paid random item shows its odds.
 
 1. Fix whatever breaks on the first Play: Output errors, the F3 numbers, the feel of the handling presets.
 2. Tune handling and the camera from the owner's screen recording.
-3. After publishing: analytics funnel events (`AnalyticsService` onboarding steps), then experiments.
+3. After publishing: read the funnel (`vault/Tech/Analytics.md`), then experiments.
 4. Then the update rhythm in `ADVICE_CHECKLIST.md` §4.

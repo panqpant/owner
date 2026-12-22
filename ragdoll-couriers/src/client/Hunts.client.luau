@@ -275,7 +275,7 @@ function move.Dragon(c: Chase, t: number, dt: number)
 		Tail = CFrame.Angles(math.sin(t * 2) * 0.12, math.sin(t * 1.6) * 0.35, 0),
 		Head = neck,
 	})
-	c.extra.mouth = (rig.parts.Head.CFrame * CFrame.new(0, rig.parts.Head.Size.Y * 0.2, -rig.parts.Head.Size.Z * 0.5)).Position
+	c.extra.mouth = (rig.parts.Head.CFrame * CFrame.new(0, rig.parts.Head.Size.Y * 0.2, rig.parts.Head.Size.Z * 0.5)).Position
 	if flap > 0.95 and os.clock() - (c.extra.flap or 0) > 0.6 then
 		c.extra.flap = os.clock()
 		Monsters.sound("flap", c.at, 0.8, 0.6)

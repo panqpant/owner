@@ -18,14 +18,14 @@ sys.path.insert(0, HERE)
 
 import lib  # noqa: E402  (imports bpy)
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import build_thumbnails as bt  # noqa: E402  (vehicle / parcel staging helpers)
 import courier as courier_mod  # noqa: E402
 from assets import deliverables  # noqa: E402
 
 OUT = os.path.join(lib.EXPORT, "marketing")
-SIZE = 1024
+SIZE = int(os.environ.get("ICON_SIZE", 1024))  # ICON_SIZE=400 for a quick look
 INK = (24, 22, 30, 255)
 
 
@@ -126,17 +126,18 @@ def ink(objs, thickness):
 
 
 # ---------------------------------------------------------------- variants (for Roblox's icon A/B test)
-# a: the icon. b: cool blue (stands out among the orange icons), a cardboard parcel flying (says
-# "delivery" at a glance). c: purple, a
-# Legendary dragon egg flying (the rare-item hook). Same courier and face in all three: one character.
+# a: the icon, the giant goose about to eat the courier. b: the crash, with a cake flying (it says "delivery").
+# c: the mother dragon. Same courier, face and logo in all three: one character. Each monster is placed by its head.
 VARIANTS = {
-    "a": {"file": "icon.png", "parcel": ("Parcel_Cake", (-3.0, 2.0, 4.6), (-50, 15, 25)), "scooter": "e8443a",
+    "a": {"file": "icon.png", "monster": ("Goose", (-2.7, -1.0, 4.1), -55, 0.19), "courier": (1.9, 0.0, -0.5),
+          "base": (30, 130, 255), "rays": (85, 185, 255), "glow": (230, 248, 255), "edge": (15, 45, 160)},
+    "b": {"file": "icon_b.png", "parcel": ("Parcel_Cake", (-2.6, 1.0, 4.4), (-50, 15, 25)), "scooter": "e8443a", "courier": (1.2, 0, 0.3),
           "base": (255, 178, 30), "rays": (255, 214, 70), "glow": (255, 250, 220), "edge": (230, 90, 20)},
-    "b": {"file": "icon_b.png", "parcel": ("Parcel_Post", (-2.4, 1.4, 4.4), (-25, 15, 30)), "scooter": "e8443a",
-          "base": (40, 140, 255), "rays": (95, 190, 255), "glow": (230, 248, 255), "edge": (20, 55, 170)},
-    "c": {"file": "icon_c.png", "parcel": ("Parcel_DragonEgg", (-3.0, 2.0, 4.6), (-40, 25, 20)), "scooter": "43b85c",
+    "c": {"file": "icon_c.png", "monster": ("Dragon", (-2.4, -1.5, 3.7), -50, 0.26), "courier": (2.0, 0.0, -0.5),
           "base": (150, 70, 235), "rays": (190, 120, 255), "glow": (255, 235, 255), "edge": (70, 20, 140)},
 }
+
+HEADS = {"Goose": (30, 86), "Dragon": (18, 20)}  # how far forward and how high each one's head is, in studs
 
 
 # ---------------------------------------------------------------- background and finish
@@ -178,6 +179,17 @@ def finish(render_path, out_path, v=VARIANTS["a"]):
     bg.alpha_composite(shadow, (10, 16))
     bg.alpha_composite(sticker)
     bg.alpha_composite(fg)
+    logo = Image.open(os.path.join(OUT, "logo.png")).convert("RGBA")
+    logo = logo.crop(logo.getchannel("A").getbbox())
+    w = int(n * 0.74)
+    logo = logo.resize((w, w * logo.height // logo.width), Image.LANCZOS)
+    m = n // 60
+    halo = Image.new("L", (w + 4 * m, logo.height + 4 * m), 0)
+    halo.paste(logo.getchannel("A"), (2 * m, 2 * m))
+    halo = halo.filter(ImageFilter.MaxFilter(m | 1)).filter(ImageFilter.GaussianBlur(1.5))
+    at = ((n - w) // 2, n - logo.height - n // 40)
+    bg.paste(Image.new("RGB", halo.size, INK[:3]), (at[0] - 2 * m, at[1] - 2 * m), halo)
+    bg.alpha_composite(logo, at)
     bg.convert("RGB").save(out_path)
 
 
@@ -193,6 +205,26 @@ def check_sheet(icon_path, name="_icon_check"):
     out.save(os.path.join(lib.PREVIEWS, name + ".png"))
 
 
+def monster(kind, head, yaw, scale):
+    """One of the creatures from the game's own FBX (assets/monsters.py), its head at `head`, turned by `yaw` degrees."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(lib.EXPORT, "import", "monsters.fbx"))
+    root = bpy.data.objects.new(kind, None)
+    bpy.context.scene.collection.objects.link(root)
+    for o in [o for o in bpy.data.objects if o not in before and o != root]:
+        if not o.name.startswith(kind + "_"):
+            bpy.data.objects.remove(o)
+            continue
+        o.data.materials.clear()
+        o.data.materials.append(lib.material())
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix()
+        o.parent = root
+    a, forward, up = math.radians(yaw), HEADS[kind][0] * scale, HEADS[kind][1] * scale
+    root.location = (head[0] + math.sin(a) * forward, head[1] - math.cos(a) * forward, head[2] - up)
+    root.rotation_euler, root.scale = (0, 0, a), (scale,) * 3
+
+
 def main(key="a"):
     v = VARIANTS[key]
     os.makedirs(OUT, exist_ok=True)
@@ -202,21 +234,23 @@ def main(key="a"):
     face = face_texture(os.path.join(OUT, "_face_scream.png"))
 
     # courier, big and central, flung back toward the camera with arms out
-    root, parts = courier_mod.courier("fly", location=(0, 0, 0), rotation=(-12, 14, 8), face="none", hair="pal")
+    root, parts = courier_mod.courier("fly", location=v["courier"], rotation=(-12, 14, 8), face="none", hair="pal")
     head = next(p for p in parts if p.name.startswith("C_Head"))
     head.scale = (1.5, 1.5, 1.5)  # cartoon big head: the face is what reads at 150 px
     face_decal(head, face)
     # the camera looks toward -Y, so -X is frame right
-    kind, where, turn = v["parcel"]
-    place = bt.parcel if kind in bt.parcels.ASSETS else lambda k, l, r: bt.place(deliverables.ASSETS[k]()[0], l, r, None, k)
-    place(kind, where, turn)  # flying past the lens, upper right: bright and funny
-    bt.vehicle("Vehicle_Scooter", (3.2, -3.0, -0.6), (40, -35, 120), v["scooter"])  # flipping away, lower left
+    if v.get("monster"):
+        monster(*v["monster"])
+    else:
+        kind, where, turn = v["parcel"]
+        bt.place(deliverables.ASSETS[kind]()[0], where, turn, None, kind) if kind not in bt.parcels.ASSETS else bt.parcel(kind, where, turn)
+        bt.vehicle("Vehicle_Scooter", (3.2, -3.0, -0.6), (40, -35, 120), v["scooter"])  # flipping away, lower left
     bpy.context.view_layer.update()
     ink([o for o in sc.objects if o.type == "MESH"], 0.07)
 
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
-    sc.cycles.samples = 48
+    sc.cycles.samples = 48 if SIZE > 600 else 12
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x = sc.render.resolution_y = SIZE
@@ -236,7 +270,7 @@ def main(key="a"):
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = 50
     cam.location = (0.6, 14.0, 3.5)  # close: the courier fills most of the square
-    cam.rotation_euler = (Vector((0, 0, 2.8)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.rotation_euler = (Vector((0, 0, 1.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(cam)
     sc.camera = cam
 
