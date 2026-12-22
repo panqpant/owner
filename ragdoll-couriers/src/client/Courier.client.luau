@@ -1838,7 +1838,7 @@ local function showResult(data: any)
 	end, true)
 	-- tall enough for ten pay lines; on a phone the lines go on a card of their own beside it, where they're readable
 	local wide = Ui.height() < 706
-	local width, tall = if wide then 900 else 440, if wide then 474 else 650
+	local width, tall = if wide then 900 else 440, if wide then 494 else 650
 	local fit = math.min(1, (Ui.height() - 16) / (tall + 40))
 	local holder = make("Frame", {
 		Size = UDim2.fromOffset(width, tall + 40),

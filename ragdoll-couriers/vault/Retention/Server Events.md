@@ -17,3 +17,9 @@ workspace attributes EventName/EventText/EventUntil/EventNext
 
 **Hot Contracts** are every other event: everyone races their own next delivery, best pace against the distance wins. Podium
 coins scale with tier and with how many finish (`Config.Contract`). The rest rotate as before.
+
+**GIANT GOOSE** is the first event in every server, then one in four. A 90-stud goose walks up and down Hub Boulevard. Ram its
+feet at speed: each hit takes off your speed in health (330, plus 260 for each other courier). It stomps every 6 seconds; the
+ring shows where. Down it goes, into 14 golden parcels, and everyone who rammed it is paid by damage done.
+Where it is comes from the server's clock (`Hunts.walk`), so nothing is sent while it walks.
+Code: `Hunts.Goose`, `src/client/Goose.client.luau`, `gooseIn`/`onRam` in Main.server. F2 panel: GIANT GOOSE.

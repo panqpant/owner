@@ -148,6 +148,8 @@ paid random item shows its odds.
   `FreshTier` (career tier, everything below it owned). Clear them before saving the place.
 - Testing with a real save: workspace attribute `TestSave` = true uses a separate store seeded from a read-only copy of the
   live one (save, load and away pay all work; the live save isn't touched). Clear it before saving the place.
+- Special Deliveries: workspace attribute `TestHunt` = "Dragon", "Goose", "Meteor" or "Ufo" puts one on every board (Studio only). Clear it
+  before saving. Read `vault/Gameplay/Special Deliveries.md` and `Smashing.md` before changing the chases or what breaks.
 - Two players: in Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2, "two")` inside `task.spawn`; the server and clients
   appear as their own studios. End it from the server with `:EndTest("done")`.
 - `screen_capture` doesn't draw BillboardGuis that are AlwaysOnTop: missing from a shot isn't proof they're missing in the game.

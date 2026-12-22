@@ -112,5 +112,7 @@ x vehicle stats x upgrades decide the handling.
   - The camera starts further back and higher for big craft (1.1 × length, 1.4 × height): level with the
     hovercraft's ducts, you couldn't see the rider.
 
-Leads to: [[Delivery and Payout]] · Tuned by: [[Garage and Upgrades]]
+- Off a ramp the nose used to swing up to 89° (the parcel dragged the tail down); stronger righting in the air lands it flat.
+
+Leads to: [[Delivery and Payout]], [[Smashing]] · Tuned by: [[Garage and Upgrades]]
 Code: `src/client/Courier.client.luau` (driving physics), `src/shared/Handling.luau`, `src/client/Rider.client.luau`, `src/client/Traffic.client.luau`, `src/client/Pedestrians.client.luau`

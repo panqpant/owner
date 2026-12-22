@@ -327,9 +327,11 @@ function move.Ufo(c: Chase, t: number, dt: number)
 	local X, rig = c.extra, c.rig :: Monsters.Rig
 	local beam = os.clock() < (X.beamUntil or 0)
 	local v = c.body.AssemblyLinearVelocity * FLAT
+	-- waits out in front, low enough to see, then the beam slides back at you
+	local look = if v.Magnitude > 8 then v.Unit else c.body.CFrame.LookVector * FLAT
 	local goal = c.body.Position
-		+ v * (if beam then 0.15 else 0.9)
-		+ Vector3.new(math.sin(t * 1.3) * 10, 42, math.cos(t) * 10)
+		+ (if beam then v * 0.15 else look * 80)
+		+ Vector3.new(math.sin(t * 1.3) * 14, if beam then 26 else 16, math.cos(t) * 14)
 	if beam then
 		local step = goal - c.at
 		c.at += step.Unit * math.min(step.Magnitude, 36 * dt)

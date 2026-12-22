@@ -19,7 +19,6 @@ local TIPS = {
 	jolt = "BUMPS HURT THE PARCEL!",
 	crash = "OOF! GRAB YOUR PARCEL!",
 	arrive = if touch then "GO FAST, THEN HIT LAUNCH!" else "GO FAST, THEN PRESS F TO LAUNCH!",
-	done = "LEVEL UP! PICK YOUR NEXT JOB!",
 }
 
 local gui = Instance.new("ScreenGui")
@@ -29,7 +28,7 @@ gui.DisplayOrder = 10 -- above the HUD and its menus (the job board covers the w
 gui.Parent = player:WaitForChild("PlayerGui")
 local banner = Instance.new("TextLabel")
 banner.Size = UDim2.new(0.5, 0, 0, 56)
-banner.Position = UDim2.new(0.25, 0, 0.2, 0) -- set per tip (see tip): clear of whatever's on screen
+banner.Position = UDim2.new(0.25, 0, 0.2, 0) -- under the job card
 banner.BackgroundColor3 = Color3.fromRGB(12, 14, 20) -- as every other screen (Ui.luau)
 banner.BackgroundTransparency = 0
 banner.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
@@ -51,7 +50,7 @@ local seen: { [string]: boolean } = {}
 local drop: Vector3? = nil -- where the job goes (the circle itself may not have streamed in yet)
 
 local function tip(key: string)
-	if not active or seen[key] or seen.done then -- done is the last: a late one mustn't cover the result
+	if not active or seen[key] then
 		return
 	end
 	seen[key] = true
@@ -59,14 +58,6 @@ local function tip(key: string)
 	banner.Visible = true
 	banner.Size = UDim2.new(0.42, 0, 0, 40)
 	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.new(0.5, 0, 0, 56) }):Play()
-	-- over the result screen and job board, at the bottom; while riding, up top under the job card
-	banner.Position = if key == "done" then UDim2.new(0.25, 0, 0.88, -28) else UDim2.new(0.25, 0, 0.2, 0)
-	if key == "done" then
-		task.delay(6, function()
-			banner.Visible = false
-			active = false
-		end)
-	end
 end
 
 -- the server hands a brand-new player their first job already rolling: how to ride, then where to go
@@ -89,7 +80,8 @@ remote.OnClientEvent:Connect(function(kind: string)
 	elseif kind == "Ragdoll" then
 		tip("crash")
 	elseif kind == "Delivered" then
-		tip("done")
+		active = false -- the result card's own button says what's next
+		banner.Visible = false
 	end
 end)
 

@@ -82,6 +82,12 @@ Hunts.every = 3 -- then one board in this many
 Hunts.pay = 1.6
 Hunts.distance = 1300 -- studs: long enough for a proper chase
 Hunts.starPay = { 0, 0.2, 0.5 }
+Hunts.floor = 40 -- hits alone never take the parcel below this: a rough first chase still pays
+
+-- The parcel's condition after a hit.
+function Hunts.hurt(condition: number, damage: number): number
+	return math.max(math.min(condition, Hunts.floor), condition - damage)
+end
 
 -- Whether the board after `deliveries` deliveries has one.
 function Hunts.due(deliveries: number): boolean

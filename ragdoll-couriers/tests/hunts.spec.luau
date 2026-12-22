@@ -31,6 +31,9 @@ for _, h in Hunts.list do
 	assert(Hunts.get(h.id) == h)
 end
 
+assert(Hunts.hurt(100, 12) == 88 and Hunts.hurt(45, 12) == 40, "hits stop at the floor")
+assert(Hunts.hurt(20, 12) == 20, "and never mend it")
+
 local V = roblox.Vector3.new
 local path = { V(0, 0, 0), V(100, 0, 0), V(100, 0, 50) }
 local p, dir = Hunts.walk(path, 10, 5)

@@ -2006,7 +2006,7 @@ local function onHuntHit(player: Player, state: State)
 	job.hits += 1
 	local ridden = body:GetAttribute("Vehicle") or "Scooter"
 	local damage = Hunts.get(job.hunt).damage * Handling.damageTaken(ridden, upgradesOf(player, ridden))
-	state.condition = math.max(0, state.condition - damage)
+	state.condition = Hunts.hurt(state.condition, damage)
 	parcel:SetAttribute("Condition", math.floor(state.condition + 0.5))
 	remote:FireClient(player, "Hit", damage)
 end
@@ -3030,7 +3030,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			job.overtime
 		).damage * (1 - skill(player, "Padding"))
 		state.lastParcelV = pv
-		if hit > 0 then
+		if hit > 0 and os.clock() - job.lastHit > 1 then -- a chaser's knock is already paid for
 			state.condition = math.max(0, state.condition - hit)
 			parcel:SetAttribute("Condition", math.floor(state.condition + 0.5))
 			if hit >= 1 then
