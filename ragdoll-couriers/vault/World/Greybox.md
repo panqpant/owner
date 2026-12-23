@@ -274,6 +274,13 @@ bake, 45 of 77,865 lane points are under a verge or pavement, worst 0.96 studs (
 **Still there:** about 1.3% of lane points have the junction surface 0.8-1.7 studs off the invisible driving slabs (worst:
 South Quay, Chalet Lane), so tyres can sink or float a little. It was the same before this change.
 
+**Trenches beside roads (fixed 23 Dec 2026):** the builder digs the ground away for each road's grass verge, but the road art leaves the
+verge out near junctions, so 4,118 of 15,604 road-edge spots had a gap 0.8-8 studs deep. `src/map/RoadEdges.luau` now fills the ground up to
+the road (`fill`), then shaves it back where it shows through tarmac or pavement (`trim`). WorldBuilder runs it last, and it was run on the
+saved place (version 72 on). Left: about 710 spots, most under 2 studs, 90 of them 2 or deeper. None show through a road.
+
+**Directions round squares:** `world_graph.py` goes round the island in Clock Square and Market Place; it used to go through the Market Hall.
+
 **Importing:** `DELTA=1` with `world_roads.py` exports only the meshes that changed. Studio's Import Queue showed a green
 tick for a 101-mesh file but put nothing in the place; split into three files it worked. **Not checked:** whether the new
 meshes load on a live server (the import warned it couldn't grant the experience access).

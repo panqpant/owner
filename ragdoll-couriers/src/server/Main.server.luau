@@ -487,7 +487,7 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 				offer.district = address:GetAttribute("District") :: string?
 				offer.label = friendly(address:GetAttribute("Building") :: string?)
 					.. ", "
-					.. tostring(address:GetAttribute("District") or "City")
+					.. friendly((address:GetAttribute("District") or "City") :: string)
 				offer.distance = flatDistance(address.Position, fromPos)
 				if roped then
 					offer.kind, offer.label = "rope", "Rooftop: " .. offer.label
@@ -596,7 +596,9 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			local theirs = Items.find(hunt.item, "Plain", "Classic") :: Items.Item
 			o.address, o.distance = far, flatDistance(far.Position, fromPos)
 			o.district = far:GetAttribute("District") :: string?
-			o.label = `{friendly(far:GetAttribute("Building") :: string?)}, {far:GetAttribute("District") or "City"}`
+			o.label = `{friendly(far:GetAttribute("Building") :: string?)}, {friendly(
+				(far:GetAttribute("District") or "City") :: string
+			)}`
 			o.hunt, o.twists, o.express = hunt.id, {}, false
 			-- paid as the parcel it replaced, or a first Dragon Egg would be worth ten jobs
 			o.pay = math.floor(Offers.pay(item, o.distance) * Hunts.pay * payOf(player, riding) + 0.5)

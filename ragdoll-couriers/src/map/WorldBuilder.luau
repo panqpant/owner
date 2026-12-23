@@ -1274,6 +1274,15 @@ function WorldBuilder.build(offset: Vector3?)
 	spawn.Parent = world
 	print(`World addresses: {#addresses:GetChildren()}, spawn {spawn.Position}`)
 
+	local edges = folder.Parent:FindFirstChild("RoadEdges")
+	if edges then
+		local graph = require(game:GetService("ReplicatedStorage").Shared.WorldGraph) :: any
+		local roadEdges = require(edges :: ModuleScript) :: any
+		print(
+			`World road edges: {roadEdges.fill(world, graph)} columns raised, {roadEdges.trim(world, graph)} spots showing`
+		)
+	end
+
 	local parts = 0
 	for _, d in world:GetDescendants() do
 		if d:IsA("BasePart") then

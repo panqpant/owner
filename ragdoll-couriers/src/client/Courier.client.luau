@@ -662,7 +662,7 @@ if UserInputService.TouchEnabled then
 	thumb("STOP", C.red, 100, UDim2.new(1, -290, 1, -130), function(on)
 		brakeHeld = on
 	end)
-	local slideButton = thumb("SLIDE", C.orange, 90, UDim2.new(1, -145, 1, -285), function(on)
+	local slideButton = thumb("SLIDE", C.orange, 90, UDim2.new(1, -265, 1, -235), function(on)
 		Handbrake.touch = on
 	end)
 	-- aircraft only: climb and descend, stacked above GO

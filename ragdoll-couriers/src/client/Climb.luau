@@ -6,6 +6,7 @@ local Climb = {}
 
 Climb.maxStep = 6.5 -- studs; anything taller is a wall
 local MIN_STEP = 0.8 -- the suspension deals with less
+local SHEER = 0.6 -- a lip rises this much within 1.2 studs; the steepest road rises 0.2
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
@@ -59,9 +60,13 @@ function Climb.step(body: BasePart, push: number, rideHeight: number): Vector3?
 	local nose = body.Position + body.CFrame.LookVector * math.sign(push) * body.Size.Z / 2
 	local base = math.min(feet, groundAt(body.Size.Z / 2 - 0.5) or feet)
 	local top: number?, at = nil, 0
+	-- only from a sudden rise on: without that a long vehicle took every hill for a kerb and hopped its way up
+	local sheer, behind = false, table.create(3, groundAt(0))
 	for d = 0.4, reach, 0.4 do -- a guard rail is half a stud thick
 		local y = groundAt(d)
-		if y and y - base > MIN_STEP + math.max(0, d - body.Size.Z / 2) * 0.5 and (not top or y > top) then
+		sheer = sheer or (y ~= nil and behind[1] ~= nil and y - behind[1] > SHEER)
+		behind[1], behind[2], behind[3] = behind[2], behind[3], y
+		if sheer and y and y - base > MIN_STEP + math.max(0, d - body.Size.Z / 2) * 0.5 and (not top or y > top) then
 			top, at = y, if top then at else d
 		end
 	end

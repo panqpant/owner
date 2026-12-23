@@ -103,7 +103,23 @@ def build(plan, level=5.0):
     for sq in plan["squares"]:
         pts = [(sq["p"][i], sq["p"][i + 1]) for i in range(0, len(sq["p"]), 2)]
         near = [k for (i, e), k in ends.items() if min(math.dist((nodes[k][0], nodes[k][2]), p) for p in pts) < 25 and abs(nodes[k][1] - sq["y"]) < 6]
-        if len(near) > 1:
+        if len(near) > 1 and sq["holes"]:  # something stands in the middle: go round it
+            h = sq["holes"][0]
+            hole = [(h[i], h[i + 1]) for i in range(0, len(h), 2)]
+            corners = [hole[0]]
+            for p in hole:  # the island's rounded corners, one point each
+                if min(math.dist(p, c) for c in corners) > 8:
+                    corners.append(p)
+            cx, cz = sum(p[0] for p in corners) / len(corners), sum(p[1] for p in corners) / len(corners)
+            ring = []
+            for x, z in corners:
+                d = math.hypot(x - cx, z - cz)
+                ring.append(node([x + (x - cx) / d * 9, sq["y"], z + (z - cz) / d * 9]))
+            links += [(ring[i - 1], ring[i]) for i in range(len(ring))]
+            for k in set(near):
+                clear = [r for r in ring if not any(crossing(nodes[k], nodes[r], (hole[i - 1][0], 0, hole[i - 1][1]), (hole[i][0], 0, hole[i][1])) for i in range(len(hole)))]
+                links += [(k, r) for r in clear]
+        elif len(near) > 1:
             cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
             m = node([cx, sq["y"], cz])
             links += [(k, m) for k in set(near)]

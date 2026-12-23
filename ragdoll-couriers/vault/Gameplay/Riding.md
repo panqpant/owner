@@ -122,3 +122,8 @@ x vehicle stats x upgrades decide the handling.
 
 Leads to: [[Delivery and Payout]], [[Smashing]] · Tuned by: [[Garage and Upgrades]]
 Code: `src/client/Courier.client.luau` (driving physics), `src/shared/Handling.luau`, `src/client/Rider.client.luau`, `src/client/Traffic.client.luau`, `src/client/Pedestrians.client.luau`
+
+## Hopping up hills (fixed 23 Dec 2026)
+`Climb.luau` helps a vehicle over a kerb. It took any uphill road for a kerb on long vehicles, so the Snowmobile hopped its way up hills and hurt
+the parcel (54-67 false hops in 470 studs; the Van had 4). It now needs a sudden rise: 0.6 studs within 1.2. Five Snowmobile and two Delivery
+Truck runs on mountain roads afterwards: no hits, no wipeouts.
