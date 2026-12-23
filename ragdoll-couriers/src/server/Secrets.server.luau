@@ -33,6 +33,26 @@ for _, name in { "Site_Cone", "Site_Hoarding", "Site_DirtPile", "Docks_Crate" } 
 	end
 end
 eventAssets.Parent = ReplicatedStorage
+-- and the Oddities' (Oddities.client)
+local oddityAssets = Instance.new("Folder")
+oddityAssets.Name = "OddityAssets"
+local oddityModels = { Parcel_Balloons = true }
+for _, odd in require(Shared.Oddities).list do
+	oddityModels[odd.model] = true
+end
+for name in oddityModels do
+	local m = kit and kit:FindFirstChild(name)
+	if m then
+		m = m:Clone()
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			end
+		end
+		m.Parent = oddityAssets
+	end
+end
+oddityAssets.Parent = ReplicatedStorage
 
 local ground = RaycastParams.new()
 ground.FilterType = Enum.RaycastFilterType.Include

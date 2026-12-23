@@ -31,6 +31,7 @@ local Twists = require(Shared.Twists)
 local Growth = require(Shared.Growth)
 local Slam = require(Shared.Slam)
 local Hunts = require(Shared.Hunts)
+local Oddities = require(Shared.Oddities)
 local Route = require(Shared.Route)
 local Company = require(Shared.Company)
 local Career = require(Shared.Career)
@@ -112,6 +113,7 @@ type Job = {
 	saved: boolean?, -- Second Chance has been used
 	slam: { extra: number, name: string }?, -- landed as a launch delivery (Slam.score)
 	hunt: string?, -- a Special Delivery: what's chasing them (Hunts)
+	oddity: string?, -- something daft on the way (Oddities), until it's paid
 	hits: number, -- how often it's caught them
 	lastHit: number,
 	smashed: number, -- things ploughed through on the way (Config.Smash)
@@ -135,6 +137,7 @@ type Offer = {
 	twists: { string },
 }
 type State = {
+	oddityDue: boolean?, -- the next job that suits one gets an oddity (Oddities)
 	vehicle: Model?,
 	parcel: BasePart?,
 	condition: number,
@@ -732,7 +735,27 @@ local function startJob(player: Player, state: State, offer: Offer)
 		body:SetAttribute("Hunt", job.hunt)
 	end
 	local over = Twists.overtime(job.overtime)
+	-- something daft on the way, now and then: never on a job with a clock, a chase or a rescue
+	-- (Studio: workspace attribute TestOddity = an id puts that one on every job)
+	local testOddity = if RunService:IsStudio() then workspace:GetAttribute("TestOddity") else nil
+	if profile and profile.deliveries >= Oddities.from and math.random() < Oddities.chance then
+		state.oddityDue = true
+	end
+	if
+		profile
+		and body
+		and offer.address
+		and (body:GetAttribute("Medium") or "land") ~= "water"
+		and body:GetAttribute("Medium") ~= "air"
+		and (testOddity or not (job.hunt or job.express or job.rescue or job.rules.par or job.rules.limit or job.rules.blind))
+		and (testOddity or job.road >= Oddities.room and job.overtime == 0)
+		and (testOddity or state.oddityDue)
+	then
+		state.oddityDue = nil
+		job.oddity = testOddity or Oddities.pick(profile.oddities, math.random).id
+	end
 	remote:FireClient(player, "Job", {
+		oddity = job.oddity,
 		hunt = job.hunt,
 		rescue = job.rescue,
 		twists = job.twists,
@@ -2618,6 +2641,26 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 		return
 	elseif kind == "Horn" then
 		honk(player, state)
+		return
+	elseif kind == "Oddity" then
+		-- shortcut: how well it went is the client's word; it's once a job, capped and small, and never on the next job
+		local job, profile = state.job, Data.get(player)
+		if job and job.oddity and profile and os.clock() - job.startedAt > 5 then
+			local id = job.oddity :: string
+			job.oddity = nil
+			local coins = Oddities.pay(arg, not profile.oddities[id], tierPay(player))
+			if coins > 0 then
+				local new = not profile.oddities[id]
+				profile.oddities[id] = true
+				Data.addCoins(player, coins)
+				remote:FireClient(player, "Oddity", {
+					coins = coins,
+					new = new,
+					seen = Oddities.count(profile.oddities),
+					total = #Oddities.list,
+				})
+			end
+		end
 		return
 	elseif kind == "HuntHit" then
 		onHuntHit(player, state)

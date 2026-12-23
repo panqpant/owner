@@ -67,6 +67,7 @@ function Profile.default(): { [string]: any }
 		insured = false, -- next delivery pays at least Config.Products.Insurance.floor condition
 		starterClaimed = false,
 		hunts = {}, -- Special Delivery id -> best stars (Hunts.luau)
+		oddities = {}, -- id -> true, the ones they have met (Oddities.luau)
 		collection = {}, -- tostring(itemId) -> { n = times delivered, best = best condition }
 		history = {}, -- the last Config.HistoryLength runs, newest first
 		streak = 0, -- clean deliveries in a row

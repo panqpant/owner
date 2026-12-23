@@ -24,6 +24,7 @@ function Social.nameTag(player: Player)
 		g.Size = UDim2.fromOffset(220, 58)
 		g.StudsOffset = Vector3.new(0, 2.6, 0)
 		g.MaxDistance = 90
+		g.PlayerToHideFrom = player -- for the others: on your own screen it covers the road ahead
 		g.Parent = head
 		for k, name in { "Name", "Title" } do
 			local label = Instance.new("TextLabel")

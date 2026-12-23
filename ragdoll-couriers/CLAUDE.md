@@ -152,6 +152,7 @@ paid random item shows its odds.
   `TestSlide` (true) are the player's hands, and `Route.find` gives the road to follow. Clear them before saving.
 - Special Deliveries: workspace attribute `TestHunt` = "Dragon", "Goose", "Meteor" or "Ufo" puts one on every board (Studio only). Clear it
   before saving. Read `vault/Gameplay/Special Deliveries.md` and `Smashing.md` before changing the chases or what breaks.
+- Oddities: workspace attribute `TestOddity` = an id from `Oddities.luau` puts that one on every street job (Studio only). Clear it before saving.
 - Two players: in Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2, "two")` inside `task.spawn`; the server and clients
   appear as their own studios. End it from the server with `:EndTest("done")`.
 - `screen_capture` doesn't draw BillboardGuis that are AlwaysOnTop: missing from a shot isn't proof they're missing in the game.

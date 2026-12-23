@@ -26,4 +26,4 @@ Models: `art/assets/monsters.py` makes the FBX and `MonsterSpecs.luau`; in Studi
 
 Code: `src/shared/Hunts.luau` (rules, spec), `src/client/Hunts.client.luau`, `src/client/Monsters.luau` (posing, rings, bangs),
 `onHuntHit` and `makeOffers` in Main.server
-Linked: [[Job Board]], [[Delivery and Payout]], [[Server Events]], [[Smashing]]
+Linked: [[Job Board]], [[Delivery and Payout]], [[Server Events]], [[Smashing]], [[Oddities]]
