@@ -7,9 +7,9 @@ local Config = {}
 Config.Presets = {
 	{
 		name = "Twitchy",
-		maxSpeed = 60, -- studs/s
-		accel = 45, -- studs/s^2
-		brake = 80,
+		maxSpeed = 72, -- studs/s
+		accel = 56, -- studs/s^2
+		brake = 95,
 		reverseSpeed = 15,
 		turnRate = 3.0, -- rad/s at speed
 		grip = 7, -- how fast sideways sliding is killed (per second)
@@ -20,9 +20,9 @@ Config.Presets = {
 	},
 	{
 		name = "Balanced",
-		maxSpeed = 55,
-		accel = 38,
-		brake = 70,
+		maxSpeed = 66,
+		accel = 48,
+		brake = 84,
 		reverseSpeed = 15,
 		turnRate = 2.5,
 		grip = 9,
@@ -33,9 +33,9 @@ Config.Presets = {
 	},
 	{
 		name = "Heavy",
-		maxSpeed = 48,
-		accel = 28,
-		brake = 60,
+		maxSpeed = 58,
+		accel = 36,
+		brake = 72,
 		reverseSpeed = 12,
 		turnRate = 1.9,
 		grip = 12,
@@ -46,6 +46,10 @@ Config.Presets = {
 	},
 }
 Config.DefaultPreset = 2
+
+-- The handbrake (Space, R1, SLIDE): above `from` studs/s the tyres keep this share of their grip and it turns this much
+-- harder. `keep`: how much of a sideways slide turns back into forward speed as the tyres bite, on any corner.
+Config.Slide = { from = 14, grip = 0.3, turn = 1.3, keep = 0.85 }
 
 Config.RideHeight = 2.2 -- studs from the ray points to the ground at rest
 
@@ -83,7 +87,7 @@ Config.BoatPay = 2
 -- Payout bonuses
 Config.SpeedBonus = 0.2 -- +20% if delivered within par time
 Config.CleanBonus = 0.25 -- +25% if you never crashed on the run
-Config.ParSpeed = 35 -- par time = distance / this (studs/s)
+Config.ParSpeed = 42 -- par time = the way there by road / this (studs/s)
 
 -- Anti-cheat ceilings (studs/s, before a boost) for vehicles without a Config.Vehicles entry yet, by their
 -- Career class. Steps 5-6 give each one real handling; these only stop it being judged at scooter speed.
@@ -879,7 +883,7 @@ Config.ServerEvents = {
 		{ id = "district", name = "BOOM TOWN", text = "Deliveries to %s pay x2!", mult = 2, district = true },
 		{ id = "rain", name = "PARCEL RAIN", text = "Golden parcels are falling on the Hub. Grab them!", rain = 12 },
 	},
-	goose = { -- the first event in every server, then one in four (Hunts.Goose)
+	goose = { -- now and then, never early on (Hunts.Goose)
 		id = "goose",
 		name = "GIANT GOOSE",
 		text = "It's full of golden parcels. Ram its feet!",
@@ -992,6 +996,7 @@ Config.Sounds = {
 	thud = { ids = { 9113480915, 9113469292, 9113470969 }, gain = 0.9, spread = 0.1 }, -- a body hitting the ground
 	hit = { ids = { 9113578867, 9113720294, 9113480915 }, gain = 1.3, spread = 0.12 }, -- cardboard
 	splat = { ids = { 9113663566, 9113663393, 9113663579 }, gain = 1, spread = 0.1 }, -- a dropped cake
+	skid = { ids = { 9113661499, 9113661510 }, gain = 0.6, spread = 0.08 },
 	whoosh = { ids = { 9126229255, 9120718279 }, gain = 0.7, spread = 0.1 },
 	launch = { ids = { 9125648149 }, gain = 1.2, spread = 0.05 },
 	whistleUp = { ids = { 9119197896 }, gain = 2.5 }, -- slide whistle (recorded very quietly)

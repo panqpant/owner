@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Directions = require(script.Parent:WaitForChild("Directions"))
 local C = Ui.colour
 local make = Ui.make
 local player = Players.LocalPlayer
@@ -61,6 +62,7 @@ type View = {
 	zoom: number, -- virtual px per stud
 	w: number,
 	h: number,
+	line: { Frame }, -- the way to the drop-off
 }
 local GRID = #images.tiles
 local function newView(parent: Instance): View
@@ -91,7 +93,7 @@ local function newView(parent: Instance): View
 			table.insert(tiles, { img = img, id = id, col = col, row = row })
 		end
 	end
-	return { frame = frame, canvas = canvas, pins = {}, tiles = tiles, x = 0, z = 0, zoom = 1, w = 1, h = 1 }
+	return { frame = frame, canvas = canvas, pins = {}, tiles = tiles, x = 0, z = 0, zoom = 1, w = 1, h = 1, line = {} }
 end
 
 local function draw(v: View)
@@ -108,6 +110,35 @@ local function draw(v: View)
 		if seen and t.img.Image == "" then
 			t.img.Image = t.id
 		end
+	end
+	local used = 0
+	local route = Directions.points
+	for i = 2, #route do
+		local a, b = route[i - 1], route[i]
+		local ax, ay = left + a.X * v.zoom, top + a.Z * v.zoom
+		local bx, by = left + b.X * v.zoom, top + b.Z * v.zoom
+		if math.max(ax, bx) > 0 and math.max(ay, by) > 0 and math.min(ax, bx) < v.w and math.min(ay, by) < v.h then
+			used += 1
+			local s = v.line[used]
+			if not s then
+				s = make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundColor3 = Color3.fromRGB(30, 200, 95),
+					BorderSizePixel = 0,
+					ZIndex = 4,
+					Parent = v.frame,
+				}, { make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+				v.line[used] = s
+			end
+			local dx, dy = bx - ax, by - ay
+			s.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + 6, 6)
+			s.Position = UDim2.fromOffset((ax + bx) / 2, (ay + by) / 2)
+			s.Rotation = math.deg(math.atan2(dy, dx))
+			s.Visible = true
+		end
+	end
+	for i = used + 1, #v.line do
+		v.line[i].Visible = false
 	end
 	for _, p in v.pins do
 		local x, y = left + p.x * v.zoom, top + p.z * v.zoom

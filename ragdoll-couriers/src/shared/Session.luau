@@ -38,10 +38,10 @@ function Session.eventFor(round: number): any
 	local E = Session.config.ServerEvents
 	if round % 2 == 0 then
 		return E.contract
-	elseif round % 4 == 1 then
+	elseif round % 8 == 5 then
 		return E.goose
 	end
-	round = (round + 1) // 4
+	round = (round + 1) // 2
 	local kinds = E.kinds
 	local function pick(r: number): number
 		return (r * 2654435761 // 65536) % #kinds + 1 -- a cheap integer hash: scrambled but repeatable

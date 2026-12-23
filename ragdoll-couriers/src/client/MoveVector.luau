@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local studio = game:GetService("RunService"):IsStudio()
 local player = Players.LocalPlayer
 
 -- Old Roblox copies PlayerModule into PlayerScripts (with GetControls). Newer Roblox runs it from StarterPlayer
@@ -13,6 +14,10 @@ local camera = workspace.CurrentCamera
 
 -- Move input in camera space (-Z forward, +X right), from keyboard, gamepad or the touch thumbstick.
 local function getMoveVector(): Vector3
+	local test = if studio then workspace:GetAttribute("TestMove") else nil -- a test driver's hands (Studio only)
+	if test then
+		return test
+	end
 	if controls then
 		return controls:GetMoveVector()
 	end

@@ -6,9 +6,15 @@ tags: [gameplay]
 Hover-raycast vehicles: four suspension rays, arcade grip, self-righting up to a limit. Feel presets
 x vehicle stats x upgrades decide the handling.
 
-- A green beacon marks the drop-off. The route pointer is free for everyone: a 30-stud green ribbon on the road
-  from your front bumper toward the drop-off. If the drop-off is behind you, it starts at the front corner on the
-  side you should turn to and runs back beside the vehicle. GPS along roads comes in [[Master Plan]] step 9.
+- **Directions** (23 Dec 2026): green dashes on the road, about 230 studs ahead, and a green line on both maps show the way
+  by road. Before this the line pointed straight at the drop-off, through buildings. `world_graph.py` turns the plan's
+  roads into one network (`WorldGraph.luau`; re-run it after any road change), `Route.luau` finds the quickest way (about
+  1 ms) and `Directions.luau` draws it. Boats and aircraft keep the plain pointer. A green beacon marks the drop-off.
+- **Handbrake:** Space, R1 or SLIDE. The back lets go and it swings round (`Config.Slide`). A corner taken well keeps its
+  speed, but never adds any: this isn't a boost.
+- On the gas it turns even at a standstill, so a nose against a wall isn't a trap.
+- The camera stays out of buildings, rising over the rider when there's a wall right behind.
+- Measured with a test driver on the Moped, ordinary jobs: average 41 studs/s before, 51 after.
 - Parking: with no input, slow sliding is eased out and the vehicle is held where it stopped, using gentle pulls in
   flat world directions only. Measured: 0.000 drift and 0.000° spin over 10 s. A hard pull along the tilted body
   made it shake.

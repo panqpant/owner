@@ -15,7 +15,8 @@ local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local TIPS = {
 	-- a few big words each: many players are young, and nobody reads mid-ride
 	ride = if touch then "HOLD GO! HIT THE RAMP!" else "HOLD W! HIT THE RAMP!",
-	follow = "FOLLOW THE GREEN LIGHT!",
+	follow = "FOLLOW THE GREEN LINE!",
+	slide = if touch then "HOLD SLIDE IN THE CORNERS!" else "HOLD SPACE TO SLIDE ROUND CORNERS!",
 	jolt = "BUMPS HURT THE PARCEL!",
 	crash = "OOF! GRAB YOUR PARCEL!",
 	arrive = if touch then "GO FAST, THEN HIT LAUNCH!" else "GO FAST, THEN PRESS F TO LAUNCH!",
@@ -77,6 +78,15 @@ local function start()
 	end
 end
 start()
+remote.OnClientEvent:Connect(function(kind: string)
+	if kind == "Job" and player:GetAttribute("Deliveries") == 1 and not seen.slide then
+		task.delay(3, function()
+			active = true
+			tip("slide")
+			active = false
+		end)
+	end
+end)
 player:GetAttributeChangedSignal("FirstDrop"):Connect(start)
 
 remote.OnClientEvent:Connect(function(kind: string)

@@ -43,6 +43,8 @@ local CareerMenu = require(script.Parent:WaitForChild("CareerMenu"))
 local Twists = require(ReplicatedStorage.Shared:WaitForChild("Twists"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Climb = require(script.Parent:WaitForChild("Climb"))
+local Directions = require(script.Parent:WaitForChild("Directions"))
+local Handbrake = require(script.Parent:WaitForChild("Handbrake"))
 Ui.onClick = function()
 	Audio.play("click", 1, 0.5)
 end
@@ -660,6 +662,9 @@ if UserInputService.TouchEnabled then
 	thumb("STOP", C.red, 100, UDim2.new(1, -290, 1, -130), function(on)
 		brakeHeld = on
 	end)
+	local slideButton = thumb("SLIDE", C.orange, 90, UDim2.new(1, -145, 1, -285), function(on)
+		Handbrake.touch = on
+	end)
 	-- aircraft only: climb and descend, stacked above GO
 	local upButton = thumb("UP", C.blue, 90, UDim2.new(1, -145, 1, -300), function(on)
 		touchLift = if on then 1 elseif touchLift > 0 then 0 else touchLift
@@ -683,7 +688,7 @@ if UserInputService.TouchEnabled then
 		local mine = folder and folder:FindFirstChild(player.Name)
 		local body = mine and mine:FindFirstChild("Body")
 		local air = body ~= nil and body:GetAttribute("Medium") == "air"
-		upButton.Visible, downButton.Visible = air, air
+		upButton.Visible, downButton.Visible, slideButton.Visible = air, air, not air
 		dropButton.Visible = air and job ~= nil and job.kind == "airdrop"
 	end)
 end
@@ -992,6 +997,30 @@ UserInputService.InputChanged:Connect(function(input, processed)
 		and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
 	if dragging or (input.UserInputType == Enum.UserInputType.Touch and not processed) then
 		lastManual = os.clock()
+	end
+end)
+-- ...and it never ends up inside a building: Roblox's camera looks straight through our buildings' invisible colliders
+RunService:BindToRenderStep("CourierWalls", Enum.RenderPriority.Camera.Value + 3, function()
+	local world = workspace:FindFirstChild("World")
+	if not world or not seated() then
+		return
+	end
+	local walls = RaycastParams.new()
+	walls.FilterType = Enum.RaycastFilterType.Include
+	walls.FilterDescendantsInstances = {
+		workspace.Terrain,
+		world:FindFirstChild("Buildings") :: Instance,
+		world:FindFirstChild("Sites") :: Instance,
+		world:FindFirstChild("Landmarks") :: Instance,
+	}
+	local focus = camera.Focus.Position
+	local back = camera.CFrame.Position - focus
+	local hit = back.Magnitude > 1 and workspace:Spherecast(focus, 0.8, back, walls)
+	if hit then
+		-- in front of the wall, and higher the closer it is, so you look down over the rider and not at their back
+		local room = math.max(hit.Distance - 0.5, 0)
+		local at = focus + back.Unit * room + Vector3.yAxis * math.max(0, 9 - room) * 0.8
+		camera.CFrame = CFrame.lookAt(at, focus + camera.CFrame.LookVector * Vector3.new(1, 0, 1) * 8)
 	end
 end)
 RunService:BindToRenderStep("CourierChase", Enum.RenderPriority.Camera.Value + 2, function(dt)
@@ -1375,6 +1404,12 @@ RunService.PreSimulation:Connect(function(dt)
 		local v = body.AssemblyLinearVelocity
 		local av = body.AssemblyAngularVelocity
 		local look, right = cf.LookVector, cf.RightVector
+		-- the handbrake: the back lets go and it swings round the corner (a rig with a trailer would fold up)
+		local sliding = Handbrake.held()
+			and grounded > 0
+			and v:Dot(look) > Config.Slide.from
+			and not model:FindFirstChild("Trailer")
+		player:SetAttribute("Sliding", sliding and math.abs(v:Dot(right)) > 5) -- Effects.client: tyre smoke, the squeal
 
 		if grounded > 0 then
 			local frac = grounded / 4
@@ -1393,7 +1428,13 @@ RunService.PreSimulation:Connect(function(dt)
 			else
 				dvF = -math.sign(vf) * math.min(math.abs(vf), 8 * dt) -- coasting drag
 			end
-			local dvL = -vl * math.min(1, tune.grip * dt)
+			local dvL = -vl * math.min(1, tune.grip * (if sliding then Config.Slide.grip else 1) * dt)
+			if throttle > 0.05 and vf > 10 and math.abs(vl) > 3 then
+				-- what the tyres take off the sideways slide mostly goes into driving forwards: a corner taken well keeps
+				-- its speed (never more than you came in with)
+				local kept = math.sqrt(math.max(0, vf * vf + vl * vl - (vl + dvL) ^ 2)) - vf
+				dvF += kept * Config.Slide.keep
+			end
 			-- on the gas uphill, cancel gravity's pull back down the slope: a 15-degree ramp pulled ~50 studs/s^2,
 			-- more than any engine, so you crawled up ramps and hills
 			local climb = if throttle > 0.05 and look.Y > 0 then g * look.Y * dt else 0
@@ -1430,7 +1471,13 @@ RunService.PreSimulation:Connect(function(dt)
 
 			-- Steering: blend the yaw rate toward the target; no steering when stopped.
 			local yaw = av:Dot(up)
-			local target = -steer * tune.turnRate * math.clamp(math.abs(vf) / 12, 0, 1) * math.sign(vf)
+			-- (on the gas it still turns at a standstill: nose against a wall, you could never point away from it)
+			local bite = math.clamp(math.abs(vf) / 12, 0, 1)
+			local way = math.sign(vf)
+			if math.abs(throttle) > 0.05 and bite < 0.6 then
+				bite, way = 0.6, math.sign(throttle)
+			end
+			local target = -steer * tune.turnRate * bite * way * (if sliding then Config.Slide.turn else 1)
 			av += up * ((target - yaw) * math.min(1, 10 * dt))
 		else -- in the air you keep pointing where you jumped, and can nudge it round
 			av += up * ((-steer * 1.2 - av:Dot(up)) * math.min(1, 8 * dt))
@@ -1548,6 +1595,7 @@ local function updateGuide()
 		end
 	end
 	if not job or not body or (job.rules and job.rules.blind) then -- NO DIRECTIONS: no line, no light
+		Directions.clear()
 		if job then
 			distLabel.Text = "Find it on the map (M)"
 		end
@@ -1561,6 +1609,13 @@ local function updateGuide()
 	end
 	local zone = guideMarker
 	zone.Position = job.zonePos
+	-- along the roads for anything on wheels; boats and aircraft get the plain pointer below
+	local medium = body:GetAttribute("Medium")
+	local byRoad = Directions.update(
+		body.Position,
+		body.CFrame.LookVector,
+		if medium == "water" or medium == "air" then nil else job.zonePos
+	)
 	zone.Parent = workspace
 	local a1 = zone:FindFirstChild("GuideTarget") :: Attachment?
 		or make("Attachment", { Name = "GuideTarget", Parent = zone })
@@ -1621,7 +1676,7 @@ local function updateGuide()
 		guideTip.WorldPosition = onGround(front + toward.Unit * math.min(toward.Magnitude, 30))
 	end
 	beam.Attachment0, beam.Attachment1 = guideRoot, guideTip
-	beam.Enabled = toward.Magnitude > 2
+	beam.Enabled = toward.Magnitude > 2 and not byRoad
 	local pillar = beacon :: Beam
 	pillar.Attachment0, pillar.Attachment1, pillar.Enabled = a1, top, true
 	-- anticipation: close to the drop the pillar pulses (faster the closer) and a tick rises every 20 studs
@@ -1639,9 +1694,10 @@ local function updateGuide()
 		approachStep = math.huge
 	end
 	local left = math.max(0, math.floor((job.par or 0) - (os.clock() - (job.startedAt or os.clock()))))
-	distLabel.Text = math.floor((body.Position - zone.Position).Magnitude / 3.6) .. " m to go"
+	distLabel.Text = math.floor((if byRoad then Directions.length else (body.Position - zone.Position).Magnitude) / 3.6)
+		.. " m"
 	if left > 0 and not job.seconds then -- one clock at a time: a RUSH job has its own
-		distLabel.Text ..= (if job.express then "  ·  EXPRESS " else "  ·  bonus ") .. string.format(
+		distLabel.Text ..= (if job.express then " · EXPRESS " else " · bonus ") .. string.format(
 			"%d:%02d",
 			left // 60,
 			left % 60

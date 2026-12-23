@@ -77,8 +77,8 @@ function Hunts.get(id: string): Hunt
 	return byId[id]
 end
 
-Hunts.from = 2 -- deliveries before the first one
-Hunts.every = 3 -- then one board in this many
+Hunts.from = 10 -- deliveries before the first one: an ordinary job has to be fun first
+Hunts.every = 4 -- then one board in this many
 Hunts.pay = 1.6
 Hunts.distance = 1300 -- studs: long enough for a proper chase
 Hunts.starPay = { 0, 0.2, 0.5 }

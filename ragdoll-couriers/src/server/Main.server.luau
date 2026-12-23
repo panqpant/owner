@@ -31,6 +31,7 @@ local Twists = require(Shared.Twists)
 local Growth = require(Shared.Growth)
 local Slam = require(Shared.Slam)
 local Hunts = require(Shared.Hunts)
+local Route = require(Shared.Route)
 local Company = require(Shared.Company)
 local Career = require(Shared.Career)
 
@@ -84,6 +85,7 @@ type Job = {
 	startedAt: number,
 	crashed: boolean,
 	distance: number,
+	road: number, -- the way there by road (byRoad)
 	zone: BasePart,
 	label: string,
 	kind: string, -- "address", "customer", "rope" (helicopter: a rooftop) or "airdrop" (plane)
@@ -124,6 +126,7 @@ type Offer = {
 	to: string, -- test road: "depot" or "house"
 	label: string,
 	distance: number,
+	road: number?, -- the way there by road (byRoad)
 	pay: number,
 	express: boolean?, -- tighter deadline, bonus if beaten (Config.Express)
 	rescue: string?, -- the courier this job rescues: they're the first stop
@@ -186,6 +189,25 @@ end
 -- Never under 15 s: a new player's first drop is 100 studs away, and a par of 0:03 looks like a mistake.
 local function parFor(distance: number): number
 	return math.max(15, distance / Config.ParSpeed)
+end
+-- How far a job is the way it's ridden: along the roads (Route), or straight there by boat, by air or after somebody on
+-- foot. The clocks go by this. Pay and the anti-cheat keep the straight line (`distance`).
+local roads: any = nil
+local function byRoad(offer: any, from: Vector3, riding: string?): number
+	local world = workspace:FindFirstChild("World")
+	local medium = (VehicleSpecs[riding or ""] or {}).medium
+	if not offer.address or not world or medium == "water" or medium == "air" then
+		return offer.distance
+	end
+	local origin = world:GetAttribute("Origin") :: Vector3
+	roads = roads or Route.load(require(Shared.WorldGraph))
+	local at, total = from - origin, 0
+	for _, stop in { offer.address, table.unpack(offer.stops or {}) } do
+		local to = stop.Position - origin
+		local _, length = Route.find(roads, at, to)
+		at, total = to, total + length
+	end
+	return math.max(total, offer.distance)
 end
 
 local function tierPay(player: Player): number
@@ -587,6 +609,9 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			break
 		end
 	end
+	for _, o in offers do
+		o.road = byRoad(o, fromPos, o.needs or riding)
+	end
 	state.offers = offers
 	local board = {}
 	for k, o in offers do
@@ -598,11 +623,11 @@ local function makeOffers(player: Player, state: State, from: Vector3?)
 			label = o.label,
 			pay = math.floor(o.pay * twistPay(player, o.twists, nil, profile.overtime.on) + 0.5), -- if they keep to every twist
 			twists = o.twists,
-			seconds = twistSeconds(o.twists, o.distance),
+			seconds = twistSeconds(o.twists, o.road),
 			kind = o.kind,
 			fragile = item.base.fragility >= 1,
 			tags = Items.tags(item),
-			distance = math.floor(o.distance / 3.6),
+			distance = math.floor(o.road / 3.6),
 			needs = o.needs, -- nil: your vehicle can take it
 			needsName = o.needs and Config.Vehicles[o.needs].name,
 			owned = o.needs ~= nil and profile.vehicles[o.needs] == true, -- tap switches you into it
@@ -631,6 +656,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		startedAt = os.clock(),
 		crashed = false,
 		distance = offer.distance,
+		road = offer.road or offer.distance,
 		zone = zones.depot,
 		label = offer.label,
 		kind = offer.kind,
@@ -711,11 +737,11 @@ local function startJob(player: Player, state: State, offer: Offer)
 		rescue = job.rescue,
 		twists = job.twists,
 		rules = job.rules,
-		seconds = twistSeconds(job.twists, job.distance),
+		seconds = twistSeconds(job.twists, job.road),
 		stops = #job.stops,
 		overtime = job.overtime,
 		overtimeSeconds = if job.overtime > 0
-			then math.floor(job.distance / Config.ParSpeed * Twists.Overtime.deadline * over.par + 0.5)
+			then math.floor(job.road / Config.ParSpeed * Twists.Overtime.deadline * over.par + 0.5)
 			else nil,
 		new = profile ~= nil and profile.collection[tostring(offer.itemId)] == nil, -- the reveal card's NEW stamp
 		itemId = offer.itemId,
@@ -728,7 +754,7 @@ local function startJob(player: Player, state: State, offer: Offer)
 		zone = job.zone,
 		zonePos = job.zone.Position, -- the zone part itself may not have streamed in on the client yet
 		pay = job.pay,
-		par = parFor(job.distance) * (if job.express then Config.Express.parFactor else 1),
+		par = parFor(job.road) * (if job.express then Config.Express.parFactor else 1),
 		express = job.express,
 	})
 end
@@ -1309,7 +1335,7 @@ local function deliver(player: Player, state: State)
 	local job = state.job :: Job
 	local item = Items.get(job.itemId) :: Items.Item
 	local seconds = os.clock() - job.startedAt
-	local par = parFor(job.distance)
+	local par = parFor(job.road)
 	local profileNow = Data.get(player)
 	-- Anti-cheat, first: faster than the fastest possible ride, or tainted by the speed sampling. A
 	-- rejected delivery counts for nothing (no coins, XP, challenges, collection or history).
@@ -2766,7 +2792,7 @@ remote.OnServerEvent:Connect(function(player, kind, arg)
 			sendProfile(player) -- opens the garage on them
 		elseif arg == "finish" and state.job and not state.ragdolled then
 			-- deliver now, as if ridden at par (anti-cheat still runs)
-			state.job.startedAt = os.clock() - state.job.distance / Config.ParSpeed
+			state.job.startedAt = os.clock() - state.job.road / Config.ParSpeed
 			deliver(player, state)
 		elseif arg == "ride" then
 			-- every vehicle with a model, in turn, even ones not on sale yet (Studio Play saves to the real save)
@@ -2951,7 +2977,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 		-- Twists that run the whole ride (Twists.list): the clock, the cold, the lean and the speed.
 		local rules, riding = job.rules, seat.Occupant ~= nil and not state.ragdolled
-		if rules.limit and now - job.startedAt > job.distance / Config.ParSpeed * rules.limit then
+		if rules.limit and now - job.startedAt > job.road / Config.ParSpeed * rules.limit then
 			breakTwist(player, state, "Fuse", "BOOM! Out of time")
 			if state.job ~= job then
 				continue

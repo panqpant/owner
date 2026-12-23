@@ -5,8 +5,8 @@ local roblox = require("@lune/roblox")
 local env = setmetatable({ Vector3 = roblox.Vector3 }, { __index = getfenv() })
 local Hunts = luau.load(luau.compile(fs.readFile("src/shared/Hunts.luau")), { environment = env })()
 
-assert(not Hunts.due(0) and not Hunts.due(1), "the first two deliveries are quiet")
-assert(Hunts.due(2) and not Hunts.due(3) and not Hunts.due(4) and Hunts.due(5), "then one board in three")
+assert(not Hunts.due(0) and not Hunts.due(2) and not Hunts.due(9), "the first ten deliveries are quiet")
+assert(Hunts.due(10) and not Hunts.due(11) and not Hunts.due(13) and Hunts.due(14), "then one board in four")
 
 local rng = function()
 	return 0.999

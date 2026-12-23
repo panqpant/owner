@@ -72,7 +72,7 @@ function JobBoard.show(ctx: Context, offers: { any })
 	for k, o in offers do
 		local colour = Ui.rarity[o.rarity] or Ui.rarity.Common
 		local locked = o.needs ~= nil and not o.owned
-		local at = UDim2.new(0.5, left + (k - 1) * (width + gap), 0, 96)
+		local at = UDim2.new(0.5, left + (k - 1) * (width + gap), 0, math.max(96, (Ui.height() + 74 - 524) / 2))
 		local c = Ui.card(s, UDim2.fromOffset(width, 524 - cut), at)
 		c.ClipsDescendants = true
 		-- the art: the item on its rarity's colour, fading into the card

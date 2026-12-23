@@ -3,7 +3,7 @@ tags: [gameplay]
 ---
 # Special Deliveries
 
-Something wants the parcel back, and it chases you the whole way. After the 2nd delivery, then one board in three, the first
+Something wants the parcel back, and it chases you the whole way. After the 10th delivery, then one board in four, the first
 street job on the [[Job Board]] turns into one. It's always the best-paid job on the board that you can take.
 
 | Parcel | Chaser | How to beat it |

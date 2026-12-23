@@ -5,10 +5,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local remote = ReplicatedStorage:WaitForChild("Couriers") :: RemoteEvent
 local player = Players.LocalPlayer
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 
 -- the tuning garage's shared extras (underglow, trails, tyre smoke) on every vehicle, everyone's
 task.spawn(function()
@@ -172,15 +174,30 @@ player:GetAttributeChangedSignal("Landed"):Connect(function()
 	})
 end)
 
+local squeal: Sound? = nil
 -- Continuous effects on your own vehicle: boost flames and speed dust.
 local flames: ParticleEmitter? = nil
 local dust: ParticleEmitter? = nil
+local smoke: ParticleEmitter? = nil -- off the back tyres in a handbrake slide
 local attachedTo: BasePart? = nil
+player:GetAttributeChangedSignal("Sliding"):Connect(function()
+	local on = player:GetAttribute("Sliding") == true
+	if smoke then
+		smoke.Enabled = on
+	end
+	if squeal then
+		TweenService:Create(squeal, TweenInfo.new(0.25), { Volume = 0 }):Play()
+		squeal = nil
+	end
+	if on then
+		squeal = Audio.play("skid")
+	end
+end)
 RunService.Heartbeat:Connect(function()
 	local body = myBody()
 	if body ~= attachedTo then
 		attachedTo = body
-		flames, dust = nil, nil
+		flames, dust, smoke = nil, nil, nil
 		if body then
 			local size = body.Size
 			local back = Instance.new("Attachment")
@@ -210,6 +227,22 @@ RunService.Heartbeat:Connect(function()
 				Speed = NumberRange.new(2, 4),
 				EmissionDirection = Enum.NormalId.Back,
 				Rate = 18,
+				Parent = back,
+			})
+			smoke = emitter({
+				Texture = SMOKE,
+				Color = ColorSequence.new(Color3.fromRGB(240, 240, 245)),
+				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 6) }),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.25),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Lifetime = NumberRange.new(0.6, 1),
+				Speed = NumberRange.new(1, 4),
+				SpreadAngle = Vector2.new(40, 40),
+				EmissionDirection = Enum.NormalId.Back,
+				RotSpeed = NumberRange.new(-60, 60),
+				Rate = 55,
 				Parent = back,
 			})
 		end

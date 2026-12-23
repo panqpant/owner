@@ -35,10 +35,10 @@ takes.Parent = SoundService
 task.spawn(ContentProvider.PreloadAsync, ContentProvider, { takes })
 
 local duckUntil = 0
-function Audio.play(name: string, speed: number?, volume: number?)
+function Audio.play(name: string, speed: number?, volume: number?): Sound?
 	local def = Config.Sounds[name]
 	if not on("Sfx") then
-		return
+		return nil
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = asset(def.ids[math.random(#def.ids)])
@@ -50,6 +50,7 @@ function Audio.play(name: string, speed: number?, volume: number?)
 		duckUntil = os.clock() + 4
 	end
 	task.delay(8, s.Destroy, s) -- (every effect is shorter)
+	return s
 end
 
 -- music: the Config.Music playlist, shuffled, one track after another

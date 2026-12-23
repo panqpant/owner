@@ -423,10 +423,20 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 			Size = UDim2.new(1, 800, 1, 800), -- past every edge: the notch side of a phone too
 			Position = UDim2.fromOffset(-400, -400),
 			BackgroundColor3 = Color3.fromRGB(12, 14, 22),
-			BackgroundTransparency = 0.03,
 			BorderSizePixel = 0,
 			ZIndex = 5,
 			Parent = root,
+		}, {
+			-- the city behind every menu, turned down so the cards stand out (it was a black screen)
+			make("ImageLabel", {
+				Size = UDim2.new(1, -800, 1, -700),
+				Position = UDim2.fromOffset(400, 300),
+				BackgroundTransparency = 1,
+				Image = "rbxassetid://83608612329234", -- the loading screen's picture
+				ImageColor3 = Color3.fromRGB(105, 112, 140),
+				ScaleType = Enum.ScaleType.Crop,
+				ZIndex = 5,
+			}),
 		});
 	(lid :: Frame).Visible = true
 	local s = make("ScrollingFrame", {
@@ -436,22 +446,10 @@ function Ui.screen(root: Instance, title: string, titleColour: Color3?, closed: 
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 8,
 		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(12, 14, 22),
-		BackgroundTransparency = 0.03,
+		BackgroundTransparency = 1,
 		Active = true, -- swallows clicks, so nothing behind the menu reacts
 		ZIndex = 5,
 		Parent = root,
-	})
-	-- darker at the top and bottom: the eye goes to the middle
-	make("UIGradient", {
-		Rotation = 90,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.25, 0.1),
-			NumberSequenceKeypoint.new(0.75, 0.1),
-			NumberSequenceKeypoint.new(1, 0),
-		}),
-		Parent = s,
 	})
 	current, onClosed = s, closed
 	blur(true)

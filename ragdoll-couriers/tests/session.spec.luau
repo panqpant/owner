@@ -28,6 +28,7 @@ assert(math.abs(Session.chainMult(99) - (1 + C.Chain.max * C.Chain.step)) < 1e-9
 
 -- events
 local seen, last = {}, nil
+assert(Session.eventFor(1).id ~= "goose" and Session.eventFor(3).id ~= "goose", "no goose early on")
 for round = 1, 200 do
 	local e = Session.eventFor(round)
 	assert(e and e.id, "an event every round")

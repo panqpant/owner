@@ -148,6 +148,8 @@ paid random item shows its odds.
   `FreshTier` (career tier, everything below it owned). Clear them before saving the place.
 - Testing with a real save: workspace attribute `TestSave` = true uses a separate store seeded from a read-only copy of the
   live one (save, load and away pay all work; the live save isn't touched). Clear it before saving the place.
+- Test whole rides, not just the Admin "finish" button: in Studio, workspace attributes `TestMove` (Vector3: x steer, -z gas) and
+  `TestSlide` (true) are the player's hands, and `Route.find` gives the road to follow. Clear them before saving.
 - Special Deliveries: workspace attribute `TestHunt` = "Dragon", "Goose", "Meteor" or "Ufo" puts one on every board (Studio only). Clear it
   before saving. Read `vault/Gameplay/Special Deliveries.md` and `Smashing.md` before changing the chases or what breaks.
 - Two players: in Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2, "two")` inside `task.spawn`; the server and clients
